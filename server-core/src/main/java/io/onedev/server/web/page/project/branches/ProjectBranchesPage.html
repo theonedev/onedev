@@ -33,8 +33,8 @@
 		<div wicket:id="actions" class="actions">
 			<a wicket:id="download" t:data-tippy-content="Download archive of this branch" class="btn btn-light btn-hover-primary btn-sm btn-icon mr-2 mb-2"><wicket:svg href="download" class="icon"/></a>
 			<a wicket:id="delete" class="btn btn-sm btn-icon btn-light btn-hover-danger mr-2 mb-2"><wicket:svg href="trash" class="icon"></wicket:svg></a>
-			<a wicket:id="makeDefault" class="make-default btn btn-sm btn-light btn-hover-primary mr-2 mb-2"><wicket:svg href="tick" class="icon mr-2"/> Set default</a>
-			<a wicket:id="effectiveRequest" class="btn btn-sm mr-2 mb-2"><wicket:svg href="pull-request" class="icon mr-1"></wicket:svg> <span wicket:id="label"></span></a>
+			<a wicket:id="effectiveRequest" class="btn btn-sm btn-icon mr-2 mb-2" t:aria-label="View pull request"><wicket:svg href="pull-request" class="icon"/></a>
+			<a wicket:id="makeDefault" class="make-default btn btn-sm btn-light btn-hover-primary mr-2 mb-2"><wicket:t>Set default</wicket:t></a>
 		</div>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="aheadBehindFrag">

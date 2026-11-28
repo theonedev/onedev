@@ -236,14 +236,7 @@
 		<div wicket:id="watches" class="watches"></div>
 		<div wicket:id="reference"></div>
 		<div wicket:id="actions" class="d-flex align-items-center justify-content-between">
-			<wicket:enclosure child="synchronize">
-			<div class="synchronize d-flex align-items-center mr-3">
-				<a wicket:id="synchronize" class="btn btn-light-primary mr-2"><wicket:t>Synchronize</wicket:t></a>
-				<a href="#" class="help text-muted text-hover-primary" t:data-tippy-content="In case the pull request status is out of sync with underlying repository, you may synchronize them manually here">
-					<wicket:svg href="question-circle-o" class="icon"/>
-				</a>
-			</div>
-			</wicket:enclosure>
+			<a wicket:id="synchronize" class="btn btn-light-primary mr-3" t:data-tippy-content="Refresh the pull request status if it looks out of date with the repository"><wicket:t>Synchronize</wicket:t></a>
 			<a wicket:id="delete" class="delete btn btn-light-danger"><wicket:t>Delete</wicket:t></a>
 		</div>
     </wicket:fragment>

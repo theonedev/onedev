@@ -75,6 +75,13 @@
 	display: inline-block;
 }
 
+@media (hover: hover) {
+	.project-branches .body>table tr:not(:hover) .make-default:not(:focus-visible) {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
 #searching-branches {
 	background: url(/~img/ajax-indicator-big.png) no-repeat scroll center center;
 	background-size: 64px 64px;

@@ -556,12 +556,10 @@ public class ProjectBranchesPage extends ProjectPage {
 					requestLink = new BookmarkablePageLink<Void>("effectiveRequest", 
 							PullRequestActivitiesPage.class, PullRequestActivitiesPage.paramsOf(effectiveRequest)); 
 					if (effectiveRequest.isOpen()) {
-						requestLink.add(new Label("label", "Open"));
 						requestLink.add(AttributeAppender.append("class", "btn-warning"));
 						requestLink.add(AttributeAppender.append("data-tippy-content", 
 								_T("A pull request is open for this change")));
 					} else {
-						requestLink.add(new Label("label", "Merged"));
 						requestLink.add(AttributeAppender.append("class", "btn-success"));
 						requestLink.add(AttributeAppender.append("data-tippy-content", 
 								_T("This change is squashed/rebased onto base branch via a pull request")));
@@ -569,7 +567,6 @@ public class ProjectBranchesPage extends ProjectPage {
 				} else {
 					requestLink = new WebMarkupContainer("effectiveRequest");
 					requestLink.setVisible(false);
-					requestLink.add(new WebMarkupContainer("label"));
 				}
 				actionsContainer.add(requestLink);
 				
