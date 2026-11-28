@@ -109,8 +109,9 @@ class ServiceDeskFieldSuggestionTest {
 			}}
 			""");
 		when(client.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(response);
+		var setting = DecisionModelSettingTest.configuredSetting();
 		when(decisionModel.choose(anyString(), anyMap(), anyDouble())).thenAnswer(it ->
-				new DecisionModelSetting().choose(client, it.getArgument(0),
+				setting.choose(client, it.getArgument(0),
 						it.<Map<String, DecisionModelSetting.ChoiceQuestion>>getArgument(1), it.getArgument(2, Double.class)));
 		var validator = mock(Validator.class);
 		try (var oneDev = mockStatic(OneDev.class); var utils = mockStatic(FieldUtils.class, CALLS_REAL_METHODS)) {

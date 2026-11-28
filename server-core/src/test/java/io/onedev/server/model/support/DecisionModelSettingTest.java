@@ -18,6 +18,13 @@ import io.onedev.server.model.support.DecisionModelSetting.ChoiceQuestion;
 
 class DecisionModelSettingTest {
 
+    static DecisionModelSetting configuredSetting() {
+        var setting = new DecisionModelSetting();
+        setting.setBaseUrl("https://example.com/v1");
+        setting.setModel("test-model");
+        return setting;
+    }
+
     private HttpClient client(String body) throws Exception {
         var client = mock(HttpClient.class);
         @SuppressWarnings("unchecked")
@@ -45,20 +52,20 @@ class DecisionModelSettingTest {
             }}
             """);
         assertEquals(Map.of("boundary", "bug", "high", "feature"),
-                new DecisionModelSetting().choose(client, "Issue", questions, 0.75));
+                configuredSetting().choose(client, "Issue", questions, 0.75));
         verify(client, times(1)).send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     }
 
     @Test
     void existingChoiceCallDoesNotRequireConfidence() throws Exception {
         var client = client("{\"answers\":{\"selection\":{\"choice\":\"bug\"}}}");
-        assertEquals("bug", new DecisionModelSetting().choose(client, "Issue", "Select type", Map.of("bug", "Bug")));
+        assertEquals("bug", configuredSetting().choose(client, "Issue", "Select type", Map.of("bug", "Bug")));
     }
 
     @Test
     void propagatesNetworkFailuresAndSkipsEmptyRequests() throws Exception {
         var client = mock(HttpClient.class);
-        var setting = new DecisionModelSetting();
+        var setting = configuredSetting();
         assertTrue(setting.choose(client, "Issue", Map.of(), 0.75).isEmpty());
         verifyNoInteractions(client);
         when(client.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
