@@ -210,7 +210,7 @@ public class TodResource {
 	public VersionInfo checkVersion() {
         var versionInfo = new VersionInfo();
         versionInfo.serverVersion = OneDev.getInstance().getVersion();
-        versionInfo.minRequiredTodVersion = "4.5.0";
+        versionInfo.minRequiredTodVersion = "4.6.0";
         return versionInfo;
 	}
 
