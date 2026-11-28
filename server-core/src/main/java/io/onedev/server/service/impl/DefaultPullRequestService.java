@@ -335,6 +335,22 @@ public class DefaultPullRequestService extends BaseEntityService<PullRequest>
 		mergeLocked(user, request, commitMessage);
 	}
 
+	private void autoMerge(Long requestId, ProjectAndBranch target) {
+		// Reconciliation runs on the target project's active server.
+		LockUtils.run("auto-merge-" + target, true, () -> transactionService.run(() -> {
+			var request = get(requestId);
+			if (request != null) {
+				request.lockForUpdate(getSession());
+				// A ref change while waiting schedules reconciliation with the new branch tips.
+				if (request.getAutoMerge().isEnabled() && target.equals(request.getTarget())
+						&& request.getLatestUpdate().getHeadCommitId().equals(request.getSourceHead())
+						&& request.checkMergeCondition() == null) {
+					mergeLocked(userService.getSystem(), request, request.getAutoMerge().getCommitMessage());
+				}
+			}
+		}));
+	}
+
 	private void mergeLocked(User user, PullRequest request, @Nullable String commitMessage) {
         var errorMessage = request.checkMergeCondition();
         if (errorMessage != null)
@@ -736,22 +752,22 @@ public class DefaultPullRequestService extends BaseEntityService<PullRequest>
 					copiedHead = null;
 				}
 
-				boolean autoMerge = transactionService.call(() -> {
+				ProjectAndBranch autoMergeTarget = transactionService.call(() -> {
 					var request = get(requestId);
 					if (request == null)
-						return false;
+						return null;
 					request.lockForUpdate(getSession());
 					if (!request.isOpen())
-						return false;
+						return null;
 					var systemUser = userService.getSystem();
 					if (request.getSourceProject() == null) {
 						discardLocked(systemUser, request, "Source project no longer exists");
-						return false;
+						return null;
 					}
 					var sourceHead = request.getSource().getObjectId(false);
 					if (sourceHead == null || request.getTarget().getObjectId(false) == null) {
 						discardLocked(systemUser, request, "Source or target branch no longer exists");
-						return false;
+						return null;
 					}
 
 					var latest = request.getLatestUpdate();
@@ -761,7 +777,7 @@ public class DefaultPullRequestService extends BaseEntityService<PullRequest>
 							&& !sourceHead.equals(copiedHead)) {
 						// On opening, even the recorded head may still need its first LFS transfer.
 						reconcileAsync(request, refreshBuildCommit);
-						return false;
+						return null;
 					}
 					if (sourceChanged) {
 						request.getAutoMerge().setEnabled(false);
@@ -780,18 +796,10 @@ public class DefaultPullRequestService extends BaseEntityService<PullRequest>
 						syncUpdateRefs(request, latest);
 						listenerRegistry.post(new PullRequestUpdated(latest));
 					}
-					return request.isOpen() && request.getAutoMerge().isEnabled();
+					return request.isOpen() && request.getAutoMerge().isEnabled() ? request.getTarget() : null;
 				});
-				if (autoMerge) {
-					transactionService.run(() -> {
-						var request = get(requestId);
-						if (request != null) {
-							request.lockForUpdate(getSession());
-							if (request.getAutoMerge().isEnabled() && request.checkMergeCondition() == null)
-								mergeLocked(userService.getSystem(), request, request.getAutoMerge().getCommitMessage());
-						}
-					});
-				}
+				if (autoMergeTarget != null)
+					autoMerge(requestId, autoMergeTarget);
 			} catch (Exception e) {
 				logger.error("Error reconciling pull request " + requestId, e);
 				transactionService.run(() -> {
