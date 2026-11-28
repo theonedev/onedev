@@ -14,9 +14,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 
-import io.onedev.server.model.support.JevSetting.ChoiceQuestion;
+import io.onedev.server.model.support.DecisionModelSetting.ChoiceQuestion;
 
-class JevSettingTest {
+class DecisionModelSettingTest {
 
     private HttpClient client(String body) throws Exception {
         var client = mock(HttpClient.class);
@@ -45,20 +45,20 @@ class JevSettingTest {
             }}
             """);
         assertEquals(Map.of("boundary", "bug", "high", "feature"),
-                new JevSetting().choose(client, "Issue", questions, 0.75));
+                new DecisionModelSetting().choose(client, "Issue", questions, 0.75));
         verify(client, times(1)).send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
     }
 
     @Test
     void existingChoiceCallDoesNotRequireConfidence() throws Exception {
         var client = client("{\"answers\":{\"selection\":{\"choice\":\"bug\"}}}");
-        assertEquals("bug", new JevSetting().choose(client, "Issue", "Select type", Map.of("bug", "Bug")));
+        assertEquals("bug", new DecisionModelSetting().choose(client, "Issue", "Select type", Map.of("bug", "Bug")));
     }
 
     @Test
     void propagatesNetworkFailuresAndSkipsEmptyRequests() throws Exception {
         var client = mock(HttpClient.class);
-        var setting = new JevSetting();
+        var setting = new DecisionModelSetting();
         assertTrue(setting.choose(client, "Issue", Map.of(), 0.75).isEmpty());
         verifyNoInteractions(client);
         when(client.send(any(HttpRequest.class), ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '../fixtures.js';
-import { test as base } from './jev-fixtures.js';
+import { test as base } from './decision-model-fixtures.js';
 import { startMailServer } from './mail-server.js';
 
 async function readSetting(api, name) {
@@ -18,7 +18,7 @@ async function saveSetting(api, name, setting) {
 }
 
 const test = base.extend({
-  serviceDesk: async ({ api, jev }, use, testInfo) => {
+  serviceDesk: async ({ api, decisionModel }, use, testInfo) => {
     const project = await api.createProject();
     const bugAssignee = await api.createUser();
     const supportAssignee = await api.createUser();
@@ -29,12 +29,12 @@ const test = base.extend({
     const mail = await startMailServer(project, testInfo);
     const scriptName = `e2e-assignee-${randomUUID()}`;
     const fields = [
-      // Deliberately precede Type: scripts must see Jev's final value regardless
+      // Deliberately precede Type: scripts must see the model's final value regardless
       // of the order of the service desk field instances.
       { name: 'Assignees', valueProvider: { '@type': 'ScriptingValue', scriptName } },
-      { name: 'Type', valueProvider: { '@type': 'JevDecideValue', value: ['Support Request'] } },
-      { name: 'Priority', valueProvider: { '@type': 'JevDecideValue', value: ['Normal'] } },
-      { name: 'E2E Labels', valueProvider: { '@type': 'JevDecideValue', value: ['Enhancement', 'Task'] } },
+      { name: 'Type', valueProvider: { '@type': 'DecisionModelValue', value: ['Support Request'] } },
+      { name: 'Priority', valueProvider: { '@type': 'DecisionModelValue', value: ['Normal'] } },
+      { name: 'E2E Labels', valueProvider: { '@type': 'DecisionModelValue', value: ['Enhancement', 'Task'] } },
       { name: 'E2E Source', valueProvider: { '@type': 'SpecifiedValue', value: ['Email'] } },
     ];
     try {
@@ -103,7 +103,7 @@ const scenarios = [
     assignee: 'supportAssignee',
   },
   {
-    name: 'Jev API failure still creates the issue using fallbacks', status: 503,
+    name: 'Decision model API failure still creates the issue using fallbacks', status: 503,
     answers: { Type: ['Bug', 0.99], Priority: ['Major', 0.99], 'E2E Labels': ['Bug', 0.99] },
     expected: { Type: 'Support Request', Priority: 'Normal', 'E2E Labels': ['Enhancement', 'Task'] },
     assignee: 'supportAssignee',
@@ -111,20 +111,20 @@ const scenarios = [
 ];
 
 for (const scenario of scenarios) {
-  test(`email to issue: ${scenario.name}`, async ({ page, api, jev, serviceDesk }) => {
+  test(`email to issue: ${scenario.name}`, async ({ page, api, decisionModel, serviceDesk }) => {
     const { project, mail } = serviceDesk;
     const title = `Cannot sign in after password reset ${randomUUID()}`;
     const body = 'The password reset link succeeds, but signing in produces a server error.';
     const messageId = `<${randomUUID()}@example.test>`;
     await mail.send({ subject: title, text: body, messageId });
 
-    const request = await jev.nextRequest();
+    const request = await decisionModel.nextRequest();
     const state = JSON.parse(request.body.state);
     expect(state).toEqual({ title, description: expect.stringContaining(body) });
     expect(Object.values(request.body.questions).map(question =>
       question.instructions.match(/issue field '([^']+)'/)[1]).sort())
       .toEqual(['E2E Labels', 'Priority', 'Type']);
-    jev.reply(request, scenario.answers, scenario.status);
+    decisionModel.reply(request, scenario.answers, scenario.status);
 
     let issue;
     await expect(async () => {
@@ -152,7 +152,7 @@ for (const scenario of scenarios) {
     const settings = await readSetting(api, 'service-desk');
     expect(settings.issueCreationSettings[0].issueFields.map(({ name, valueProvider }) => ({ name, valueProvider })))
       .toEqual(serviceDesk.fields);
-    expect(jev.requests).toHaveLength(1);
+    expect(decisionModel.requests).toHaveLength(1);
 
     await page.goto(`${project.name}/~issues/${issue.number}`);
     await expect(page.locator('.issue-editable-title')).toContainText(title);

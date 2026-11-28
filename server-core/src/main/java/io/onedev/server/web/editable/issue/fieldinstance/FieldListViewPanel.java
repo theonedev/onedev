@@ -2,7 +2,7 @@ package io.onedev.server.web.editable.issue.fieldinstance;
 
 import io.onedev.server.model.support.issue.field.instance.FieldInstance;
 import io.onedev.server.model.support.issue.field.instance.IgnoreValue;
-import io.onedev.server.model.support.issue.field.instance.JevDecideValue;
+import io.onedev.server.model.support.issue.field.instance.DecisionModelValue;
 import io.onedev.server.model.support.issue.field.instance.ScriptingValue;
 import io.onedev.server.model.support.issue.field.instance.SpecifiedValue;
 import io.onedev.server.web.editable.PropertyContext;
@@ -40,8 +40,8 @@ class FieldListViewPanel extends Panel {
 			container.add(new Label("name", field.getName()));
 			
 			if (field.getValueProvider() instanceof SpecifiedValue) {
-				if (field.getValueProvider() instanceof JevDecideValue)
-					container.add(new Label("valueProvider", JevDecideValue.DISPLAY_NAME + " (default value below)"));
+				if (field.getValueProvider() instanceof DecisionModelValue)
+					container.add(new Label("valueProvider", DecisionModelValue.DISPLAY_NAME + " (default value below)"));
 				else if (field.isSecret())
 					container.add(new Label("valueProvider", SpecifiedValue.SECRET_DISPLAY_NAME));
 				else

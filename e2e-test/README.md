@@ -26,7 +26,7 @@ up to ten minutes for `http://127.0.0.1:6610`. If a server is already listening
 there, Playwright reuses it.
 
 Server stdout is hidden by default, including the stack traces deliberately
-triggered by Jev failure tests. Server stderr and test failures remain visible.
+triggered by decision model failure tests. Server stderr and test failures remain visible.
 Full application logs remain in `server-product/target/sandbox/logs/server.log`.
 To show server stdout when Playwright starts the server, run:
 
@@ -66,7 +66,7 @@ For local debugging, `npm run test:headed` opens the browser and
 | --- | --- |
 | `tests/authentication/` | Login redirects, OAuth and OpenID Connect, personal access tokens, and SSH cloning |
 | `tests/code/` | Source viewing, highlighting, diffs, and inline comments |
-| `tests/issues/` | Issue access, fields, Mermaid rendering, and Jev |
+| `tests/issues/` | Issue access, fields, Mermaid rendering, and decision models |
 | `tests/pull-requests/` | Creation messages, branch and file reviews, review groups, and required builds |
 | `tests/select2/` | Selection, tagging, and dropdown behavior |
 | `tests/websockets/` | Partial page updates and their coordination with Ajax |
@@ -190,9 +190,9 @@ or logging configuration. For an existing server, set `E2E_ADMIN_USER` and
 npm test -- tests/websockets
 ```
 
-## Jev issue suggestions
+## Decision model issue suggestions
 
-`tests/issues/jev-issue-suggestions.spec.js` configures a fake API key and tests the real
+`tests/issues/decision-model-issue-suggestions.spec.js` configures a fake API key and tests the real
 new-issue form against a local HTTP mock. It verifies the outgoing authorization,
 model, title, description and choice questions, with no project path or other
 metadata in the request state; saving suggestions at the 75% confidence threshold;
@@ -200,43 +200,41 @@ ignoring lower-confidence/unknown choices; preserving a manual choice;
 discarding a response after the title changes; and recovering from an API failure
 on a later edit.
 
-Jev requests originate in the Java server, so browser request interception cannot
-mock them. The fixture starts a local HTTP server on an automatically assigned
-port, then saves its URL and a fake API key through the Jev settings page. It
-restores the original settings afterward. Jev's normal base URL defaults to
-`https://api.typesafe.ai/v1`; custom URLs can include a port, and `/systemone` is
-appended automatically.
+Decision model requests originate in the Java server. The fixture starts a local HTTP
+server on an automatically assigned port, then saves its URL, a fake API key, and the
+model ID `clef` through the Decision Model settings page. It checks the request to
+`/v1/systemone` and restores the original settings afterward.
 
 ```bash
-npm test -- tests/issues/jev-issue-suggestions.spec.js
+npm test -- tests/issues/decision-model-issue-suggestions.spec.js
 ```
 
 These tests also work with an already-running local OneDev server:
 
 ```bash
-E2E_SKIP_WEBSERVER=1 npm test -- tests/issues/jev-issue-suggestions.spec.js
+E2E_SKIP_WEBSERVER=1 npm test -- tests/issues/decision-model-issue-suggestions.spec.js
 ```
 
 Use one worker and a dedicated test server with the default Type and Priority
-fields: the fixture temporarily removes their defaults and changes Jev settings,
+fields: the fixture temporarily removes their defaults and changes decision model settings,
 restoring both after each case. No special server startup options are needed.
 
 The mock listens on the test runner's loopback interface, so run the Java server
-on the same host. No real Jev key or external API calls are needed.
+on the same host. No real API key or external API calls are needed.
 
-## Jev service desk fields
+## Decision model service desk fields
 
-`tests/issues/jev-service-desk.spec.js` sends a generated email over SMTP to a local
+`tests/issues/decision-model-service-desk.spec.js` sends a generated email over SMTP to a local
 [GreenMail](https://greenmail-mail-test.github.io/greenmail/) mailbox. OneDev's
 real SMTP/IMAP connector polls that mailbox and creates the issue through the
-service desk. The tests reuse the Jev mock in `tests/issues/jev-fixtures.js`.
+service desk. The tests reuse the decision model mock in `tests/issues/decision-model-fixtures.js`.
 
 Install the pinned standalone mail server once (requires Maven and Java), then
-run both Jev suites:
+run both decision model suites:
 
 ```bash
 npm run install:mail-server
-npm test -- tests/issues/jev-*.spec.js
+npm test -- tests/issues/decision-model-*.spec.js
 ```
 
 The mail fixture starts and stops GreenMail automatically on local ports. It
@@ -251,8 +249,8 @@ fallbacks for lower-confidence or unknown answers and API failures.
 
 Use a dedicated server and one worker, as with the new-issue form tests. Test
 settings are restored, and test projects and users are removed. No external
-mailbox, SMTP credentials or real Jev key is
-required. Both Jev suites run as part of the normal test run.
+mailbox, SMTP credentials or real API key is
+required. Both decision model suites run as part of the normal test run.
 
 ## OAuth2 and OpenID Connect provider
 

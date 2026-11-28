@@ -167,7 +167,7 @@ public abstract class SymbolTooltipPanel extends Panel {
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(settingService.getAiSetting().getJevSetting() == null && symbolHits.size() > 1);
+				setVisible(settingService.getAiSetting().getDecisionModelSetting() == null && symbolHits.size() > 1);
 			}
 
 		});
@@ -322,7 +322,7 @@ public abstract class SymbolTooltipPanel extends Panel {
 					target.add(content);
 
 					CharSequence callback;
-					if (settingService.getAiSetting().getJevSetting() != null && symbolHits.size() > 1)
+					if (settingService.getAiSetting().getDecisionModelSetting() != null && symbolHits.size() > 1)
 						callback = getCallbackFunction(explicit("action"));
 					else 
 						callback = "undefined";
@@ -337,11 +337,11 @@ public abstract class SymbolTooltipPanel extends Panel {
 					}
 					target.appendJavaScript(script);
 				} else {
-					var jevSetting = settingService.getAiSetting().getJevSetting();
+					var decisionModelSetting = settingService.getAiSetting().getDecisionModelSetting();
 					int index;
 					try {
-						if (jevSetting == null)
-							throw new ExplicitException("Jev is not configured");
+						if (decisionModelSetting == null)
+							throw new ExplicitException("Decision model is not configured");
 						var criteria = new LinkedHashMap<String, String>();
 						for (int i = 0; i < symbolHits.size(); i++)
 							criteria.put(String.valueOf(i), objectMapper.writeValueAsString(symbolHits.get(i)));
@@ -356,7 +356,7 @@ public abstract class SymbolTooltipPanel extends Panel {
 							"note", String.format("Symbol is between %s and %s in the context", SYMBOL_BEGIN, SYMBOL_END)
 						);
 						var jsonOfSymbolOccurrence = objectMapper.writeValueAsString(occurrenceMap);
-						index = Integer.parseInt(jevSetting.choose(jsonOfSymbolOccurrence, """
+						index = Integer.parseInt(decisionModelSetting.choose(jsonOfSymbolOccurrence, """
 								Determine the most likely definition for the symbol occurrence in the state.
 								Each choice describes a possible symbol definition as JSON. A parent symbol
 								indicates where the symbol is defined (namespace, package, etc.). The @type

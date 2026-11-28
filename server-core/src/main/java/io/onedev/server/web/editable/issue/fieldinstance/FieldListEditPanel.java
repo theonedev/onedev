@@ -35,7 +35,7 @@ import io.onedev.server.model.support.administration.IssueCreationSetting;
 import io.onedev.server.model.support.issue.field.FieldUtils;
 import io.onedev.server.model.support.issue.field.instance.FieldInstance;
 import io.onedev.server.model.support.issue.field.instance.IgnoreValue;
-import io.onedev.server.model.support.issue.field.instance.JevDecideValue;
+import io.onedev.server.model.support.issue.field.instance.DecisionModelValue;
 import io.onedev.server.model.support.issue.field.instance.ScriptingValue;
 import io.onedev.server.model.support.issue.field.instance.SpecifiedValue;
 import io.onedev.server.model.support.issue.field.instance.ValueProvider;
@@ -144,8 +144,8 @@ class FieldListEditPanel extends PropertyEditor<List<Serializable>> {
 						choices.add(SpecifiedValue.DISPLAY_NAME);
 						if (getDescriptor().getBeanClass() == IssueCreationSetting.class
 								&& getFieldSpecs().get(property.getDisplayName()) instanceof ChoiceField
-								&& OneDev.getInstance(SettingService.class).getAiSetting().getJevSetting() != null)
-							choices.add(JevDecideValue.DISPLAY_NAME);
+								&& OneDev.getInstance(SettingService.class).getAiSetting().getDecisionModelSetting() != null)
+							choices.add(DecisionModelValue.DISPLAY_NAME);
 						choices.add(ScriptingValue.DISPLAY_NAME);
 						choices.add(IgnoreValue.DISPLAY_NAME);
 					}
@@ -160,8 +160,8 @@ class FieldListEditPanel extends PropertyEditor<List<Serializable>> {
 							Class<?> valueProviderClass = (Class<?>) container.getDefaultModelObject();
 							if (valueProviderClass == SpecifiedValue.class)
 								return isSecret?SpecifiedValue.SECRET_DISPLAY_NAME:SpecifiedValue.DISPLAY_NAME;
-							else if (valueProviderClass == JevDecideValue.class)
-								return JevDecideValue.DISPLAY_NAME;
+							else if (valueProviderClass == DecisionModelValue.class)
+								return DecisionModelValue.DISPLAY_NAME;
 							else if (valueProviderClass == ScriptingValue.class)
 								return isSecret?ScriptingValue.SECRET_DISPLAY_NAME:ScriptingValue.DISPLAY_NAME;
 							else
@@ -173,8 +173,8 @@ class FieldListEditPanel extends PropertyEditor<List<Serializable>> {
 							ValueProvider valueProvider;
 							if (object.equals(SpecifiedValue.DISPLAY_NAME) || object.equals(SpecifiedValue.SECRET_DISPLAY_NAME))  
 								valueProvider = new SpecifiedValue();
-							else if (object.equals(JevDecideValue.DISPLAY_NAME))
-								valueProvider = new JevDecideValue();
+							else if (object.equals(DecisionModelValue.DISPLAY_NAME))
+								valueProvider = new DecisionModelValue();
 							else if (object.equals(ScriptingValue.DISPLAY_NAME) || object.equals(ScriptingValue.SECRET_DISPLAY_NAME))
 								valueProvider = new ScriptingValue();
 							else
@@ -197,11 +197,11 @@ class FieldListEditPanel extends PropertyEditor<List<Serializable>> {
 						
 					});
 					container.add(valueProviderChoice);
-					container.add(new Label("defaultValue", "Default value (used when confidence is below 75% or Jev is unavailable)") {
+					container.add(new Label("defaultValue", "Default value (used when confidence is below 75% or the decision model is unavailable)") {
 						@Override
 						protected void onConfigure() {
 							super.onConfigure();
-							setVisible(container.getDefaultModelObject() == JevDecideValue.class);
+							setVisible(container.getDefaultModelObject() == DecisionModelValue.class);
 						}
 					});
 					
@@ -282,8 +282,8 @@ class FieldListEditPanel extends PropertyEditor<List<Serializable>> {
 			if (container.get("value") instanceof PropertyEditor) {
 				PropertyEditor<Serializable> propertyEditor = (PropertyEditor<Serializable>) container.get("value");
 				Class<?> valueProviderClass = (Class<?>) container.getDefaultModelObject();
-				if (valueProviderClass == SpecifiedValue.class || valueProviderClass == JevDecideValue.class) {
-					SpecifiedValue specifiedValue = valueProviderClass == JevDecideValue.class ? new JevDecideValue() : new SpecifiedValue();
+				if (valueProviderClass == SpecifiedValue.class || valueProviderClass == DecisionModelValue.class) {
+					SpecifiedValue specifiedValue = valueProviderClass == DecisionModelValue.class ? new DecisionModelValue() : new SpecifiedValue();
 					Object propertyValue = propertyEditor.getConvertedInput();
 					specifiedValue.setValue(fieldSpec.convertToStrings(propertyValue));
 					field.setValueProvider(specifiedValue);

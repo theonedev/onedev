@@ -13,7 +13,7 @@ import io.onedev.server.annotation.Editable;
 import io.onedev.server.annotation.Multiline;
 import io.onedev.server.annotation.OmitName;
 import io.onedev.server.model.support.AiModelSetting;
-import io.onedev.server.model.support.JevSetting;
+import io.onedev.server.model.support.DecisionModelSetting;
 
 @Editable
 public class AiSetting implements Serializable {
@@ -36,7 +36,7 @@ public class AiSetting implements Serializable {
 
         Create exactly one issue. If you find problems with the created issue, report them instead of creating additional issues.""";
 
-    public static final String PROP_JEV_SETTING = "jevSetting";
+    public static final String PROP_DECISION_MODEL_SETTING = "decisionModelSetting";
 
     public static final String PROP_LITE_MODEL_SETTING = "liteModelSetting";
 
@@ -52,7 +52,7 @@ public class AiSetting implements Serializable {
     
     private AiModelSetting liteModelSetting;
 
-    private JevSetting jevSetting;
+    private DecisionModelSetting decisionModelSetting;
 
     private String codeExplanationPrompt = DEFAULT_CODE_EXPLANATION_PROMPT;
 
@@ -76,12 +76,12 @@ public class AiSetting implements Serializable {
 
     @Editable(order=150)
     @Nullable
-    public JevSetting getJevSetting() {
-        return jevSetting;
+    public DecisionModelSetting getDecisionModelSetting() {
+        return decisionModelSetting;
     }
 
-    public void setJevSetting(JevSetting jevSetting) {
-        this.jevSetting = jevSetting;
+    public void setDecisionModelSetting(DecisionModelSetting decisionModelSetting) {
+        this.decisionModelSetting = decisionModelSetting;
     }
 
     @Nullable

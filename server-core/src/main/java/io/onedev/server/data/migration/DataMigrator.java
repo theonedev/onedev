@@ -9776,6 +9776,21 @@ public class DataMigrator {
 						preview.addElement("targetBranch").setText(request.element("targetBranch").getText());
 				}
 				dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("Settings.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var node : dom.selectNodes("/list/*[key='AI']/value/jevSetting")) {
+					var setting = (Element) node;
+					setting.setName("decisionModelSetting");
+					if (setting.element("baseUrl") == null)
+						setting.addElement("baseUrl").setText("https://api.typesafe.ai/v1");
+					setting.addElement("model").setText("jev-latest");
+				}
+				for (var node : dom.selectNodes("/list/*[key='SERVICE_DESK_SETTING']/value/issueCreationSettings/*/issueFields/*/valueProvider")) {
+					var provider = (Element) node;
+					if (isClass(provider, "io.onedev.server.model.support.issue.field.instance.JevDecideValue"))
+						setClass(provider, "io.onedev.server.model.support.issue.field.instance.DecisionModelValue");
+				}
+				dom.writeToFile(file, false);
 			}
 		}
 	}

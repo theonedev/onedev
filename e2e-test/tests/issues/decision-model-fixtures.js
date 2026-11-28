@@ -3,10 +3,11 @@ import { once } from 'node:events';
 import { expect, test as base, admin } from '../fixtures.js';
 import { login } from '../helpers.js';
 
-const fakeApiKey = 'e2e-fake-jev-key';
-const settingsUrl = '~administration/settings/jev';
+const fakeApiKey = 'e2e-fake-decision-model-key';
+const model = 'clef';
+const settingsUrl = '~administration/settings/decision-model';
 
-async function setJevEnabled(page, value) {
+async function setDecisionModelEnabled(page, value) {
   const checkbox = page.locator('input.enable');
   if (await checkbox.isChecked() !== value) {
     // OneDev styles the native checkbox as a switch with a visible label.
@@ -18,10 +19,10 @@ async function setJevEnabled(page, value) {
   return false;
 }
 
-// Jev is called by Java, so page.route() cannot intercept it. Configure Jev's
+// The decision model is called by Java, so page.route() cannot intercept it. Configure its
 // base URL through the real settings page to point at this local HTTP mock.
 export const test = base.extend({
-  jev: async ({ page, api }, use) => {
+  decisionModel: async ({ page, api }, use) => {
     const requests = [];
     const server = http.createServer(async (request, response) => {
       const chunks = [];
@@ -35,26 +36,30 @@ export const test = base.extend({
     await once(server, 'listening');
     const baseUrl = `http://127.0.0.1:${server.address().port}/v1`;
 
-    let originalJev;
+    let originalDecisionModel;
     let originalIssue;
     try {
       await login(page, admin.name, admin.password);
       await page.goto(settingsUrl);
       const enabled = page.locator('input.enable');
-      originalJev = { enabled: await enabled.isChecked() };
-      if (originalJev.enabled) {
-        originalJev.baseUrl = await page.locator('.property-baseUrl input').inputValue();
-        originalJev.key = await page.locator('input[type=password]').inputValue();
-        originalJev.timeout = await page.locator('.property-timeoutSeconds input').inputValue();
+      originalDecisionModel = { enabled: await enabled.isChecked() };
+      if (originalDecisionModel.enabled) {
+        originalDecisionModel.baseUrl = await page.locator('.property-baseUrl input').inputValue();
+        originalDecisionModel.key = await page.locator('input[type=password]').inputValue();
+        originalDecisionModel.model = await page.locator('.property-model input').inputValue();
+        originalDecisionModel.timeout = await page.locator('.property-timeoutSeconds input').inputValue();
       } else {
-        await setJevEnabled(page, true);
+        await setDecisionModelEnabled(page, true);
         await expect(page.locator('.property-baseUrl input')).toHaveValue('https://api.typesafe.ai/v1');
+        await expect(page.locator('.property-model input')).toHaveValue('jev-latest');
       }
       await page.locator('.property-baseUrl input').fill(baseUrl);
       await page.locator('input[type=password]').fill(fakeApiKey);
+      await page.locator('.property-model input').fill(model);
       await page.getByRole('button', { name: 'Save Settings' }).click();
-      await expect(page.getByText('Jev settings have been saved')).toBeVisible();
+      await expect(page.getByText('Decision model settings have been saved')).toBeVisible();
       await expect(page.locator('.property-baseUrl input')).toHaveValue(baseUrl);
+      await expect(page.locator('.property-model input')).toHaveValue(model);
 
       originalIssue = await api.json('get', '~api/settings/issue');
       const issueSetting = structuredClone(originalIssue);
@@ -76,7 +81,7 @@ export const test = base.extend({
           expect(request.url).toBe('/v1/systemone');
           expect(request.headers.authorization).toBe(`Bearer ${fakeApiKey}`);
           expect(request.headers['content-type']).toBe('application/json');
-          expect(request.body.model).toBe('jev-latest');
+          expect(request.body.model).toBe(model);
           // Check retries and form edits too: no project path or server metadata.
           expect(JSON.parse(request.body.state)).toEqual({
             title: expect.any(String), description: expect.any(String),
@@ -122,17 +127,18 @@ export const test = base.extend({
         }
       } finally {
         try {
-          if (originalJev) {
+          if (originalDecisionModel) {
             await page.goto(settingsUrl);
-            const changed = await setJevEnabled(page, originalJev.enabled);
-            if (originalJev.enabled) {
-              await page.locator('.property-baseUrl input').fill(originalJev.baseUrl);
-              await page.locator('input[type=password]').fill(originalJev.key);
-              await page.locator('.property-timeoutSeconds input').fill(originalJev.timeout);
+            const changed = await setDecisionModelEnabled(page, originalDecisionModel.enabled);
+            if (originalDecisionModel.enabled) {
+              await page.locator('.property-baseUrl input').fill(originalDecisionModel.baseUrl);
+              await page.locator('input[type=password]').fill(originalDecisionModel.key);
+              await page.locator('.property-model input').fill(originalDecisionModel.model);
+              await page.locator('.property-timeoutSeconds input').fill(originalDecisionModel.timeout);
             }
-            if (changed || originalJev.enabled) {
+            if (changed || originalDecisionModel.enabled) {
               await page.getByRole('button', { name: 'Save Settings' }).click();
-              await expect(page.getByText('Jev settings have been saved')).toBeVisible();
+              await expect(page.getByText('Decision model settings have been saved')).toBeVisible();
             }
           }
         } finally {

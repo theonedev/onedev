@@ -55,7 +55,7 @@ public class AiModelSetting implements Serializable {
     @Api(order=400, description="Timeout in seconds to get model response")
     private int timeoutSeconds = 30;
 
-    @Editable(order=200, name="Base URL", placeholder="https://api.openai.com/v1", description="""
+    @Editable(order=200, name="Base URL", description="""
         Base URL of <b class='text-info'>OpenAI compatible</b> API endpoint. 
         <b class='text-danger'>NOTE:</b> Make sure base URL specified here supports HTTP/2 connection. HTTP/1.1 is not 
         supported and will get a connection timeout error""")

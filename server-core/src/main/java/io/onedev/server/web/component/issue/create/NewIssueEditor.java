@@ -54,7 +54,7 @@ import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueSchedule;
 import io.onedev.server.model.Iteration;
 import io.onedev.server.model.Project;
-import io.onedev.server.model.support.JevSetting.ChoiceQuestion;
+import io.onedev.server.model.support.DecisionModelSetting.ChoiceQuestion;
 import io.onedev.server.model.support.administration.GlobalIssueSetting;
 import io.onedev.server.model.support.issue.IssueTemplate;
 import io.onedev.server.model.support.issue.field.FieldUtils;
@@ -284,8 +284,8 @@ public abstract class NewIssueEditor extends FormComponentPanel<Issue> implement
 			protected PropertyEditor<Serializable> newPropertyEditor(String id, PropertyContext<Serializable> property,
 					IModel<Serializable> model) {
 				var editor = super.newPropertyEditor(id, property, model);
-				if (OneDev.getInstance(SettingService.class).getAiSetting().getJevSetting() != null && isAutoFillField(editor))
-					editor.add(AttributeAppender.append("class", "jev-suggest"));
+				if (OneDev.getInstance(SettingService.class).getAiSetting().getDecisionModelSetting() != null && isAutoFillField(editor))
+					editor.add(AttributeAppender.append("class", "decision-model-suggest"));
 				return editor;
 			}
 
@@ -428,8 +428,8 @@ public abstract class NewIssueEditor extends FormComponentPanel<Issue> implement
 	}
 
 	private void suggestFieldValues(AjaxRequestTarget target) {
-		var jevSetting = OneDev.getInstance(SettingService.class).getAiSetting().getJevSetting();
-		if (jevSetting == null)
+		var decisionModelSetting = OneDev.getInstance(SettingService.class).getAiSetting().getDecisionModelSetting();
+		if (decisionModelSetting == null)
 			return;
 		var params = RequestCycle.get().getRequest().getPostParameters();
 		var title = params.getParameterValue("title").toString("");
@@ -461,12 +461,12 @@ public abstract class NewIssueEditor extends FormComponentPanel<Issue> implement
 				}
 			});
 			if (!questions.isEmpty()) {
-				var suggestions = FieldUtils.suggestFieldValues(jevSetting, title, description, questions);
+				var suggestions = FieldUtils.suggestFieldValues(decisionModelSetting, title, description, questions);
 				target.appendJavaScript(String.format("onedev.server.newIssue.applySuggestions('%s', %s, %s);",
 						getMarkupId(), params.getParameterValue("revision").toLong(), objectMapper.writeValueAsString(suggestions)));
 			}
 		} catch (Exception e) {
-			logger.warn("Unable to suggest issue field values with Jev", e);
+			logger.warn("Unable to suggest issue field values with the decision model", e);
 		} finally {
 			Project.pop();
 		}

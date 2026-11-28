@@ -26,38 +26,37 @@ import io.onedev.server.rest.annotation.Api;
 import nl.altindag.ssl.SSLFactory;
 
 @Editable
-public class JevSetting implements Serializable {
+public class DecisionModelSetting implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private static final String DEFAULT_BASE_URL = "https://api.typesafe.ai/v1";
+    @Api(order=100, description="Base URL of the System One API")
+    private String baseUrl;
 
-    @Api(order=100, description="Base URL of the Jev API, including any custom port")
-    private String baseUrl = DEFAULT_BASE_URL;
-
-    @Api(order=200, description="Jev API key for authentication")
+    @Api(order=200, description="API key for providers that require authentication")
     private String apiKey;
 
-    @Api(order=300, description="Timeout in seconds to get model response")
+    @Api(order=300, description="Decision model ID accepted by the provider")
+    private String model;
+
+    @Api(order=400, description="Timeout in seconds to get model response")
     private int timeoutSeconds = 30;
 
-    @Editable(order=100, name="Base URL", description="Base URL of the Jev API, including any custom port. "
-        + "Defaults to https://api.typesafe.ai/v1. The /systemone endpoint is appended automatically")
+    @Editable(order=100, name="Base URL", description="Base URL of a System One compatible API, such as "
+        + "https://api.typesafe.ai/v1 or https://ollama.com/v1. The /systemone endpoint is appended automatically")
     @NotEmpty
     @Pattern(regexp="https?://.+", message="Base URL should be a valid http/https URL")
     public String getBaseUrl() {
-        // Settings saved before baseUrl was introduced do not contain this field.
-        return baseUrl != null ? baseUrl : DEFAULT_BASE_URL;
+        return baseUrl;
     }
 
     public void setBaseUrl(String baseUrl) {
         this.baseUrl = baseUrl;
     }
 
-    @Editable(order=200, name="API Key", description="Specify your Jev API key for authentication")
+    @Editable(order=200, name="API Key", description="Leave empty if the provider allows anonymous access")
     @Password
-    @NotEmpty
     public String getApiKey() {
         return apiKey;
     }
@@ -66,7 +65,17 @@ public class JevSetting implements Serializable {
         this.apiKey = apiKey;
     }
 
-    @Editable(order=300, name="Timeout", description="Specify how long to wait for the model response in seconds")
+    @Editable(order=300, name="Model", description="Enter the provider's decision model ID, such as jev-latest or clef")
+    @NotEmpty
+    public String getModel() {
+        return model;
+    }
+
+    public void setModel(String model) {
+        this.model = model;
+    }
+
+    @Editable(order=400, name="Timeout", description="Specify how long to wait for the model response in seconds")
     @Min(value=5, message="Timeout should be at least 5 seconds")
     public int getTimeoutSeconds() {
         return timeoutSeconds;
@@ -93,7 +102,7 @@ public class JevSetting implements Serializable {
         var result = ask(client, state, questions);
         var choice = result.path("answers").path("selection").path("choice");
         if (!choice.isTextual() || !criteria.containsKey(choice.textValue()))
-            throw new ExplicitException("Jev returned an invalid choice");
+            throw new ExplicitException("Decision model returned an invalid choice");
         return choice.textValue();
     }
 
@@ -125,27 +134,27 @@ public class JevSetting implements Serializable {
 
     private JsonNode ask(HttpClient client, String state, Map<String, ?> questions) throws IOException {
         var objectMapper = new ObjectMapper();
-        var body = Map.of("model", "jev-latest", "state", state, "questions", questions);
+        var body = Map.of("model", getModel(), "state", state, "questions", questions);
         var baseUrl = getBaseUrl();
         var request = HttpRequest.newBuilder(URI.create(
             (baseUrl.endsWith("/") ? baseUrl : baseUrl + "/") + "systemone"))
-            .header("Authorization", "Bearer " + apiKey)
             .header("Content-Type", "application/json")
             .timeout(Duration.ofSeconds(timeoutSeconds))
-            .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
-            .build();
+            .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)));
+        if (apiKey != null && !apiKey.isBlank())
+            request.header("Authorization", "Bearer " + apiKey);
         HttpResponse<String> response;
         try {
-            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IOException("Interrupted while waiting for Jev response", e);
+            throw new IOException("Interrupted while waiting for decision model response", e);
         }
         if (response.statusCode() != 200)
-            throw new ExplicitException("Jev request failed (HTTP " + response.statusCode() + ")");
+            throw new ExplicitException("Decision model request failed (HTTP " + response.statusCode() + ")");
         var result = objectMapper.readTree(response.body());
         if (result == null)
-            throw new ExplicitException("Jev returned an empty response");
+            throw new ExplicitException("Decision model returned an empty response");
         return result;
     }
 

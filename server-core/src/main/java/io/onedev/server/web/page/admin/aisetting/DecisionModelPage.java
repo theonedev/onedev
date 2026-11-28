@@ -15,12 +15,12 @@ import io.onedev.server.service.SettingService;
 import io.onedev.server.web.editable.PropertyContext;
 import io.onedev.server.web.page.admin.AdministrationPage;
 
-public class JevPage extends AdministrationPage {
+public class DecisionModelPage extends AdministrationPage {
 
 	@Inject
 	private SettingService settingService;
 
-	public JevPage(PageParameters params) {
+	public DecisionModelPage(PageParameters params) {
 		super(params);
 	}
 
@@ -38,21 +38,21 @@ public class JevPage extends AdministrationPage {
 				super.onSubmit();
 				var newAuditContent = VersionedXmlDoc.fromBean(aiSetting).toXML();
 				settingService.saveAiSetting(aiSetting);
-				auditService.audit(null, "changed Jev settings", oldAuditContent, newAuditContent);				
-				getSession().success(_T("Jev settings have been saved"));
+				auditService.audit(null, "changed decision model settings", oldAuditContent, newAuditContent);
+				getSession().success(_T("Decision model settings have been saved"));
 				
-				setResponsePage(JevPage.class);
+				setResponsePage(DecisionModelPage.class);
 			}
 			
 		};
-		form.add(PropertyContext.edit("editor", aiSetting, AiSetting.PROP_JEV_SETTING));
+		form.add(PropertyContext.edit("editor", aiSetting, AiSetting.PROP_DECISION_MODEL_SETTING));
 		
 		add(form);
 	}
 
 	@Override
 	protected Component newTopbarTitle(String componentId) {
-		return new Label(componentId, _T("Jev"));
+		return new Label(componentId, _T("Decision Model"));
 	}
 
 }
