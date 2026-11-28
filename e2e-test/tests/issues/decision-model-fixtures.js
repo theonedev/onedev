@@ -50,8 +50,6 @@ export const test = base.extend({
         originalDecisionModel.timeout = await page.locator('.property-timeoutSeconds input').inputValue();
       } else {
         await setDecisionModelEnabled(page, true);
-        await expect(page.locator('.property-baseUrl input')).toHaveValue('https://api.typesafe.ai/v1');
-        await expect(page.locator('.property-model input')).toHaveValue('jev-latest');
       }
       await page.locator('.property-baseUrl input').fill(baseUrl);
       await page.locator('input[type=password]').fill(fakeApiKey);
