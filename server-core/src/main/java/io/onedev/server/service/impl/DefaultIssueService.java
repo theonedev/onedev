@@ -39,7 +39,6 @@ import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import io.onedev.server.OneDev;
-import io.onedev.server.SubscriptionService;
 import io.onedev.server.persistence.dao.Order;
 import io.onedev.server.persistence.dao.Restrictions;
 import org.hibernate.query.Query;
@@ -565,13 +564,6 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 		
 	}
 	
-	private List<Project> getProjectsForWorkflowReconciliation() {
-		var projects = new ArrayList<>(projectService.query());
-		if (OneDev.getInstance(SubscriptionService.class).isSubscriptionActive())
-			projects.add(projectService.load(Project.DEFAULT_ID));
-		return projects;
-	}
-
 	@Sessional
 	@Override
 	public Collection<String> getUndefinedStates() {
@@ -589,7 +581,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 				undefinedStates.add(state);
 		}
 		
-		for (Project project: getProjectsForWorkflowReconciliation()) {
+		for (Project project: projectService.query()) {
 			undefinedStates.addAll(project.getIssueSetting().getUndefinedStates());
 			undefinedStates.addAll(project.getBuildSetting().getUndefinedStates());
 		}
@@ -632,7 +624,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 				undefinedFields.add(fieldName);
 		}
 
-		for (Project project: getProjectsForWorkflowReconciliation()) {
+		for (Project project: projectService.query()) {
 			undefinedFields.addAll(project.getIssueSetting().getUndefinedFields());
 			undefinedFields.addAll(project.getBuildSetting().getUndefinedFields());
 		}
@@ -681,7 +673,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 			}
 		}
 
-		for (Project project: getProjectsForWorkflowReconciliation()) {
+		for (Project project: projectService.query()) {
 			undefinedFieldValues.addAll(project.getIssueSetting().getUndefinedFieldValues());
 			undefinedFieldValues.addAll(project.getBuildSetting().getUndefinedFieldValues());
 		}
@@ -741,7 +733,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 			}
 		}
 		
-		for (Project project: getProjectsForWorkflowReconciliation()) {
+		for (Project project: projectService.query()) {
 			project.getIssueSetting().fixUndefinedStates(resolutions);
 			project.getBuildSetting().fixUndefinedStates(resolutions);
 		}
@@ -792,7 +784,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 			query.executeUpdate();
 		}
 		
-		for (Project project: getProjectsForWorkflowReconciliation()) {
+		for (Project project: projectService.query()) {
 			project.getIssueSetting().fixUndefinedFields(resolutions);
 			project.getBuildSetting().fixUndefinedFields(resolutions);
 		}
@@ -849,7 +841,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 			}
 		}
 		
-		for (Project project: getProjectsForWorkflowReconciliation()) {
+		for (Project project: projectService.query()) {
 			project.getIssueSetting().fixUndefinedFieldValues(resolutions);
 			project.getBuildSetting().fixUndefinedFieldValues(resolutions);
 		}

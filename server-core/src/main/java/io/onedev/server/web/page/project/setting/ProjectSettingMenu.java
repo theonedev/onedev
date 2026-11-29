@@ -39,14 +39,11 @@ import io.onedev.server.web.page.project.setting.workspacespec.WorkspaceSpecsPag
 public class ProjectSettingMenu {
 
 	public static List<SidebarMenuItem> getMenuItems(Project project) {
-		boolean defaults = Project.DEFAULT_ID.equals(project.getId());
 		List<SidebarMenuItem> settingMenuItems = new ArrayList<>();
 		settingMenuItems.add(new SidebarMenuItem.Page(null, _T("General"),
 				GeneralProjectSettingPage.class, GeneralProjectSettingPage.paramsOf(project)));
-		if (!defaults) {
-			settingMenuItems.add(new SidebarMenuItem.Page(null, _T("Edit Avatar"),
-					AvatarEditPage.class, AvatarEditPage.paramsOf(project)));
-		}
+		settingMenuItems.add(new SidebarMenuItem.Page(null, _T("Edit Avatar"),
+				AvatarEditPage.class, AvatarEditPage.paramsOf(project)));
 
 		List<SidebarMenuItem> authorizationMenuItems = new ArrayList<>();
 		authorizationMenuItems.add(new SidebarMenuItem.Page(null, _T("By User"),
@@ -62,7 +59,7 @@ public class ProjectSettingMenu {
 				TagProtectionsPage.class, TagProtectionsPage.paramsOf(project)));
 		codeSettingMenuItems.add(new SidebarMenuItem.Page(null, _T("Code Indexing"), 
 				CodeIndexingSettingPage.class, CodeIndexingSettingPage.paramsOf(project)));
-		if (!defaults && project.isCodeManagement()) {
+		if (project.isCodeManagement()) {
 			codeSettingMenuItems.add(new SidebarMenuItem.Page(null, _T("Git Pack Config"),
 					GitPackConfigPage.class, GitPackConfigPage.paramsOf(project)));
 		}
@@ -71,7 +68,7 @@ public class ProjectSettingMenu {
 		settingMenuItems.add(new SidebarMenuItem.Page(null, _T("Pull Request"),
 				PullRequestSettingPage.class, PullRequestSettingPage.paramsOf(project)));
 
-		if (defaults || project.isIssueManagement()) {
+		if (project.isIssueManagement()) {
 			List<SidebarMenuItem> issueSettingMenuItems = new ArrayList<>();
 			issueSettingMenuItems.add(new SidebarMenuItem.Page(null, _T("Branch Prefix"),
 					IssueBranchPrefixPage.class, IssueBranchPrefixPage.paramsOf(project)));
@@ -99,7 +96,7 @@ public class ProjectSettingMenu {
 		settingMenuItems.add(new SidebarMenuItem.Page(null, _T("Wiki"),
 				WikiSettingPage.class, WikiSettingPage.paramsOf(project)));
 
-		if (!defaults && OneDev.getInstance(SettingService.class).getServiceDeskSetting() != null && project.isIssueManagement()) {
+		if (OneDev.getInstance(SettingService.class).getServiceDeskSetting() != null && project.isIssueManagement()) {
 			settingMenuItems.add(new SidebarMenuItem.Page(null, _T("Service Desk"), 
 					ServiceDeskSettingPage.class, ServiceDeskSettingPage.paramsOf(project)));
 		}

@@ -35,7 +35,6 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
 import io.onedev.server.OneDev;
-import io.onedev.server.SubscriptionService;
 import io.onedev.server.persistence.dao.Restrictions;
 import org.hibernate.query.Query;
 import org.slf4j.Logger;
@@ -191,10 +190,7 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
     	dao.persist(user);
 
     	if (oldName != null && !oldName.equals(user.getName())) {
-			var projects = new ArrayList<>(projectService.query());
-			if (OneDev.getInstance(SubscriptionService.class).isSubscriptionActive())
-				projects.add(projectService.load(Project.DEFAULT_ID));
-			for (Project project: projects) {
+			for (Project project: projectService.query()) {
 				try {
 					for (BranchProtection protection : project.getBranchProtections())
 						protection.onRenameUser(oldName, user.getName());
@@ -382,10 +378,7 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
 
 	private void checkUsage(User user) {
     	Usage usage = new Usage();
-		var projects = new ArrayList<>(projectService.query());
-		if (OneDev.getInstance(SubscriptionService.class).isSubscriptionActive())
-			projects.add(projectService.load(Project.DEFAULT_ID));
-		for (Project project: projects) {
+		for (Project project: projectService.query()) {
 			try {
 				Usage usageInProject = new Usage();
 				for (BranchProtection protection : project.getBranchProtections())

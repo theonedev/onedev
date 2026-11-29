@@ -31,7 +31,7 @@ public class ProjectPermission implements BasePermission {
 	public boolean implies(Permission p) {
 		if (p instanceof ProjectPermission) {
 			ProjectPermission projectPermission = (ProjectPermission) p;
-			return project.isSelfOrSettingsAncestorOf(projectPermission.project)
+			return project.isSelfOrAncestorOf(projectPermission.project)
 					&& privilege.implies(projectPermission.privilege);
 		} else {
 			return false;

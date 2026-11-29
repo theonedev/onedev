@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.shiro.authz.UnauthorizedException;
 import org.apache.wicket.Component;
 import org.apache.wicket.RestartResponseAtInterceptPageException;
 import org.apache.wicket.RestartResponseException;
@@ -113,16 +112,7 @@ public abstract class ProjectPage extends LayoutPage implements ProjectAware, Ch
 		
 		projectPath = StringUtils.strip(projectPath, "/");
 		
-		Project project;
-		if (Project.DEFAULT_NAME.equals(projectPath)) {
-			if (!(this instanceof ProjectSettingPage))
-				throw new IllegalStateException();
-			if (!SecurityUtils.isAdministrator())
-				throw new UnauthorizedException();
-			project = getProjectService().load(Project.DEFAULT_ID);
-		} else {
-			project = getProjectService().findByPath(projectPath);
-		}
+		Project project = getProjectService().findByPath(projectPath);
 		if (project == null || !SecurityUtils.canAccessProject(project)) {
 			if (getLoginUser() != null)
 				throw new EntityNotFoundException("Project not found or inaccessible");
@@ -170,8 +160,6 @@ public abstract class ProjectPage extends LayoutPage implements ProjectAware, Ch
 	
 	@Override
 	protected List<SidebarMenu> getSidebarMenus() {
-		if (Project.DEFAULT_ID.equals(getProject().getId()))
-			return super.getSidebarMenus();
 		List<SidebarMenuItem> menuItems = new ArrayList<>();
 
 		menuItems.add(new SidebarMenuItem.Page("dashboard", _T("Overview"),
@@ -422,9 +410,6 @@ public abstract class ProjectPage extends LayoutPage implements ProjectAware, Ch
 	public void renderHead(IHeaderResponse response) {
 		super.renderHead(response);
 		
-		if (Project.DEFAULT_ID.equals(getProject().getId()))
-			return;
-
 		String description = getProject().getDescription();
 		if(StringUtils.isBlank(description))
 			description = getProject().getName();
@@ -458,8 +443,6 @@ public abstract class ProjectPage extends LayoutPage implements ProjectAware, Ch
 
 	@Override
 	public List<ChatTool> getChatTools() {
-		if (Project.DEFAULT_ID.equals(getProject().getId()))
-			return Collections.emptyList();
 		var tools = new ArrayList<ChatTool>();
 		if (getProject().isIssueManagement()) 
 			tools.add(wrapForChat(new CreateIssue(getProject().getId())));
@@ -467,8 +450,6 @@ public abstract class ProjectPage extends LayoutPage implements ProjectAware, Ch
 	}
 
 	public static PageParameters paramsOf(Long projectId) {
-		if (Project.DEFAULT_ID.equals(projectId))
-			return paramsOf(Project.DEFAULT_NAME);
 		ProjectFacade project = getProjectService().findFacadeById(projectId);
 		return paramsOf(project.getPath());
 	}
@@ -480,7 +461,7 @@ public abstract class ProjectPage extends LayoutPage implements ProjectAware, Ch
 	}
 	
 	public static PageParameters paramsOf(Project project) {
-		return Project.DEFAULT_ID.equals(project.getId()) ? paramsOf(Project.DEFAULT_NAME) : paramsOf(project.getPath());
+		return paramsOf(project.getPath());
 	}
 	
 }

@@ -64,8 +64,8 @@ public class GroupAuthorizationsPage extends ProjectSettingPage {
 
 				SecurityUtils.checkPermission(new ProjectPermission(getProject(), new ManageProject()));
 				
-				var settingsParent = getProject().getSettingsParent();
-				if (settingsParent == null || !SecurityUtils.canManageProject(settingsParent)) {
+				var parent = getProject().getParent();
+				if (parent == null || !SecurityUtils.canManageProject(parent)) {
 					boolean canManageProject = false;
 					Project project = getProject();
 					User user = SecurityUtils.getAuthUser();

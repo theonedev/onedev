@@ -105,9 +105,9 @@ public class WorkspaceSpec implements Serializable, Validatable {
 	@SuppressWarnings("unused")
 	private static List<InputCompletion> getNameSuggestions(InputStatus status) {
 		Project project = Project.get();
-		if (project != null && project.getSettingsParent() != null) {
+		if (project != null && project.getParent() != null) {
 			List<String> candidates = new ArrayList<>();
-			for (var spec : project.getSettingsParent().getHierarchyWorkspaceSpecs())
+			for (var spec : project.getParent().getHierarchyWorkspaceSpecs())
 				candidates.add(spec.getName());
 			project.getWorkspaceSpecs().forEach(it -> candidates.remove(it.getName()));
 			return SuggestionUtils.suggestOverrides(candidates, status);

@@ -43,7 +43,6 @@ class AccessTokenRevocationTest {
 	private Subject tokenSubject;
 	private AccessToken token;
 	private Role role;
-	private Project defaults;
 	private Project root;
 	private Project child;
 	private Project other;
@@ -62,14 +61,12 @@ class AccessTokenRevocationTest {
 		var settings = mock(SettingService.class);
 		oneDev.when(() -> OneDev.getInstance(SettingService.class)).thenReturn(settings);
 		when(settings.getIssueSetting()).thenReturn(new GlobalIssueSetting());
-		defaults = project(Project.DEFAULT_ID, Project.DEFAULT_NAME);
 		root = project(1L, "root");
 		child = project(2L, "root/child");
 		child.setParent(root);
 		other = project(3L, "other");
 		var projects = mock(ProjectService.class);
 		oneDev.when(() -> OneDev.getInstance(ProjectService.class)).thenReturn(projects);
-		when(projects.load(Project.DEFAULT_ID)).thenReturn(defaults);
 		cache = new ProjectCache(new HashMap<>());
 		for (var project: List.of(root, child, other)) {
 			cache.put(project.getId(), project.getFacade());
@@ -183,17 +180,6 @@ class AccessTokenRevocationTest {
 		when(baseAuthorizations.query()).thenReturn(List.of(authorization));
 		assertAccess(root, true);
 		assertAccess(child, true);
-		assertAccess(other, false);
-	}
-
-	@Test
-	void legacyDefaultsTokenGrantAlsoRequiresOwnerManagement() {
-		grant(defaults);
-		managedProjectIds.add(defaults.getId());
-		assertAccess(root, true);
-		assertAccess(other, true);
-		managedProjectIds.clear();
-		assertAccess(root, false);
 		assertAccess(other, false);
 	}
 }

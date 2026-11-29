@@ -13,12 +13,14 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import org.apache.shiro.authz.UnauthorizedException;
+
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.service.AuditService;
 import io.onedev.server.service.BaseAuthorizationService;
 import io.onedev.server.model.BaseAuthorization;
 import io.onedev.server.rest.annotation.Api;
-import io.onedev.server.rest.RestProjectUtils;
+import io.onedev.server.security.SecurityUtils;
 
 @Api(description = "This resource manages default roles of project")
 @Path("/base-authorizations")
@@ -42,14 +44,16 @@ public class BaseAuthorizationResource {
 	@GET
 	public BaseAuthorization getAuthorization(@PathParam("authorizationId") Long authorizationId) {
 		var authorization = authorizationService.load(authorizationId);
-		RestProjectUtils.checkAuthorizationPermission(authorization.getProject());
+		if (!SecurityUtils.canManageProject(authorization.getProject()))
+			throw new UnauthorizedException();
 		return authorization;
 	}
 	
 	@Api(order=200, description="Create base authorization")
 	@POST
 	public Long createAuthorization(@NotNull BaseAuthorization authorization) {
-		RestProjectUtils.checkAuthorizationPermission(authorization.getProject());
+		if (!SecurityUtils.canManageProject(authorization.getProject()))
+			throw new UnauthorizedException();
 		authorizationService.create(authorization);
 		var newAuditContent = VersionedXmlDoc.fromBean(authorization).toXML();
 		auditService.audit(authorization.getProject(), "created base authorization via RESTful API", null, newAuditContent);
@@ -61,7 +65,8 @@ public class BaseAuthorizationResource {
 	@DELETE
 	public Response deleteAuthorization(@PathParam("authorizationId") Long authorizationId) {
 		var authorization = authorizationService.load(authorizationId);
-		RestProjectUtils.checkAuthorizationPermission(authorization.getProject());
+		if (!SecurityUtils.canManageProject(authorization.getProject()))
+			throw new UnauthorizedException();
 		authorizationService.delete(authorization);
 		var oldAuditContent = VersionedXmlDoc.fromBean(authorization).toXML();
 		auditService.audit(authorization.getProject(), "deleted base authorization via RESTful API", oldAuditContent, null);

@@ -65,7 +65,6 @@ import io.onedev.server.model.support.pullrequest.ProjectPullRequestSetting;
 import io.onedev.server.model.support.wiki.WikiSetting;
 import io.onedev.server.model.support.workspace.ProjectWorkspaceSetting;
 import io.onedev.server.persistence.dao.EntityCriteria;
-import io.onedev.server.rest.RestProjectUtils;
 import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.rest.annotation.EntityCreate;
 import io.onedev.server.rest.resource.support.RestConstants;
@@ -107,7 +106,7 @@ public class ProjectResource {
 	@Path("/{projectId}")
     @GET
     public ProjectData getProject(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canAccessProject(project))
 			throw new UnauthorizedException();
      	return ProjectData.from(project);
@@ -119,7 +118,6 @@ public class ProjectResource {
 	public Long getProjectId(@PathParam("path") String path) {
 		var project = projectService.findByPath(path);
 		if (project != null) {
-			RestProjectUtils.checkProjectId(project.getId());
 			if (!SecurityUtils.canAccessProject(project))
 				throw new NotFoundException("Project not found or inaccessible: " + path);
 			return project.getId();
@@ -132,7 +130,7 @@ public class ProjectResource {
 	@Path("/{projectId}/clone-url")
     @GET
     public CloneUrl getCloneURL(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canAccessProject(project))
 			throw new UnauthorizedException();
 
@@ -147,7 +145,7 @@ public class ProjectResource {
 	@Path("/{projectId}/setting")
     @GET
     public ProjectSetting getSetting(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canManageProject(project)) 
 			throw new UnauthorizedException();
 		return ProjectSetting.from(project);
@@ -157,7 +155,7 @@ public class ProjectResource {
 	@Path("/{projectId}/forks")
     @GET
     public Collection<ProjectData> getForks(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canAccessProject(project)) 
 			throw new UnauthorizedException();
     	return project.getForks().stream().map(ProjectData::from).collect(Collectors.toList());
@@ -167,7 +165,7 @@ public class ProjectResource {
 	@Path("/{projectId}/base-authorizations")
     @GET
     public Collection<BaseAuthorization> getBaseAuthorizations(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canManageProject(project)) 
 			throw new UnauthorizedException();
     	return project.getBaseAuthorizations();
@@ -177,7 +175,7 @@ public class ProjectResource {
 	@Path("/{projectId}/group-authorizations")
     @GET
     public Collection<GroupAuthorization> getGroupAuthorizations(@PathParam("projectId") Long projectId) {
-		var project = RestProjectUtils.loadProject(projectService, projectId);
+		var project = projectService.load(projectId);
 		if (!SecurityUtils.canManageProject(project))
 			throw new UnauthorizedException();
     	return project.getGroupAuthorizations();
@@ -187,7 +185,7 @@ public class ProjectResource {
 	@Path("/{projectId}/user-authorizations")
     @GET
     public Collection<UserAuthorization> getUserAuthorizations(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canManageProject(project)) 
 			throw new UnauthorizedException();
     	return project.getUserAuthorizations();
@@ -197,7 +195,7 @@ public class ProjectResource {
 	@Path("/{projectId}/labels")
 	@GET
 	public Collection<ProjectLabel> getLabels(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
 		if (!SecurityUtils.canAccessProject(project))
 			throw new UnauthorizedException();
 		return project.getLabels();
@@ -231,7 +229,7 @@ public class ProjectResource {
 										   @QueryParam("dueAfter") @Api(exampleProvider="getDateExample", description="ISO 8601 date") String dueAfter,
 										   @QueryParam("closed") Boolean closed, @QueryParam("offset") @Api(example="0") int offset,
 										   @QueryParam("count") @Api(example="100") int count) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canAccessProject(project)) 
 			throw new UnauthorizedException();
 
@@ -263,7 +261,7 @@ public class ProjectResource {
     		@QueryParam("sinceDate") @NotEmpty @Api(description="Since date of format <i>yyyy-MM-dd</i>") String since, 
     		@QueryParam("untilDate") @NotEmpty @Api(description="Until date of format <i>yyyy-MM-dd</i>") String until, 
     		@QueryParam("count") int count) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canAccessProject(project)) 
 			throw new UnauthorizedException();
     	
@@ -328,7 +326,7 @@ public class ProjectResource {
 	@Path("/{projectId}")
 	@POST
 	public Response updateProject(@PathParam("projectId") Long projectId, @NotNull @Valid ProjectData data) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
 
 		var subject = SecurityUtils.getSubject();
 		if (!SecurityUtils.canManageProject(subject, project))
@@ -339,7 +337,7 @@ public class ProjectResource {
 
 		data.populate(project, projectService);
 
-		Project parent = data.getParentId() != null? RestProjectUtils.loadProject(projectService, data.getParentId()) : null;
+		Project parent = data.getParentId() != null? projectService.load(data.getParentId()) : null;
 
 		if (!Objects.equals(oldParentId, Project.idOf(parent)))
 			checkProjectCreationPermission(subject, parent);
@@ -380,7 +378,7 @@ public class ProjectResource {
 	@Path("/{projectId}/setting")
     @POST
     public Response updateSetting(@PathParam("projectId") Long projectId, @NotNull ProjectSetting setting) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
 		if (!SecurityUtils.canManageProject(project))
 			throw new UnauthorizedException();
 		var boardSpecs = setting.getIssueSetting().getBoardSpecs();
@@ -406,7 +404,7 @@ public class ProjectResource {
 	@Path("/{projectId}")
     @DELETE
     public Response deleteProject(@PathParam("projectId") Long projectId) {
-		Project project = RestProjectUtils.loadProject(projectService, projectId);
+		Project project = projectService.load(projectId);
     	if (!SecurityUtils.canManageProject(project))
 			throw new UnauthorizedException();
     	projectService.delete(project);
@@ -647,14 +645,12 @@ public class ProjectResource {
 		}
 
 		public void populate(Project project, ProjectService projectService) {
-			RestProjectUtils.checkProjectId(parentId);
-			RestProjectUtils.checkProjectId(forkedFromId);
 			if (parentId != null)
-				project.setParent(RestProjectUtils.loadProject(projectService, getParentId()));
+				project.setParent(projectService.load(getParentId()));
 			else
 				project.setParent(null);
 			if (forkedFromId != null)
-				project.setForkedFrom(RestProjectUtils.loadProject(projectService, getForkedFromId()));
+				project.setForkedFrom(projectService.load(getForkedFromId()));
 			else
 				project.setForkedFrom(null);
 			project.setName(getName());

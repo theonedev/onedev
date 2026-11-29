@@ -9795,4 +9795,8 @@ public class DataMigrator {
 		}
 	}
 
+	private void migrate260(File dataDir, Stack<Integer> versions) {
+		ProjectDefaultsMigrator.migrate(dataDir);
+	}
+
 }

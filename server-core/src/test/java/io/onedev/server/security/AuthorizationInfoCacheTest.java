@@ -82,8 +82,6 @@ class AuthorizationInfoCacheTest {
 		oneDev.when(() -> OneDev.getInstance(SettingService.class)).thenReturn(settings);
 		var projectService = mock(ProjectService.class);
 		oneDev.when(() -> OneDev.getInstance(ProjectService.class)).thenReturn(projectService);
-		var defaults = project(Project.DEFAULT_ID);
-		when(projectService.load(Project.DEFAULT_ID)).thenReturn(defaults);
 		oneDev.when(() -> OneDev.getInstance(BaseAuthorizationService.class))
 				.thenReturn(mock(BaseAuthorizationService.class));
 		users = mock(UserService.class);
@@ -96,7 +94,6 @@ class AuthorizationInfoCacheTest {
 		role.setId(1L);
 		role.setName("manager");
 		role.setManageProject(true);
-		grantOwner(defaults);
 		token = new AccessToken();
 		token.setId(1L);
 		token.setOwner(owner);
@@ -106,6 +103,7 @@ class AuthorizationInfoCacheTest {
 		cache = new ProjectCache(new HashMap<>());
 		for (long id = 1; id <= 100; id++) {
 			var project = project(id);
+			grantOwner(project);
 			projects.add(project);
 			cache.put(id, project.getFacade());
 			when(projectService.load(id)).thenReturn(project);
@@ -301,7 +299,7 @@ class AuthorizationInfoCacheTest {
 	}
 
 	@Test
-	void ownerDisablementAndSubscriptionExpiryAreRespectedByNewSubjects() {
+	void ownerDisablementIsRespectedByNewSubjects() {
 		var permission = new ProjectPermission(projects.get(0), new AccessProject());
 		assertTrue(tokenSubject.isPermitted(permission));
 		owner.setDisabled(true);
@@ -309,9 +307,6 @@ class AuthorizationInfoCacheTest {
 		assertTrue(SecurityUtils.getAuthorizedProjects(newTokenSubject(), cache, new AccessProject()).isEmpty());
 		owner.setDisabled(false);
 		assertTrue(newTokenSubject().isPermitted(permission));
-		when(subscription.isSubscriptionActive()).thenReturn(false);
-		assertFalse(newTokenSubject().isPermitted(permission));
-		assertTrue(SecurityUtils.getAuthorizedProjects(newTokenSubject(), cache, new AccessProject()).isEmpty());
 	}
 
 	@Test

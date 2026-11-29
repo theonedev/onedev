@@ -328,7 +328,7 @@ public class DefaultOAuthProviderService implements OAuthProviderService, Schedu
 		List<Project> projects = new ArrayList<>();
 		for (Long projectId: new java.util.HashSet<>(projectIds)) {
 			var project = projectService.load(projectId);
-			if (Project.DEFAULT_ID.equals(projectId) || !SecurityUtils.canManageProject(subject, project))
+			if (!SecurityUtils.canManageProject(subject, project))
 				throw new UnauthorizedException("OAuth authorization owner should have permission to manage authorized project");
 			projects.add(project);
 		}

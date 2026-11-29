@@ -13,7 +13,6 @@ import org.apache.wicket.Session;
 import org.jspecify.annotations.Nullable;
 
 import io.onedev.server.OneDev;
-import io.onedev.server.SubscriptionService;
 import io.onedev.server.annotation.Editable;
 import io.onedev.server.annotation.Interpolative;
 import io.onedev.server.annotation.WorkingPeriod;
@@ -111,19 +110,27 @@ public class EditableUtils {
 	}
 	
 	private static String getDescription(AnnotatedElement element, Editable editable) {
-		String description = getBaseDescription(element, editable);
-		if (editable.topPlaceholder().length() != 0 || editable.topPlaceholderProvider().length() != 0) {
-			Project project = Project.get();
-			String inheritanceDescription = null;
-			if (project != null && !Project.DEFAULT_ID.equals(project.getId())) {
-				if (project.getParent() != null) {
-					inheritanceDescription = translateHtml("Leave empty to inherit from the parent project.");
-				} else if (OneDev.getInstance(SubscriptionService.class).isSubscriptionActive()) {
-					inheritanceDescription = translateHtml("Leave empty to use the <a href='${docsite}/administration-guide/project-defaults' target='_blank'>default setting</a>.");
-				}
-			}
-			if (inheritanceDescription != null)
-				description = appendDescription(description, inheritanceDescription);
+		String description = editable.description();
+		if (!description.isEmpty()) {
+			description = isTranslatable(element) ? translateHtml(description) : interpolateHtml(description);
+		} else if (!editable.descriptionProvider().isEmpty()) {
+			Class<?> clazz;
+			if (element instanceof Class<?> elementClass)
+				clazz = elementClass;
+			else if (element instanceof Method method)
+				clazz = method.getDeclaringClass();
+			else
+				throw new RuntimeException("Unexpected element type: " + element);
+			description = (String) ReflectionUtils.invokeStaticMethod(clazz, editable.descriptionProvider());
+			if (description == null)
+				description = "";
+			// Providers handle translation, but OEM placeholders still need resolving outside Wicket.
+			description = interpolateHtml(description);
+		}
+		if (!editable.rootPlaceholder().isEmpty() || !editable.rootPlaceholderProvider().isEmpty()) {
+			var project = Project.get();
+			if (project != null && project.getParent() != null)
+				description = appendDescription(description, _T("Leave empty to inherit from the parent project."));
 		}
 		return description;
 	}
@@ -143,31 +150,6 @@ public class EditableUtils {
 		return description + " " + help;
 	}
 
-	private static String getBaseDescription(AnnotatedElement element, Editable editable) {
-		String description = editable.description();
-		if (description.length() != 0) {
-			if (isTranslatable(element))
-				return translateHtml(description);
-			else
-				return interpolateHtml(description);
-		} else if (editable.descriptionProvider().length() != 0) {
-			Class<?> clazz;
-			if (element instanceof Class) 
-				clazz = (Class<?>) element;
-			else if (element instanceof Method)
-				clazz = ((Method) element).getDeclaringClass();
-			else 
-				throw new RuntimeException("Unexpected element type: " + element);
-			description = (String) ReflectionUtils.invokeStaticMethod(clazz, editable.descriptionProvider());
-			if (description == null)
-				description = "";
-			// Providers handle translation, but OEM placeholders still need resolving outside Wicket.
-			return interpolateHtml(description);
-		} else {
-			return "";
-		}
-	}
-
 	public static boolean isDisplayPlaceholderAsValue(AnnotatedElement element) {
 		return element.getAnnotation(Editable.class).displayPlaceholderAsValue();
 	}
@@ -177,17 +159,13 @@ public class EditableUtils {
 		Editable editable = element.getAnnotation(Editable.class);
 		Project project = Project.get();
 		if (project != null && project.getParent() == null) {
-			if ((editable.topPlaceholder().length() != 0 || editable.topPlaceholderProvider().length() != 0)
-					&& !Project.DEFAULT_ID.equals(project.getId()) && OneDev.getInstance(SubscriptionService.class).isSubscriptionActive()) {
-				return _T("Use default setting");
-			}
-			String placeholder = editable.topPlaceholder();
+			String placeholder = editable.rootPlaceholder();
 			if (placeholder.length() != 0) {
 				if (isTranslatable(element))
 					return _T(placeholder);
 				else
 					return placeholder;
-			} else if (editable.topPlaceholderProvider().length() != 0) {
+			} else if (editable.rootPlaceholderProvider().length() != 0) {
 				Class<?> clazz;
 				if (element instanceof Class) 
 					clazz = (Class<?>) element;
@@ -195,7 +173,7 @@ public class EditableUtils {
 					clazz = ((Method) element).getDeclaringClass();
 				else 
 					throw new RuntimeException("Unexpected element type: " + element);
-				return (String) ReflectionUtils.invokeStaticMethod(clazz, editable.topPlaceholderProvider());
+				return (String) ReflectionUtils.invokeStaticMethod(clazz, editable.rootPlaceholderProvider());
 			}
 		}
 		String placeholder = editable.placeholder();

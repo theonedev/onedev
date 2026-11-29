@@ -41,7 +41,6 @@ import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.model.support.Mark;
-import io.onedev.server.rest.RestProjectUtils;
 import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.rest.annotation.EntityCreate;
 import io.onedev.server.rest.resource.support.RestConstants;
@@ -132,7 +131,7 @@ public class CodeCommentResource {
 			@QueryParam("query") @Api(description="Syntax of this query is the same as in the project's code comments page", example="unresolved") String query,
 			@QueryParam("offset") @Api(example="0") int offset,
 			@QueryParam("count") @Api(example="100") int count) {
-		var project = RestProjectUtils.loadProject(projectService, projectId);
+		var project = projectService.load(projectId);
 		if (!SecurityUtils.canReadCode(project))
 			throw new UnauthorizedException();
 		var subject = SecurityUtils.getSubject();
@@ -148,7 +147,7 @@ public class CodeCommentResource {
 		var user = SecurityUtils.getUser();
 		if (user == null)
 			throw new UnauthenticatedException();
-		var project = RestProjectUtils.loadProject(projectService, data.getProjectId());
+		var project = projectService.load(data.getProjectId());
 		if (!SecurityUtils.canReadCode(project))
 			throw new UnauthorizedException();
 		SecurityUtils.checkWorkOnProject(project);

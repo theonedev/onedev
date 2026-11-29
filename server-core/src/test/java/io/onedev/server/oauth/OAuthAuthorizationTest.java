@@ -63,8 +63,6 @@ class OAuthAuthorizationTest {
 		child = project(2L, "selected/child");
 		child.setParent(selected);
 		other = project(3L, "other");
-		var defaults = project(Project.DEFAULT_ID, Project.DEFAULT_NAME);
-		when(projects.load(Project.DEFAULT_ID)).thenReturn(defaults);
 		cache = new ProjectCache(new HashMap<>());
 		for (var project: List.of(selected, child, other)) {
 			cache.put(project.getId(), project.getFacade());

@@ -6,6 +6,8 @@ import static org.mockito.Mockito.*;
 
 import java.util.List;
 
+import org.apache.commons.lang3.reflect.FieldUtils;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,6 +25,20 @@ import io.onedev.server.validation.HibernateValidationTestSupport;
 
 public class SettingResourceTest extends HibernateValidationTestSupport {
 
+	private SettingService settingService;
+	private AuditService auditService;
+	private SettingResource resource;
+
+	@BeforeEach
+	void setUp() throws IllegalAccessException {
+		settingService = mock(SettingService.class);
+		auditService = mock(AuditService.class);
+		resource = new SettingResource();
+		FieldUtils.writeField(resource, "settingService", settingService, true);
+		FieldUtils.writeField(resource, "auditService", auditService, true);
+		FieldUtils.writeField(resource, "validator", validator, true);
+	}
+
 	@Test
 	public void acceptsJsonBoardColumnsBeforeValidatingEditColumns() throws Exception {
 		var setting = issueSetting("[\"Open\",\"Closed\"]");
@@ -30,9 +46,6 @@ public class SettingResourceTest extends HibernateValidationTestSupport {
 		assertTrue(board.getEditColumns().isEmpty());
 		assertPaths(validator.validate(setting), "boardSpecs[0].editColumns");
 
-		var settingService = mock(SettingService.class);
-		var auditService = mock(AuditService.class);
-		var resource = new SettingResource(settingService, auditService, validator);
 		// Simulate the parameter validation Jersey performs before invoking the resource.
 		var method = SettingResource.class.getMethod("setIssueSetting", GlobalIssueSetting.class);
 		assertTrue(validator.forExecutables().validateParameters(resource, method, new Object[] {setting}).isEmpty());
@@ -69,9 +82,6 @@ public class SettingResourceTest extends HibernateValidationTestSupport {
 	}
 
 	private void assertRejected(GlobalIssueSetting setting, String expectedMessage) {
-		var settingService = mock(SettingService.class);
-		var auditService = mock(AuditService.class);
-		var resource = new SettingResource(settingService, auditService, validator);
 		try (var security = mockStatic(SecurityUtils.class)) {
 			security.when(SecurityUtils::isAdministrator).thenReturn(true);
 			var exception = assertThrows(ExplicitException.class, () -> resource.setIssueSetting(setting));

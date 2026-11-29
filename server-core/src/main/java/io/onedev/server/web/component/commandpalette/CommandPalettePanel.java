@@ -63,7 +63,6 @@ public abstract class CommandPalettePanel extends Panel {
 
 	private static final PatternSet eeUrlPatterns = PatternSet.parse("" +
 			"~dashboards/** ~code-search/** ~administration/settings/storage-setting " +
-			"~administration/project-defaults/** " +
 			"~administration/cluster ~administration/audits ~administration/settings/time-tracking ${project}/~timesheets " +
 			"${project}/~stats/pull-request/duration ${project}/~stats/pull-request/frequency ${project}/~stats/build/duration " + 
 			"${project}/~stats/build/frequency ${project}/~stats/issue/state-frequency ${project}/~stats/issue/state-duration " + 
@@ -193,7 +192,7 @@ public abstract class CommandPalettePanel extends Panel {
 		super.onInitialize();
 
 		var matcher = new PathMatcher();
-		if (getPage() instanceof ProjectPage && ((ProjectPage) getPage()).getProject().getId() > 0) {
+		if (getPage() instanceof ProjectPage) {
 			for (String[] url: availableUrls) {
 				if (OneDev.getInstance(SubscriptionService.class).isSubscriptionActive()
 						|| !eeUrlPatterns.matches(matcher, Joiner.on("/").join(url))) {

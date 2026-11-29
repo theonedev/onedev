@@ -66,7 +66,7 @@ public class UserAuthorizationsPage extends ProjectSettingPage {
 
 				SecurityUtils.checkPermission(new ProjectPermission(getProject(), new ManageProject()));
 				
-				var settingsParent = getProject().getSettingsParent();
+				var settingsParent = getProject().getParent();
 				if (settingsParent == null || !SecurityUtils.canManageProject(settingsParent)) {
 					boolean canManageProject = false;
 					Project project = getProject();

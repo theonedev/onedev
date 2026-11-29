@@ -1,37 +1,48 @@
 package io.onedev.server.web.component.user.accesstoken;
 
-import static io.onedev.server.web.translation.Translation._T;
-
-import java.text.MessageFormat;
-import java.util.ArrayList;
-import java.util.HashSet;
-
+import io.onedev.server.data.migration.VersionedXmlDoc;
+import io.onedev.server.model.AccessToken;
+import io.onedev.server.model.AccessTokenAuthorization;
+import io.onedev.server.persistence.TransactionService;
+import io.onedev.server.service.*;
+import io.onedev.server.util.Path;
+import io.onedev.server.util.PathNode;
+import io.onedev.server.web.editable.BeanContext;
+import io.onedev.server.web.page.user.UserPage;
+import jakarta.inject.Inject;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.panel.Panel;
-
 import org.jspecify.annotations.Nullable;
 
-import io.onedev.server.OneDev;
-import io.onedev.server.SubscriptionService;
-import io.onedev.server.data.migration.VersionedXmlDoc;
-import io.onedev.server.service.AccessTokenAuthorizationService;
-import io.onedev.server.service.AccessTokenService;
-import io.onedev.server.service.AuditService;
-import io.onedev.server.service.RoleService;
-import io.onedev.server.model.AccessToken;
-import io.onedev.server.model.AccessTokenAuthorization;
-import io.onedev.server.model.Project;
-import io.onedev.server.persistence.TransactionService;
-import io.onedev.server.util.Path;
-import io.onedev.server.util.PathNode;
-import io.onedev.server.web.editable.BeanContext;
-import io.onedev.server.web.page.user.UserPage;
+import java.text.MessageFormat;
+import java.util.ArrayList;
+import java.util.HashSet;
+
+import static io.onedev.server.web.translation.Translation._T;
 
 abstract class AccessTokenEditPanel extends Panel {
-	
+
+	@Inject
+	private ProjectService projectService;
+
+	@Inject
+	private TransactionService transactionService;
+
+	@Inject
+	private AccessTokenService accessTokenService;
+
+	@Inject
+	private AccessTokenAuthorizationService accessTokenAuthorizationService;
+
+	@Inject
+	private AuditService auditService;
+
+	@Inject
+	private RoleService roleService;
+
 	private String oldAuditContent;
 	
 	public AccessTokenEditPanel(String id) {
@@ -49,8 +60,6 @@ abstract class AccessTokenEditPanel extends Panel {
 
 		if (!token.isNew())
 			oldAuditContent = VersionedXmlDoc.fromBean(bean).toXML();
-		if (!OneDev.getInstance(SubscriptionService.class).isSubscriptionActive())
-			bean.getAuthorizations().removeIf(it -> Project.DEFAULT_NAME.equals(it.getProjectPath()));
 		
 		var editor = BeanContext.edit("editor", bean);
 		form.add(editor);
@@ -70,11 +79,11 @@ abstract class AccessTokenEditPanel extends Panel {
 						target.add(AccessTokenEditPanel.this);
 						return;
 					}
-					var project = authorizationBean.resolveProject(token.getOwner());
+					var project = projectService.findByPath(authorizationBean.getProjectPath());
 					authorizationBean.getRoleNames().forEach(it -> {
 						var authorization = new AccessTokenAuthorization();
 						authorization.setProject(project);
-						authorization.setRole(getRoleService().find(it));
+						authorization.setRole(roleService.find(it));
 						authorization.setToken(token);
 						authorizations.add(authorization);
 					});
@@ -83,14 +92,14 @@ abstract class AccessTokenEditPanel extends Panel {
 				token.setHasOwnerPermissions(bean.isHasOwnerPermissions());
 				token.setExpireDate(bean.getExpireDate());
 
-				var value = getTransactionService().call(() -> {
+				var value = transactionService.call(() -> {
 					var newValue = token.isNew() ? token.generate() : null;
-					getAccessTokenService().createOrUpdate(token);
-					getAccessTokenAuthorizationService().syncAuthorizations(token, authorizations);
+					accessTokenService.createOrUpdate(token);
+					accessTokenAuthorizationService.syncAuthorizations(token, authorizations);
 					if (getPage() instanceof UserPage) {
 						var newAuditContent = VersionedXmlDoc.fromBean(bean).toXML();
 						var verb = oldAuditContent != null ? "changed" : "created";
-						getAuditService().audit(null, verb + " access token in account \"" + token.getOwner().getName() + "\"", oldAuditContent, newAuditContent);
+						auditService.audit(null, verb + " access token in account \"" + token.getOwner().getName() + "\"", oldAuditContent, newAuditContent);
 						oldAuditContent = newAuditContent;
 					}
 					return newValue;
@@ -119,26 +128,6 @@ abstract class AccessTokenEditPanel extends Panel {
 		setOutputMarkupId(true);
 	}
 
-	private AuditService getAuditService() {
-		return OneDev.getInstance(AuditService.class);
-	}
-
-	private TransactionService getTransactionService() {
-		return OneDev.getInstance(TransactionService.class);
-	}
-	
-	private AccessTokenService getAccessTokenService() {
-		return OneDev.getInstance(AccessTokenService.class);
-	}
-	
-	private AccessTokenAuthorizationService getAccessTokenAuthorizationService() {
-		return OneDev.getInstance(AccessTokenAuthorizationService.class);
-	}
-	
-	private RoleService getRoleService() {
-		return OneDev.getInstance(RoleService.class);
-	}
-	
 	protected abstract AccessToken getToken();
 	
 	protected abstract void onSaved(AjaxRequestTarget target, Long tokenId, @Nullable String newValue);

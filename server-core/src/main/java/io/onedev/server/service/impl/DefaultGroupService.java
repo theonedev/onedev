@@ -10,7 +10,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import io.onedev.server.OneDev;
-import io.onedev.server.SubscriptionService;
 import io.onedev.server.persistence.dao.MatchMode;
 import io.onedev.server.persistence.dao.Order;
 import io.onedev.server.persistence.dao.Restrictions;
@@ -80,10 +79,7 @@ public class DefaultGroupService extends BaseEntityService<Group> implements Gro
 	public void update(Group group, String oldName) {
 		Preconditions.checkState(!group.isNew());
 		if (oldName != null && !oldName.equals(group.getName())) {
-			var projects = new ArrayList<>(projectService.query());
-			if (OneDev.getInstance(SubscriptionService.class).isSubscriptionActive())
-				projects.add(projectService.load(Project.DEFAULT_ID));
-			for (Project project: projects) {
+			for (Project project: projectService.query()) {
 				try {
 					for (BranchProtection protection : project.getBranchProtections())
 						protection.onRenameGroup(oldName, group.getName());
@@ -104,10 +100,7 @@ public class DefaultGroupService extends BaseEntityService<Group> implements Gro
 	@Override
 	public void delete(Group group) {
     	Usage usage = new Usage();
-		var projects = new ArrayList<>(projectService.query());
-		if (OneDev.getInstance(SubscriptionService.class).isSubscriptionActive())
-			projects.add(projectService.load(Project.DEFAULT_ID));
-		for (Project project: projects) {
+		for (Project project: projectService.query()) {
 			try {
 				Usage usageInProject = new Usage();
 				for (BranchProtection protection : project.getBranchProtections())

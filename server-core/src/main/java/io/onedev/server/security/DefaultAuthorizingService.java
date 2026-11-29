@@ -108,7 +108,7 @@ public class DefaultAuthorizingService extends AuthorizingRealm implements Autho
 						do {
 							if (project.isPermittedByLoginUser(privilege))
 								return true;
-							project = project.getSettingsParent();
+							project = project.getParent();
 						} while (project != null);
 					}
 					return false;

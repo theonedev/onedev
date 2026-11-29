@@ -25,9 +25,9 @@ public @interface Editable {
 	
 	String placeholderProvider() default "";
 	
-	String topPlaceholder() default "";
+	String rootPlaceholder() default "";
 	
-	String topPlaceholderProvider() default "";
+	String rootPlaceholderProvider() default "";
 	
 	boolean displayPlaceholderAsValue() default false;
 
