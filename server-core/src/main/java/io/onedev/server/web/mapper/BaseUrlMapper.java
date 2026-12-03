@@ -21,6 +21,7 @@ import io.onedev.server.web.page.admin.buildsetting.agent.AgentLogPage;
 import io.onedev.server.web.page.admin.buildsetting.agent.AgentOverviewPage;
 import io.onedev.server.web.page.admin.buildsetting.agent.AgentWorkspacesPage;
 import io.onedev.server.web.page.admin.buildsetting.jobexecutor.JobExecutorsPage;
+import io.onedev.server.web.page.admin.buildsetting.jobsecret.GlobalJobSecretsPage;
 import io.onedev.server.web.page.admin.databasebackup.DatabaseBackupPage;
 import io.onedev.server.web.page.admin.emailtemplates.AlertTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.BuildNotificationTemplatePage;
@@ -415,6 +416,7 @@ public class BaseUrlMapper extends CompoundRequestMapper {
 		add(new BasePageMapper("~administration/agents/${agent}/workspaces", AgentWorkspacesPage.class));
 		add(new BasePageMapper("~administration/agents/${agent}/log", AgentLogPage.class));
 		add(new BasePageMapper("~administration/settings/job-executors", JobExecutorsPage.class));
+		add(new BasePageMapper("~administration/settings/job-secrets", GlobalJobSecretsPage.class));
 		add(new BasePageMapper("~administration/settings/workspace-provisioners", WorkspaceProvisionersPage.class));
 		add(new BasePageMapper("~administration/settings/groovy-scripts", GroovyScriptListPage.class));
 

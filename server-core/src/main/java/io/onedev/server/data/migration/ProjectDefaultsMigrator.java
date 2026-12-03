@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.dom4j.Element;
 import org.dom4j.Node;
@@ -30,6 +31,8 @@ final class ProjectDefaultsMigrator {
 		}
 		if (defaults == null)
 			return;
+
+		migrateJobSecrets(dataDir, files, defaults.element("buildSetting").element("jobSecrets"));
 
 		var rootProjectIds = new ArrayList<String>();
 		for (var file : projectFiles) {
@@ -77,6 +80,30 @@ final class ProjectDefaultsMigrator {
 			migrateRootProjectAuthorizations(files, rootProjectIds, entry.getKey(), entry.getValue());
 	}
 
+	private static void migrateJobSecrets(File dataDir, File[] files, Element jobSecrets) {
+		if (jobSecrets.elements().isEmpty())
+			return;
+
+		var settingsFile = new File(dataDir, "Settings.xml");
+		var settings = VersionedXmlDoc.fromFile(settingsFile);
+		// A previous attempt may have saved the setting before removing the defaults project.
+		if (settings.selectSingleNode("/list/*[key='JOB_SECRETS']") != null)
+			return;
+
+		var setting = settings.getRootElement().addElement("io.onedev.server.model.Setting");
+		setting.addAttribute("revision", "0.0");
+		updateIdCounter(files, "Setting", counter -> {
+			var id = Long.toString(Math.incrementExact(Long.parseLong(counter.getTextTrim())));
+			setting.addElement("id").setText(id);
+			counter.setText(id);
+		});
+		setting.addElement("key").setText("JOB_SECRETS");
+		var value = jobSecrets.createCopy("value");
+		value.addAttribute("class", "list");
+		setting.add(value);
+		settings.writeToFile(settingsFile, false);
+	}
+
 	private static void mergeProjectDefaults(Element project, Element defaults) {
 		appendProjectDefaultEntries(project, defaults, "branchProtections");
 		appendProjectDefaultEntries(project, defaults, "tagProtections");
@@ -85,7 +112,7 @@ final class ProjectDefaultsMigrator {
 
 		var buildSetting = project.element("buildSetting");
 		var buildDefaults = defaults.element("buildSetting");
-		for (var property : List.of("jobSecrets", "buildPreservations", "defaultFixedIssueFilters"))
+		for (var property : List.of("buildPreservations", "defaultFixedIssueFilters"))
 			appendProjectDefaultEntries(buildSetting, buildDefaults, property);
 		appendMissingProjectDefaultEntries(buildSetting.element("jobProperties"), buildDefaults.element("jobProperties"), "name");
 		inheritProjectDefault(buildSetting, buildDefaults, "cachePreserveDays");
@@ -174,16 +201,20 @@ final class ProjectDefaultsMigrator {
 			if (hasDefaults)
 				filesWithDefaults.add(file);
 		}
-		if (filesWithDefaults.isEmpty())
-			return;
+		if (!filesWithDefaults.isEmpty()) {
+			updateIdCounter(files, entityType, counter ->
+					copyRootProjectAuthorizations(filesWithDefaults, existing, keyProperties, counter));
+		}
+	}
 
+	private static void updateIdCounter(File[] files, String entityType, Consumer<Element> update) {
 		var counterPath = "/list/*[entityName='io.onedev.server.model." + entityType + "']/maxId";
 		for (var file : files) {
 			if (file.getName().startsWith("EntityIdCounters.xml")) {
 				var counters = VersionedXmlDoc.fromFile(file);
 				var counter = (Element) counters.selectSingleNode(counterPath);
 				if (counter != null) {
-					copyRootProjectAuthorizations(filesWithDefaults, existing, keyProperties, counter);
+					update.accept(counter);
 					counters.writeToFile(file, false);
 					return;
 				}

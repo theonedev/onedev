@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.ObjectStreamException;
 import java.io.Serializable;
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -61,6 +62,7 @@ import io.onedev.server.model.support.administration.emailtemplates.EmailTemplat
 import io.onedev.server.model.support.administration.jobexecutor.JobExecutor;
 import io.onedev.server.model.support.administration.mailservice.MailConnector;
 import io.onedev.server.model.support.administration.workspaceprovisioner.WorkspaceProvisioner;
+import io.onedev.server.model.support.build.JobSecret;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.service.SettingService;
@@ -215,6 +217,12 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 	@Override
 	public List<JobExecutor> getJobExecutors() {
 		return (List<JobExecutor>) getSettingValue(Key.JOB_EXECUTORS);
+	}
+
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<JobSecret> getJobSecrets() {
+		return (List<JobSecret>) getSettingValue(Key.JOB_SECRETS);
 	}
 
 	@SuppressWarnings("unchecked")
@@ -388,6 +396,12 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 	@Override
 	public void saveJobExecutors(List<JobExecutor> jobExecutors) {
 		saveSetting(Key.JOB_EXECUTORS, (Serializable) jobExecutors);
+	}
+
+	@Transactional
+	@Override
+	public void saveJobSecrets(List<JobSecret> jobSecrets) {
+		saveSetting(Key.JOB_SECRETS, new ArrayList<>(jobSecrets));
 	}
 
 	@Transactional

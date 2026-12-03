@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.job.JobAuthorizationContext;
 import io.onedev.server.model.support.build.BuildPreservation;
 import io.onedev.server.model.support.build.DefaultFixedIssueFilter;
 import io.onedev.server.model.support.build.JobProperty;
@@ -24,6 +25,7 @@ import io.onedev.server.model.support.WebHook;
 import io.onedev.server.model.support.wiki.SpecifiedPath;
 import io.onedev.server.model.support.workspace.spec.WorkspaceSpec;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.SettingService;
 import io.onedev.server.service.UserService;
 
 public class ProjectSettingsInheritanceTest {
@@ -115,21 +117,56 @@ public class ProjectSettingsInheritanceTest {
 		root.getBranchProtections().add(rootBranch);
 		child.getBranchProtections().add(childBranch);
 		var tag = new TagProtection();
-		var secret = new JobSecret();
 		var filter = new DefaultFixedIssueFilter();
 		var preservation = new BuildPreservation();
 		var hook = new WebHook();
 		root.getTagProtections().add(tag);
-		root.getBuildSetting().getJobSecrets().add(secret);
 		root.getBuildSetting().getDefaultFixedIssueFilters().add(filter);
 		root.getBuildSetting().getBuildPreservations().add(preservation);
 		root.getWebHooks().add(hook);
 		assertEquals(List.of(childBranch, rootBranch), child.getHierarchyBranchProtections());
 		assertEquals(List.of(tag), child.getHierarchyTagProtections());
-		assertEquals(List.of(secret), child.getHierarchyJobSecrets());
 		assertEquals(List.of(filter), child.getHierarchyDefaultFixedIssueFilters());
 		assertEquals(List.of(preservation), child.getHierarchyBuildPreservations());
 		assertEquals(List.of(hook), child.getHierarchyWebHooks());
+	}
+
+	@Test
+	void jobSecretsUseTheFirstAuthorizedMatchAcrossProjectAndGlobalSettings() {
+		var globalSecret = secret("global", "release/**");
+		var rootSecret = secret("root", "release/1.*");
+		var childSecret = secret("child", "release/1.0");
+		var settings = mock(SettingService.class);
+		oneDev.when(() -> OneDev.getInstance(SettingService.class)).thenReturn(settings);
+		when(settings.getJobSecrets()).thenReturn(List.of(globalSecret));
+		root.getBuildSetting().getJobSecrets().add(rootSecret);
+		child.getBuildSetting().getJobSecrets().add(childSecret);
+
+		assertEquals(List.of(globalSecret), project(3L, "other-root").getHierarchyJobSecrets());
+		assertEquals(List.of(rootSecret, globalSecret), root.getHierarchyJobSecrets());
+		assertEquals(List.of(childSecret, rootSecret, globalSecret), child.getHierarchyJobSecrets());
+
+		var request = new PullRequest();
+		request.setSourceProject(child);
+		request.setTargetProject(child);
+		request.setSourceBranch("release/1.0");
+		var context = new JobAuthorizationContext(child, null, request);
+		request.setTargetBranch("release/1.0");
+		assertEquals("child", context.getSecretValue("token"));
+		request.setTargetBranch("release/1.1");
+		assertEquals("root", context.getSecretValue("token"));
+		request.setTargetBranch("release/2.0");
+		assertEquals("global", context.getSecretValue("token"));
+		request.setTargetBranch("feature");
+		assertThrows(io.onedev.commons.utils.ExplicitException.class, () -> context.getSecretValue("token"));
+	}
+
+	private JobSecret secret(String value, String branch) {
+		var secret = new JobSecret();
+		secret.setName("token");
+		secret.setValue(value);
+		secret.setAuthorization("on branch \"" + branch + "\"");
+		return secret;
 	}
 
 	@Test
