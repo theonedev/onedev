@@ -1,5 +1,7 @@
 package io.onedev.server.web.page.project.issues.list;
 
+import static java.util.stream.Collectors.toList;
+
 import static io.onedev.server.web.translation.Translation._T;
 
 import java.io.Serializable;
@@ -269,7 +271,9 @@ public class ProjectIssueListPage extends ProjectIssuesPage {
 								Issue issue = getIssueService().load(issueId);
 								OneDev.getInstance(IssueLinkService.class).loadDeepLinks(issue);
 								LinkDescriptor descriptor = new LinkDescriptor(linksPanel.getExpandedLink());
-								return issue.findLinkedIssues(descriptor.getSpec(), descriptor.isOpposite());
+								return issue.findLinkedIssues(descriptor.getSpec(), descriptor.isOpposite()).stream()
+										.filter(SecurityUtils::canAccessIssue)
+										.collect(toList());
 							}
 
 						}) {

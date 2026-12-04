@@ -19,10 +19,11 @@ import jakarta.ws.rs.core.Response;
 import org.apache.shiro.authz.UnauthorizedException;
 
 import io.onedev.server.SubscriptionService;
-import io.onedev.server.service.IssueWorkService;
+import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueWork;
 import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.IssueWorkService;
 
 @Path("/issue-works")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -47,24 +48,27 @@ public class IssueWorkResource {
 		if (!subscriptionService.isSubscriptionActive())
 			throw new UnsupportedOperationException("This feature requires an active subscription");
 		IssueWork work = workService.load(workId);
-    	if (!SecurityUtils.canAccessIssue(work.getIssue()))  
+		if (!canAccessWork(work.getIssue()))
 			throw new UnauthorizedException();
-    	return work;
+		return work;
 	}
 	
 	@Api(order=200, description="Log new issue work")
 	@POST
 	public Long createWork(@NotNull IssueWork work) {
-		if (!subscriptionService.isSubscriptionActive()) 
+		if (!subscriptionService.isSubscriptionActive())
 			throw new NotAcceptableException("This feature requires an active subscription");
-		if (!work.getIssue().getProject().isTimeTracking())
-			throw new NotAcceptableException("Time tracking not enabled for project");
-		
-    	if (!SecurityUtils.canAccessIssue(work.getIssue()) 
-				|| !SecurityUtils.isAdministrator() && !work.getUser().equals(SecurityUtils.getAuthUser())) {
+
+		var issue = work.getIssue();
+		if (!SecurityUtils.isAdministrator()
+				&& (!canAccessWork(issue) || !work.getUser().equals(SecurityUtils.getAuthUser()))) {
 			throw new UnauthorizedException();
 		}
-		SecurityUtils.checkWorkOnProject(work.getIssue().getProject());
+
+		var project = issue.getProject();
+		if (!project.isTimeTracking())
+			throw new NotAcceptableException("Time tracking not enabled for project");
+		SecurityUtils.checkWorkOnProject(project);
 		workService.createOrUpdate(work);
 		
 		return work.getId();
@@ -91,6 +95,10 @@ public class IssueWorkResource {
 			throw new UnauthorizedException();
 		workService.delete(work);
 		return Response.ok().build();
+	}
+
+	private static boolean canAccessWork(Issue issue) {
+		return SecurityUtils.canAccessIssue(issue) && SecurityUtils.canAccessTimeTracking(issue.getProject());
 	}
 	
 }

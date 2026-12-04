@@ -52,6 +52,10 @@ import io.onedev.server.model.IssueWork;
 import io.onedev.server.model.Iteration;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.support.issue.changedata.IssueOwnEstimatedTimeChangeData;
+import io.onedev.server.model.support.issue.changedata.IssueOwnSpentTimeChangeData;
+import io.onedev.server.model.support.issue.changedata.IssueTotalEstimatedTimeChangeData;
+import io.onedev.server.model.support.issue.changedata.IssueTotalSpentTimeChangeData;
 import io.onedev.server.model.support.issue.field.FieldUtils;
 import io.onedev.server.model.support.issue.transitionspec.ManualSpec;
 import io.onedev.server.rest.annotation.Api;
@@ -170,13 +174,23 @@ public class IssueResource {
 	
 	@Api(order=300)
 	@Path("/{issueId}/changes")
-    @GET
-    public Collection<IssueChange> getChanges(@PathParam("issueId") Long issueId) {
+	@GET
+	public Collection<IssueChange> getChanges(@PathParam("issueId") Long issueId) {
 		Issue issue = issueService.load(issueId);
-    	if (!SecurityUtils.canAccessIssue(issue)) 
+		if (!SecurityUtils.canAccessIssue(issue))
 			throw new UnauthorizedException();
-    	return issue.getChanges();
-    }
+
+		if (SecurityUtils.canAccessTimeTracking(issue.getProject()))
+			return issue.getChanges();
+
+		return issue.getChanges().stream().filter(change -> {
+			var data = change.getData();
+			return !(data instanceof IssueOwnEstimatedTimeChangeData
+					|| data instanceof IssueOwnSpentTimeChangeData
+					|| data instanceof IssueTotalEstimatedTimeChangeData
+					|| data instanceof IssueTotalSpentTimeChangeData);
+		}).toList();
+	}
 	
 	@Api(order=400)
 	@Path("/{issueId}/comments")
@@ -243,9 +257,12 @@ public class IssueResource {
 	@GET
 	public Collection<IssueLink> getLinks(@PathParam("issueId") Long issueId) {
 		Issue issue = issueService.load(issueId);
-		if (!SecurityUtils.canAccessIssue(issue))
+		var subject = SecurityUtils.getSubject();
+		if (!SecurityUtils.canAccessIssue(subject, issue))
 			throw new UnauthorizedException();
-		return issue.getLinks();
+		return issue.getLinks().stream()
+				.filter(link -> SecurityUtils.canAccessIssue(subject, link.getLinked(issue)))
+				.toList();
 	}
 	
 	@Api(order=700)
@@ -253,7 +270,7 @@ public class IssueResource {
     @GET
     public Collection<PullRequest> getPullRequests(@PathParam("issueId") Long issueId) {
 		Issue issue = issueService.load(issueId);
-    	if (!SecurityUtils.canReadCode(issue.getProject())) 
+    	if (!SecurityUtils.canAccessIssue(issue) || !SecurityUtils.canReadCode(issue.getProject()))
 			throw new UnauthorizedException();
     	return issue.getPullRequests();
     }
@@ -263,7 +280,7 @@ public class IssueResource {
     @GET
     public List<FixCommit> getCommits(@PathParam("issueId") Long issueId) {
 		Issue issue = issueService.load(issueId);
-    	if (!SecurityUtils.canReadCode(issue.getProject())) 
+    	if (!SecurityUtils.canAccessIssue(issue) || !SecurityUtils.canReadCode(issue.getProject()))
 			throw new UnauthorizedException();
     	
     	List<FixCommit> issueCommits = new ArrayList<>();

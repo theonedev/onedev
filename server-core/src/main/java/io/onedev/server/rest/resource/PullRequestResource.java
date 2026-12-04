@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.onedev.server.service.*;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.validation.constraints.NotEmpty;
@@ -57,14 +58,6 @@ import io.onedev.server.rest.annotation.EntityCreate;
 import io.onedev.server.rest.resource.support.RestConstants;
 import io.onedev.server.search.entity.pullrequest.PullRequestQuery;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.AuditService;
-import io.onedev.server.service.PullRequestAssignmentService;
-import io.onedev.server.service.PullRequestChangeService;
-import io.onedev.server.service.PullRequestReviewService;
-import io.onedev.server.service.PullRequestService;
-import io.onedev.server.service.PullRequestUpdateService;
-import io.onedev.server.service.UrlService;
-import io.onedev.server.service.UserService;
 import io.onedev.server.util.ProjectAndBranch;
 import io.onedev.server.web.page.help.ApiHelpUtils;
 import io.onedev.server.web.page.help.ValueInfo;
@@ -107,7 +100,10 @@ public class PullRequestResource {
 
 	@Inject
 	private UrlService urlService;
-	
+
+	@Inject
+	private IssueService issueService;
+
 	@Api(order=100)
 	@Path("/{requestId}")
     @GET
@@ -258,7 +254,10 @@ public class PullRequestResource {
 		PullRequest pullRequest = pullRequestService.load(requestId);
     	if (!SecurityUtils.canReadCode(pullRequest.getProject())) 
 			throw new UnauthorizedException();
-    	return pullRequest.getFixedIssueIds();
+    	return pullRequest.getFixedIssueIds().stream().filter(it -> {
+			var issue = issueService.get(it);
+			return issue != null && SecurityUtils.canAccessIssue(issue);
+		}).toList();
     }
 	
 	@Api(order=1100)

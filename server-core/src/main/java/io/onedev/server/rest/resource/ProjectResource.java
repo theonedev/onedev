@@ -153,13 +153,17 @@ public class ProjectResource {
 	
 	@Api(order=300)
 	@Path("/{projectId}/forks")
-    @GET
-    public Collection<ProjectData> getForks(@PathParam("projectId") Long projectId) {
+	@GET
+	public Collection<ProjectData> getForks(@PathParam("projectId") Long projectId) {
 		Project project = projectService.load(projectId);
-    	if (!SecurityUtils.canAccessProject(project)) 
+		var subject = SecurityUtils.getSubject();
+		if (!SecurityUtils.canAccessProject(subject, project))
 			throw new UnauthorizedException();
-    	return project.getForks().stream().map(ProjectData::from).collect(Collectors.toList());
-    }
+		return project.getForks().stream()
+				.filter(fork -> SecurityUtils.canAccessProject(subject, fork))
+				.map(ProjectData::from)
+				.collect(Collectors.toList());
+	}
 
 	@Api(order=350, description = "A base authorization corresponds to a default role. It can be added/removed via <a href='/~help/api/io.onedev.server.rest.resource.BaseAuthorizationResource'>base authorizations resource</a>")
 	@Path("/{projectId}/base-authorizations")
@@ -262,7 +266,7 @@ public class ProjectResource {
     		@QueryParam("untilDate") @NotEmpty @Api(description="Until date of format <i>yyyy-MM-dd</i>") String until, 
     		@QueryParam("count") int count) {
 		Project project = projectService.load(projectId);
-    	if (!SecurityUtils.canAccessProject(project)) 
+    	if (!SecurityUtils.canReadCode(project))
 			throw new UnauthorizedException();
     	
     	if (count > RestConstants.MAX_PAGE_SIZE)

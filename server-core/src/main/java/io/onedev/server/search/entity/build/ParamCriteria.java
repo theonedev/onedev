@@ -1,7 +1,6 @@
 package io.onedev.server.search.entity.build;
 
 import java.io.Serial;
-import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -11,6 +10,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
+import io.onedev.server.buildspec.param.spec.ParamSpec;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.BuildParam;
 import io.onedev.server.util.ProjectScope;
@@ -41,7 +41,8 @@ public class ParamCriteria extends Criteria<Build> {
 
 		var predicate = builder.exists(paramQuery.where(
 				builder.equal(paramRoot.get(BuildParam.PROP_BUILD), from), 
-				builder.equal(paramRoot.get(BuildParam.PROP_NAME), name), 
+				builder.equal(paramRoot.get(BuildParam.PROP_NAME), name),
+				builder.notEqual(paramRoot.get(BuildParam.PROP_TYPE), ParamSpec.SECRET),
 				builder.equal(paramRoot.get(BuildParam.PROP_VALUE), value)));
 		
 		if (operator == BuildQueryLexer.IsNot)
@@ -51,8 +52,8 @@ public class ParamCriteria extends Criteria<Build> {
 
 	@Override
 	public boolean matches(Build build) {
-		List<String> paramValues = build.getParamMap().get(name);
-		var matches = paramValues != null && paramValues.contains(value);
+		var matches = build.getParams().stream().anyMatch(param -> name.equals(param.getName())
+				&& !ParamSpec.SECRET.equals(param.getType()) && value.equals(param.getValue()));
 		if (operator == BuildQueryLexer.IsNot)
 			matches = !matches;
 		return matches;

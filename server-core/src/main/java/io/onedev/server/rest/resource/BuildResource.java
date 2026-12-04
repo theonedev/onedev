@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
+import io.onedev.server.service.IssueService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.Consumes;
@@ -44,15 +45,14 @@ import io.onedev.server.security.SecurityUtils;
 @Singleton
 public class BuildResource {
 
-	private final BuildService buildService;
-	
-	private final AuditService auditService;
-	
 	@Inject
-	public BuildResource(BuildService buildService, AuditService auditService) {
-		this.buildService = buildService;
-		this.auditService = auditService;
-	}
+	private BuildService buildService;
+
+	@Inject
+	private AuditService auditService;
+
+	@Inject
+	private IssueService issueService;
 
 	@Api(order=100)
 	@Path("/{buildId}")
@@ -115,7 +115,10 @@ public class BuildResource {
 		Build build = buildService.load(buildId);
     	if (!SecurityUtils.canAccessProject(build.getProject())) 
 			throw new UnauthorizedException();
-    	return build.getFixedIssueIds();
+		return build.getFixedIssueIds().stream().filter(it -> {
+			var issue = issueService.get(it);
+			return issue != null && SecurityUtils.canAccessIssue(issue);
+		}).toList();
     }
 	
 	@Api(order=600)
