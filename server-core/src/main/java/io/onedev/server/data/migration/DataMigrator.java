@@ -9799,4 +9799,8 @@ public class DataMigrator {
 		ProjectDefaultsMigrator.migrate(dataDir);
 	}
 
+	private void migrate261(File dataDir, Stack<Integer> versions) {
+		// Recreate the schema so the Setting.Key check constraint includes JOB_SECRETS.
+	}
+
 }
