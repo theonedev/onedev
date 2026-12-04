@@ -14,6 +14,8 @@ public class OAuthApplication extends AbstractEntity {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
+	public static final int MAX_REDIRECT_URIS_LEN = 10000;
+
 	@Column(nullable=false)
 	private String name;
 
@@ -31,7 +33,7 @@ public class OAuthApplication extends AbstractEntity {
 
 	private boolean confidential;
 
-	@Column(nullable=false, length=65535)
+	@Column(nullable=false, length=MAX_REDIRECT_URIS_LEN)
 	private String redirectUris;
 
 	@OneToMany(mappedBy="application", cascade=CascadeType.REMOVE)

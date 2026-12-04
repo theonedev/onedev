@@ -63,7 +63,7 @@ public class OAuthApplicationBean implements Serializable, Validatable {
 			+ "URIs must match exactly, except public clients may choose any port for HTTP callbacks to 127.0.0.1 or [::1].")
 	@Multiline(monospace=true)
 	@NotEmpty
-	@Size(max=16000)
+	@Size(max=OAuthApplication.MAX_REDIRECT_URIS_LEN)
 	public String getRedirectUris() {
 		return redirectUris;
 	}
