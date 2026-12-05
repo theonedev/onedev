@@ -9803,4 +9803,8 @@ public class DataMigrator {
 		// Recreate the schema so the Setting.Key check constraint includes JOB_SECRETS.
 	}
 
+	private void migrate262(File dataDir, Stack<Integer> versions) {
+		// An empty migrate to accomdoate schame change of OAuthApplicaton
+	}
+
 }
