@@ -26,20 +26,27 @@ public class JobAuthorizationContext {
 	
 	private final Project project;
 	
-	@Nullable
-	private final ObjectId commitId;
+	private final JobMatchContext matchContext;
 		
 	@Nullable
 	private final PullRequest request;
-	
+
 	private static final ThreadLocal<Stack<JobAuthorizationContext>> stack = ThreadLocal.withInitial(Stack::new);
 	
 	public JobAuthorizationContext(Project project, @Nullable ObjectId commitId, @Nullable PullRequest request) {
-		this.project = project;
-		this.commitId = commitId;
+		this(new JobMatchContext(project, null, commitId, null), request);
+	}
+
+	public JobAuthorizationContext(Project project, @Nullable String branch, @Nullable PullRequest request) {
+		this(new JobMatchContext(project, branch, null, null), request);
+	}
+
+	private JobAuthorizationContext(JobMatchContext matchContext, @Nullable PullRequest request) {
+		this.project = matchContext.getProject();
+		this.matchContext = matchContext;
 		this.request = request;
 	}
-	
+
 	public boolean isScriptAuthorized(GroovyScript script) {
 		if (script.getJobAuthorization() != null) {
 			JobMatch jobMatch = JobMatch.parse(script.getJobAuthorization(), true, false);
@@ -52,7 +59,7 @@ public class JobAuthorizationContext {
 					return false;					
 				}
 			} else {
-				return jobMatch.matches(new JobMatchContext(project, null, commitId, null));
+				return jobMatch.matches(matchContext);
 			}
 		} else {
 			return true;
@@ -89,12 +96,10 @@ public class JobAuthorizationContext {
 								if (jobMatch.matches(sourceMatchContext) && jobMatch.matches(targetMatchContext))
 									return normalizeSecretValue(secret.getValue());
 							} else {
-								JobMatchContext matchContext = new JobMatchContext(project, null, commitId, null);
 								if (jobMatch.matches(matchContext))
 									return normalizeSecretValue(secret.getValue());
 							}
 						} else {
-							JobMatchContext matchContext = new JobMatchContext(project, null, commitId, null);
 							if (jobMatch.matches(matchContext))
 								return normalizeSecretValue(secret.getValue());
 						}

@@ -26,6 +26,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotAcceptableException;
@@ -40,7 +41,9 @@ import jakarta.ws.rs.core.StreamingOutput;
 
 import org.apache.shiro.authz.UnauthenticatedException;
 import org.apache.shiro.authz.UnauthorizedException;
+import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
 import org.jspecify.annotations.Nullable;
 
 import com.google.common.base.Joiner;
@@ -64,7 +67,9 @@ import io.onedev.server.entityreference.BuildReference;
 import io.onedev.server.entityreference.IssueReference;
 import io.onedev.server.entityreference.PullRequestReference;
 import io.onedev.server.git.GitUtils;
+import io.onedev.server.job.JobAuthorizationContext;
 import io.onedev.server.job.JobService;
+import io.onedev.server.job.match.JobMatchContext;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueComment;
@@ -115,6 +120,7 @@ import io.onedev.server.service.SettingService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.util.DateUtils;
+import io.onedev.server.util.FileExtension;
 import io.onedev.server.util.ProjectAndBranch;
 import io.onedev.server.util.ProjectScope;
 import io.onedev.server.web.util.MimeUtils;
@@ -1868,13 +1874,31 @@ public class TodResource {
     @Produces(MediaType.TEXT_PLAIN)
     public Response checkBuildSpec(
                 @QueryParam("project") @NotNull String projectPath, 
+                @QueryParam("branch") @NotNull String branch,
                 @NotNull String buildSpecString) {
-        if (SecurityUtils.getUser() == null)
+        var user = SecurityUtils.getUser();
+        if (user == null)
             throw new UnauthenticatedException();
 
         var project = getProject(projectPath);
-		Project.push(project);
+        if (!SecurityUtils.canWriteCode(project))
+            throw new UnauthorizedException();
+
+        var refName = GitUtils.branch2ref(branch);
+        if ((project.getBranchRef(refName) == null && !SecurityUtils.canCreateBranch(project, branch))
+                || !SecurityUtils.canModifyFile(project, branch, BuildSpec.BLOB_PATH)) {
+            throw new UnauthorizedException("Prohibited by branch protection rule");
+        }
+
+        var fileExtension = FileExtension.getExtension(BuildSpec.BLOB_PATH);
+        if (project.getBranchProtection(branch, user).getDisallowedFileTypes().stream()
+                .anyMatch(type -> type.equalsIgnoreCase(fileExtension))) {
+            throw new NotAcceptableException("Prohibited by branch protection rule");
+        }
+
         String schemaNotice = "\n\n**NOTE**: AI assistant may call the getBuildSpecSchema tool to know exact syntax of build spec";
+		Project.push(project);
+		JobAuthorizationContext.push(new JobAuthorizationContext(project, branch, null));
 		try {
             var buildSpec = BuildSpec.parse(buildSpecString.getBytes(StandardCharsets.UTF_8));
             List<String> validationErrors = new ArrayList<>();
@@ -1891,6 +1915,7 @@ public class TodResource {
         } catch (Exception e) {
             return Response.status(NOT_ACCEPTABLE).entity(Throwables.getStackTraceAsString(e) + schemaNotice).build();
 		} finally {
+			JobAuthorizationContext.pop();
 			Project.pop();
 		}
     }

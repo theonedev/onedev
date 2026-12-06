@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.eclipse.jgit.lib.ObjectId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -150,7 +151,7 @@ public class ProjectSettingsInheritanceTest {
 		request.setSourceProject(child);
 		request.setTargetProject(child);
 		request.setSourceBranch("release/1.0");
-		var context = new JobAuthorizationContext(child, null, request);
+		var context = new JobAuthorizationContext(child, (ObjectId)null, request);
 		request.setTargetBranch("release/1.0");
 		assertEquals("child", context.getSecretValue("token"));
 		request.setTargetBranch("release/1.1");
