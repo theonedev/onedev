@@ -139,7 +139,8 @@ class OAuthProviderServiceTest {
 
 	private ClientSecretBasic auth() { return new ClientSecretBasic(new ClientID("client"), new Secret("client-secret")); }
 
-	private TokenRequest code(CodeVerifier value, URI redirect) {
+	@SuppressWarnings("deprecation")
+    private TokenRequest code(CodeVerifier value, URI redirect) {
 		return new TokenRequest(ENDPOINT, auth(), new AuthorizationCodeGrant(new AuthorizationCode("20.code-secret"), redirect, value));
 	}
 
@@ -289,7 +290,8 @@ class OAuthProviderServiceTest {
 		assertError("invalid_grant", provider.exchange(code(verifier, REDIRECT)));
 	}
 
-	@Test
+	@SuppressWarnings("deprecation")
+    @Test
 	void publicClientsMustUsePkceAndCannotAuthenticateWithASecret() {
 		application.setConfidential(false);
 		assertError("invalid_client", provider.exchange(code(verifier, REDIRECT)));
@@ -327,7 +329,8 @@ class OAuthProviderServiceTest {
 		assertNull(provider.getUserInfo("disabled"));
 	}
 
-	@Test
+	@SuppressWarnings("deprecation")
+    @Test
 	void revokingOneTokenLeavesAnotherAuthorizationUsable() {
 		var otherGrant = new OAuthGrant();
 		otherGrant.setId(21L);

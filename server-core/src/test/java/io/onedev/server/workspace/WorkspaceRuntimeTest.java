@@ -1,8 +1,10 @@
 package io.onedev.server.workspace;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
@@ -10,6 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import io.onedev.agent.workspace.FileData;
 import io.onedev.agent.workspace.GitExecutionResult;
+import io.onedev.agent.workspace.WorkspaceUtils;
+import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.terminal.Shell;
 import io.onedev.server.terminal.Terminal;
 
@@ -36,6 +40,33 @@ public class WorkspaceRuntimeTest {
         assertEquals("http://[fd7a:115c:a1e0::1]:3000", runtime.getPortUrls().get(3000));
     }
 
+    @Test
+    public void shouldUseTaskPaneExitCode() throws InterruptedException {
+        assertEquals(0, runWithPaneState("%7:1:0"));
+        assertEquals(23, runWithPaneState("%7:1:23"));
+    }
+
+    @Test
+    public void shouldRejectMissingStatusOrAnotherPanesExitCode() {
+        assertThrows(ExplicitException.class, () -> runWithPaneState("%7:1:"));
+        assertThrows(ExplicitException.class, () -> runWithPaneState("%8:1:0"));
+    }
+
+    private int runWithPaneState(String state) throws InterruptedException {
+        var runtime = new TestRuntime("localhost", Map.of(), null) {
+            @Override
+            public String executeTmux(String shellId, List<String> args) {
+                if (args.get(0).equals("show-options")) {
+                    assertEquals(List.of("show-options", "-gv", WorkspaceUtils.TASK_PANE_OPTION), args);
+                    return "%7";
+                }
+                assertEquals("%7", args.get(args.indexOf("-t") + 1));
+                return state;
+            }
+        };
+        return runtime.awaitTask("test-shell");
+    }
+
     private static class TestRuntime extends WorkspaceRuntime {
 
         private final String portHost;
@@ -51,6 +82,11 @@ public class WorkspaceRuntimeTest {
         }
 
         @Override
+        public String executeTmux(String shellId, List<String> args) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public GitExecutionResult executeGitCommand(String[] gitArgs) {
             throw new UnsupportedOperationException();
         }
@@ -61,7 +97,7 @@ public class WorkspaceRuntimeTest {
         }
 
         @Override
-        protected Shell doOpenShell(String shellId, Terminal terminal) {
+        protected Shell doOpenShell(String shellId, Terminal terminal, List<String> shellArgs) {
             throw new UnsupportedOperationException();
         }
 

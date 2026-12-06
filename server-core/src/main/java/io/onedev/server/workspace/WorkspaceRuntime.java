@@ -1,15 +1,19 @@
 package io.onedev.server.workspace;
 
+import static io.onedev.agent.workspace.WorkspaceUtils.TASK_PANE_OPTION;
+
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import org.jspecify.annotations.Nullable;
 
 import io.onedev.agent.workspace.FileData;
 import io.onedev.agent.workspace.GitExecutionResult;
+import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.terminal.Shell;
 import io.onedev.server.terminal.Terminal;
 
@@ -19,8 +23,12 @@ public abstract class WorkspaceRuntime {
 
     private final Map<String, String> labels = new LinkedHashMap<>();
 
-    public String openShell(Terminal terminal, String label) {
-        var shellId = UUID.randomUUID().toString();
+    /**
+     * Open a terminal using the workspace's configured shell executable.
+     * Each entry in {@code shellArgs} is a separate argument to that executable.
+     * An empty list opens an interactive shell.
+     */
+    public synchronized void openShell(String shellId, Terminal terminal, String label, List<String> shellArgs) {
         var shell = doOpenShell(shellId, new Terminal() {
 
             @Override
@@ -37,15 +45,28 @@ public abstract class WorkspaceRuntime {
                 terminal.onShellExit();
             }
 
-        });
+        }, shellArgs);
 
-        synchronized (this) {
-            shells.put(shellId, shell);
-            labels.put(shellId, label);
-        }
-
-        return shellId;
+        shells.put(shellId, shell);
+        labels.put(shellId, label);
     }
+
+    public int awaitTask(String shellId) throws InterruptedException {
+        var pane = executeTmux(shellId, List.of("show-options", "-gv", TASK_PANE_OPTION));
+        var args = List.of("display-message", "-p", "-t", pane, "#{pane_id}:#{pane_dead}:#{pane_dead_status}");
+        while (true) {
+            var state = executeTmux(shellId, args);
+            if (!state.equals(pane + ":0:")) {
+                var prefix = pane + ":1:";
+                if (state.startsWith(prefix) && state.length() > prefix.length())
+                    return Integer.parseInt(state.substring(prefix.length()));
+                throw new ExplicitException("Task pane closed without an exit code");
+            }
+            TimeUnit.SECONDS.sleep(5);
+        }
+    }
+
+    public abstract String executeTmux(String shellId, List<String> args);
 
     public abstract GitExecutionResult executeGitCommand(String[] gitArgs);
 
@@ -89,7 +110,7 @@ public abstract class WorkspaceRuntime {
             shell.resize(rows, cols);
     }
 
-    protected abstract Shell doOpenShell(String shellId, Terminal terminal);
+    protected abstract Shell doOpenShell(String shellId, Terminal terminal, List<String> shellArgs);
     
     public abstract void await();
 

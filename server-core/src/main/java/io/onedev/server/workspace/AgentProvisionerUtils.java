@@ -4,6 +4,7 @@ import static io.onedev.agent.WebsocketUtils.call;
 import static io.onedev.agent.workspace.StopWorkspaceRequest.TIMEOUT_MILLIS;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
@@ -16,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import io.onedev.agent.workspace.ProvisionMode;
 import io.onedev.agent.workspace.StopWorkspaceRequest;
 import io.onedev.agent.workspace.WorkspaceDeleteRequest;
+import io.onedev.agent.workspace.WorkspaceTmuxRequest;
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.commons.utils.TaskLogger;
 import io.onedev.server.OneDev;
@@ -114,6 +116,14 @@ public final class AgentProvisionerUtils {
 
 		try {
 			call(session, new WorkspaceDeleteRequest(provisionMode, projectId, workspaceNumber));
+		} catch (InterruptedException | TimeoutException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	public static String executeTmux(Long agentId, String shellId, List<String> args) {
+		try {
+			return call(getAgentSession(agentId, true), new WorkspaceTmuxRequest(shellId, args));
 		} catch (InterruptedException | TimeoutException e) {
 			throw new RuntimeException(e);
 		}

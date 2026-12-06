@@ -19,6 +19,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 
@@ -31,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 import io.onedev.agent.workspace.FileData;
 import io.onedev.agent.workspace.GitExecutionResult;
 import io.onedev.agent.workspace.ProvisionMode;
+import io.onedev.agent.workspace.WorkspaceUtils;
 import io.onedev.commons.codeassist.InputSuggestion;
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.commons.utils.FileUtils;
@@ -109,10 +111,7 @@ public class ServerHostProvisioner extends WorkspaceProvisioner implements Testa
 	}
 
 	public Commandline newTmux() {
-		var tmux = getTmuxExecutable();
-		if (tmux == null) 
-			tmux = "tmux";
-		return new Commandline(tmux);
+		return WorkspaceUtils.newHostTmux(getTmuxExecutable(), Map.of());
 	}
 
 	@Editable(order=10000, description="""
@@ -182,6 +181,13 @@ public class ServerHostProvisioner extends WorkspaceProvisioner implements Testa
 		return new WorkspaceRuntime() {
 
 			@Override
+			public String executeTmux(String shellId, List<String> args) {
+				var tmux = WorkspaceUtils.newHostTmux(getTmuxExecutable(), envVars);
+				tmux.addArgs("-L", "onedev-" + shellId).addArgs(args);
+				return tmux.executeAndGetOutput();
+			}
+
+			@Override
 			public GitExecutionResult executeGitCommand(String[] gitArgs) {
 				var git = GitUtils.newGit();
 				git.workingDir(workDir);
@@ -204,15 +210,10 @@ public class ServerHostProvisioner extends WorkspaceProvisioner implements Testa
 			}
 
 			@Override
-			public Shell doOpenShell(String shellId, Terminal terminal) {
-				// Use a dedicated tmux server (unique socket) per shell so that tearing down one
-				// shell can never kill the tmux server shared by other shells/workspaces on this host
-				var tmuxSocket = "onedev-" + shellId;
-				var tmux = newTmux();
-				tmux.addArgs("-L", tmuxSocket, "new-session");
-				for (var envVar : envVars.entrySet()) 
-					tmux.addArgs("-e", envVar.getKey() + "=" + envVar.getValue());
-				tmux.addArgs(context.getSpec().getShell().getFacility().getExecutable());
+			public Shell doOpenShell(String shellId, Terminal terminal, List<String> shellArgs) {
+				var shellExecutable = context.getSpec().getShell().getFacility().getExecutable();
+				var tmux = WorkspaceUtils.newHostTmux(getTmuxExecutable(), envVars);
+				tmux.addArgs(WorkspaceUtils.buildTmuxSessionArgs(shellId, shellExecutable, shellArgs, envVars));
 				tmux.workingDir(workDir);
 				return new CommandlineShell(terminal, tmux, null);
 			}

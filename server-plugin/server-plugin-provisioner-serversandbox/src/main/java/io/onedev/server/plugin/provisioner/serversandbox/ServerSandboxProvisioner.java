@@ -217,6 +217,12 @@ public class ServerSandboxProvisioner extends WorkspaceProvisioner implements Te
 		var provisioned = controller.provisionWorkspace(Bootstrap.getTrustCertsDir(), host);
 		return new WorkspaceRuntime() {
 			@Override
+			public String executeTmux(String shellId, List<String> args) {
+				var tmux = controller.newWorkspaceTmux().addArgs("-L", "onedev-" + shellId).addArgs(args);
+				return tmux.executeAndGetOutput();
+			}
+
+			@Override
 			public GitExecutionResult executeGitCommand(String[] args) {
 				return controller.executeGit(args);
 			}
@@ -227,9 +233,10 @@ public class ServerSandboxProvisioner extends WorkspaceProvisioner implements Te
 			}
 
 			@Override
-			public Shell doOpenShell(String shellId, Terminal terminal) {
+			public Shell doOpenShell(String shellId, Terminal terminal, List<String> shellArgs) {
+				var shellExecutable = context.getSpec().getShell().getFacility().getExecutable();
 				return new CommandlineShell(terminal,
-						controller.openShell(shellId, context.getSpec().getShell().getFacility().getExecutable()),
+						controller.openShell(shellId, shellExecutable, shellArgs),
 						() -> controller.closeShell(shellId));
 			}
 

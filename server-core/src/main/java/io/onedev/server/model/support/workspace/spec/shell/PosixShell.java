@@ -61,29 +61,15 @@ public class PosixShell extends WorkspaceShell {
 	}
 
 	@Override
-	public String createTaskCommands(String command, String systemPrompt, String userPrompt,
-									 String successMarker, String failureMarker) {
+	public String createTaskCommands(String command, String systemPrompt, String userPrompt) {
 		return "export TASK_SYSTEM_PROMPT=" + quote(systemPrompt) + "\n"
 				+ "export TASK_USER_PROMPT=" + quote(userPrompt) + "\n"
 				+ "export TASK_PROMPT=" + quote(getCombinedTaskPrompt(systemPrompt, userPrompt)) + "\n"
-				+ CHECK_TOD_VERSION_COMMAND + " && (\n" + command + "\n)\n"
-				+ "if [ $? -eq 0 ]; then " + printMarker(successMarker)
-				+ "; else " + printMarker(failureMarker) + "; fi";
-	}
-
-	@Override
-	public String getRunPromptLauncher(String failureMarker) {
-		var script = "\"$ONEDEV_WORKDIR/../" + getTaskScriptName() + "\"";
-		return quote(shell) + " " + script + " || " + printMarker(failureMarker);
+				+ CHECK_TOD_VERSION_COMMAND + " && (\n" + command + "\n)";
 	}
 
 	private String quote(String value) {
 		return "'" + value.replace("'", "'\"'\"'") + "'";
-	}
-
-	private String printMarker(String marker) {
-		var splitIndex = marker.lastIndexOf('_', marker.length() - 3) + 1;
-		return "printf '%s\\n' " + quote(marker.substring(0, splitIndex)) + quote(marker.substring(splitIndex));
 	}
 
 }

@@ -1,5 +1,6 @@
 package io.onedev.server.workspace;
 
+import static io.onedev.k8shelper.WorkspaceHelper.TASK_SCRIPT_NAME;
 import static io.onedev.server.model.support.AiSetting.PullRequestAssigneeResponsibility.*;
 import static io.onedev.server.oem.OemUtils.interpolate;
 import static io.onedev.server.search.entity.EntitySort.Direction.ASCENDING;
@@ -17,12 +18,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
+import com.google.common.collect.ImmutableList;
+import io.onedev.k8shelper.ShellFacility;
 import io.onedev.server.buildspecmodel.inputspec.InputSpec;
-import io.onedev.server.event.project.pullrequest.PullRequestDeleted;
 import io.onedev.server.event.project.workspace.*;
 import io.onedev.server.model.support.AiSetting;
 import io.onedev.server.service.*;
@@ -123,10 +123,6 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 	private static final String WORKSPACE_LOGS_DIR = "workspace-logs";
 
 	private static final String AUTO_DISCOVERED_PROVISIONER_NAME = "auto-discovered";
-
-	private static final String RUN_PROMPT_SUCCESS_MARKER = "__ONEDEV_RUN_PROMPT_SUCCESS__";
-
-	private static final String RUN_PROMPT_FAILURE_MARKER = "__ONEDEV_RUN_PROMPT_FAILURE__";
 
 	@Inject
 	private ProjectService projectService;
@@ -847,7 +843,7 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 		if (configuredSystemPrompt != null)
 			systemPrompt += "\n" + configuredSystemPrompt.trim();
 		return spec.getShell().createTaskCommands(taskAutomation.getRunTaskCmd(),
-				systemPrompt, userPrompt, RUN_PROMPT_SUCCESS_MARKER, RUN_PROMPT_FAILURE_MARKER);
+				systemPrompt, userPrompt);
 	}
 
 	private Future<Void> run(Workspace workspace) {
@@ -932,68 +928,46 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 		return new File(logDir, workspaceNumber.toString());
 	}
 
-	@Sessional
 	@Override
-	public String openShell(Workspace workspace, String label, @Nullable String command,
-							 @Nullable ShellOutputCallback outputCallback) {
+	public String openShell(Workspace workspace, String label, String command) {
 		var workspaceId = workspace.getId();
+		var workspaceToken = workspace.getToken();
 		var server = workspaceServers.get(workspaceId);
 		if (server == null)
 			throw new ExplicitException("Workspace server not found");
-		var shellId = clusterService.runOnServer(server, new ClusterTask<String>() {
-
-			@Override
-			public String call() throws Exception {
-				var runtime = workspaceRuntimes.get(workspaceId);
-				if (runtime == null)
-					throw new ExplicitException("Workspace runtime not found");
-				var shellIdRef = new AtomicReference<String>(null);
-				var shellReady = new CompletableFuture<String>();
-				var firstOutputSeen = new AtomicBoolean(false);
-				shellIdRef.set(runtime.openShell(new Terminal() {
-
-					@Override
-					public void onShellOutput(String base64Data) {
-						var shellId = shellIdRef.get();
-						if (shellId != null) {
-							// Use runOnAllServers instead of submitToAllServers to preserve output order
-							clusterService.runOnAllServers(newHandleShellOutputTask(workspaceId, shellId, base64Data));
-						}
-						if (outputCallback != null) {
-							try {
-								outputCallback.onOutput(base64Data);
-							} catch (Throwable e) {
-								logger.error("Error calling shell output callback", e);
-							}
-						}
-
-						if (command != null && firstOutputSeen.compareAndSet(false, true)) {
-							shellReady.thenAccept(it -> {
-								try {
-									Thread.sleep(1000);
-								} catch (InterruptedException e) {
-									throw new RuntimeException(e);
-								}
-								runtime.writeShellStdin(it, command + "\n");			
-							});
-						}
-					}
-		
-					@Override
-					public void onShellExit() {
-						var shellId = shellIdRef.get();
-						if (shellId != null)
-							clusterService.submitToAllServers(newHandleShellStopTask(workspaceId, shellId, false));
-					}
-		
-				}, label));
-				var shellId = shellIdRef.get();
-				shellReady.complete(shellId);
-				return shellId;
-			}
-
+		var shellId = clusterService.runOnServer(server, () -> {
+			var context = workspaceContexts.get(workspaceToken);
+			var runtime = workspaceRuntimes.get(workspaceId);
+			if (context == null || runtime == null)
+				throw new ExplicitException("Workspace runtime not found");
+			return openLocalShell(runtime, workspaceId, label,
+					command != null? getShellArgs(context.getSpec().getShell().getFacility(), command) : List.of(),
+					null);
 		});
 		listenerRegistry.post(new WorkspaceTerminalOpened(workspace));
+		return shellId;
+	}
+
+	private String openLocalShell(WorkspaceRuntime runtime, Long workspaceId, String label,
+			List<String> shellArgs, @Nullable CompletableFuture<Void> ready) {
+		var shellId = UUID.randomUUID().toString();
+		runtime.openShell(shellId, new Terminal() {
+			@Override
+			public void onShellOutput(String base64Data) {
+				// Use runOnAllServers instead of submitToAllServers to preserve output order.
+				clusterService.runOnAllServers(newHandleShellOutputTask(workspaceId, shellId, base64Data));
+				if (ready != null)
+					ready.complete(null);
+			}
+
+			@Override
+			public void onShellExit() {
+				if (ready != null)
+					ready.completeExceptionally(new ExplicitException("Workspace terminal closed during startup"));
+				clusterService.submitToAllServers(newHandleShellStopTask(workspaceId, shellId, false));
+			}
+		}, label, shellArgs);
+
 		return shellId;
 	}
 
@@ -1340,44 +1314,58 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 		return true;
 	}
 
-	private void openPromptShell(Workspace workspace, WorkspaceSpec spec) {
+	private List<String> getShellArgs(ShellFacility shell, String command) {
+		// Pass the shortcut as one shell argument. The final newline keeps a trailing semicolon in the command.
+		return ImmutableList.<String>builder()
+				.addAll(shell.getCommandOptions(true))
+				.add(shell.normalizeCommands(command))
+				.build();
+	}
+
+	private Future<?> openTaskShell(Workspace workspace, WorkspaceSpec spec, WorkspaceRuntime runtime) {
 		var workspaceId = workspace.getId();
-		var deleteWorkspaceIfSucceeded = spec.getTaskAutomation().isDeleteWorkspaceIfSucceeded();
-		var buffer = new StringBuilder();
-		var commandCompleted = new AtomicBoolean(false);
-		ShellOutputCallback outputCallback = base64Data -> {
-			synchronized (buffer) {
-				if (commandCompleted.get())
+		var activeTime = workspace.getActiveDate().getTime();
+		var deleteIfSucceeded = spec.getTaskAutomation().isDeleteWorkspaceIfSucceeded();
+		var facility = spec.getShell().getFacility();
+		var shellArgs = ImmutableList.<String>builder()
+				.add(facility.getScriptOptions())
+				.add("../" + TASK_SCRIPT_NAME + facility.getScriptExtension())
+				.build();
+
+		var ready = new CompletableFuture<Void>();
+		var shellId = openLocalShell(runtime, workspaceId, "Terminal", shellArgs, ready);
+		listenerRegistry.post(new WorkspaceTerminalOpened(workspace));
+		return executorService.submit(() -> {
+			boolean succeeded;
+			try {
+				ready.get();
+				succeeded = runtime.awaitTask(shellId) == 0;
+			} catch (Exception e) {
+				if (ExceptionUtils.find(e, InterruptedException.class) != null)
 					return;
+				logger.error("Error running task in workspace {}", workspaceId, e);
+				succeeded = false;
+			}
+			var finalSucceeded = succeeded;
+			if (!finalSucceeded || deleteIfSucceeded) {
 				try {
-					buffer.append(new String(Base64.getDecoder().decode(base64Data), UTF_8));
-				} catch (IllegalArgumentException e) {
-					logger.warn("Unable to decode shell output", e);
-					return;
-				}
-				if (buffer.indexOf(RUN_PROMPT_SUCCESS_MARKER) != -1) {
-					commandCompleted.set(true);
-					if (deleteWorkspaceIfSucceeded) {
-						transactionService.run(() -> delete(load(workspaceId)));
-					}
-				} else if (buffer.indexOf(RUN_PROMPT_FAILURE_MARKER) != -1) {
-					commandCompleted.set(true);
-					sessionService.run(() -> {
-						postTaskFailureComment(load(workspaceId));
+					transactionService.run(() -> {
+						var reloadedWorkspace = getSession().find(Workspace.class, workspaceId, LockModeType.PESSIMISTIC_WRITE);
+						// A stopped workspace may already have been reset and activated again.
+						if (reloadedWorkspace != null
+								&& reloadedWorkspace.getStatus() == Status.ACTIVE
+								&& reloadedWorkspace.getActiveDate().getTime() == activeTime) {
+							if (finalSucceeded)
+								delete(reloadedWorkspace);
+							else
+								postTaskFailureComment(reloadedWorkspace);
+						}
 					});
-				} else if (buffer.length() > 1024) {
-					buffer.delete(0, buffer.length() - 1024);
+				} catch (Exception e) {
+					logger.error("Error deleting workspace or posting task failure comment", e);
 				}
 			}
-		};
-		try {
-			var launcher = spec.getShell().getRunPromptLauncher(RUN_PROMPT_FAILURE_MARKER);
-			openShell(workspace, "Terminal", launcher, outputCallback);
-		} catch (Exception e) {
-			var workspaceReference = workspace.getReference().toString(workspace.getProject());
-			logger.error("Error starting AI task in workspace {}", workspaceReference, e);
-			postTaskFailureComment(workspace);
-		}
+		});
 	}
 
 	private void postTaskFailureComment(Workspace workspace) {
@@ -1411,21 +1399,39 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 				workspaceRuntimes.put(workspaceId, runtime);
 				try {
 					var spec = context.getSpec();
-					sessionService.run(() -> {
+					var taskMonitor = sessionService.call(() -> {
 						var workspace = transactionService.call(() -> activateWorkspace(workspaceId));
 						if (workspace.getTaskUserPrompt() != null) {
-							openPromptShell(workspace, spec);
+							try {
+								return openTaskShell(workspace, spec, runtime);
+							} catch (Exception e) {
+								logger.error("Error opening task terminal in workspace {}", workspaceId, e);
+								postTaskFailureComment(workspace);
+								return null;
+							}
 						} else {
 							var firstShortcut = spec.getShortcutConfigs().stream().findFirst().orElse(null);
-							if (firstShortcut != null)
-								openShell(workspace, firstShortcut.getName(), firstShortcut.getCommand(), null);
-							else
-								openShell(workspace, "Terminal", null, null);
+							String terminalLabel;
+							List<String> shellArgs;
+							if (firstShortcut != null) {
+								terminalLabel = firstShortcut.getName();
+								shellArgs = getShellArgs(spec.getShell().getFacility(), firstShortcut.getCommand());
+							} else {
+								terminalLabel = "Terminal";
+								shellArgs = List.of();
+							}
+							openLocalShell(runtime, workspaceId, firstShortcut.getName(), shellArgs, null);
+							listenerRegistry.post(new WorkspaceTerminalOpened(workspace));
+							return null;
 						}
 					});
-					workspaceLogger.success("Workspace provisioned and is active now");
-
-					runtime.await();
+					try {
+						workspaceLogger.success("Workspace provisioned and is active now");
+						runtime.await();
+					} finally {
+						if (taskMonitor != null)
+							taskMonitor.cancel(true);
+					}
 				} finally {
 					workspaceRuntimes.remove(workspaceId);
 				}
@@ -1477,6 +1483,11 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 		workspace.setStatus(Status.ACTIVE);
 		workspace.setActiveDate(new Date());
 		update(workspace);
+		if (workspace.getTaskUserPrompt() != null) {
+			// Compare activation times at the precision stored by the database.
+			getSession().flush();
+			getSession().refresh(workspace);
+		}
 		listenerRegistry.post(new WorkspaceActive(workspace));
 		return workspace;
 	}
