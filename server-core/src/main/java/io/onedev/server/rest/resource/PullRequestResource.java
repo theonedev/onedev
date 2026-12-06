@@ -537,11 +537,11 @@ public class PullRequestResource {
     @POST
     public Response mergePullRequest(@PathParam("requestId") Long requestId, String note) {
 		PullRequest request = pullRequestService.load(requestId);
-		var user = SecurityUtils.getUser();
-    	if (!SecurityUtils.canWriteCode(user.asSubject(), request.getProject()))
+
+    	if (!SecurityUtils.canWriteCode(request.getProject()))
 			throw new UnauthorizedException();
 		
-		pullRequestService.merge(user, request, note);
+		pullRequestService.merge(SecurityUtils.getUser(), request, note);
 		return Response.ok().build();
     }
 	
