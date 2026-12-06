@@ -55,7 +55,8 @@ public class AccessTokenAuthorizationResource {
 		if (authorization.getToken().getOauthGrant() != null)
 			throw new NotFoundException("Access token not found");
 		var owner = authorization.getToken().getOwner();
-
+		if (!isAdministrator() && !owner.equals(getAuthUser()))
+			throw new UnauthorizedException();
 		if (!canManageProject(owner.asSubject(), authorization.getProject()))
 			throw new BadRequestException("Access token owner should have permission to manage authorized project");
 
@@ -74,7 +75,8 @@ public class AccessTokenAuthorizationResource {
 		if (authorization.getToken().getOauthGrant() != null)
 			throw new NotFoundException("Access token authorization not found");
 		var owner = authorization.getToken().getOwner();
-
+		if (!isAdministrator() && !owner.equals(getAuthUser()))
+			throw new UnauthorizedException();
 		if (!canManageProject(owner.asSubject(), authorization.getProject()))
 			throw new BadRequestException("Access token owner should have permission to manage authorized project");
 
