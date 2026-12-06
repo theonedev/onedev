@@ -1420,7 +1420,7 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 								terminalLabel = "Terminal";
 								shellArgs = List.of();
 							}
-							openLocalShell(runtime, workspaceId, firstShortcut.getName(), shellArgs, null);
+							openLocalShell(runtime, workspaceId, terminalLabel, shellArgs, null);
 							listenerRegistry.post(new WorkspaceTerminalOpened(workspace));
 							return null;
 						}
