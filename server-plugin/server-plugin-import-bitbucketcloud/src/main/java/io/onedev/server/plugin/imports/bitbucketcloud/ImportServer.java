@@ -47,6 +47,7 @@ import io.onedev.server.service.ProjectService;
 import io.onedev.server.util.CollectionUtils;
 import io.onedev.server.util.JerseyUtils;
 import io.onedev.server.util.JerseyUtils.PageDataConsumer;
+import io.onedev.server.util.UrlUtils;
 import io.onedev.server.validation.Validatable;
 import io.onedev.server.web.component.taskbutton.TaskResult;
 import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
@@ -241,14 +242,14 @@ public class ImportServer implements Serializable, Validatable {
 							String cloneUrl = null;
 							for (JsonNode cloneNode : repoNode.get("links").get("clone")) {
 								if (cloneNode.get("name").asText().equals("https")) {
-									cloneUrl = cloneNode.get("href").asText();
+									cloneUrl = cloneNode.path("href").asText();
 									break;
 								}
 							}
 							if (cloneUrl == null)
 								throw new ExplicitException("Https clone url not found");
 
-							URIBuilder builder = new URIBuilder(cloneUrl);
+							URIBuilder builder = UrlUtils.newHttpUrlBuilder(cloneUrl);
 							builder.setUserInfo(getUserName(client, logger), getApiToken());
 
 							SecretMasker.push(text -> Strings.CS.replace(text, getApiToken(), "******"));

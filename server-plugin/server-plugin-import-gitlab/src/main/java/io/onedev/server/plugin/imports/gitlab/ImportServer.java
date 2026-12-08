@@ -83,6 +83,7 @@ import io.onedev.server.util.DateUtils;
 import io.onedev.server.util.JerseyUtils;
 import io.onedev.server.util.JerseyUtils.PageDataConsumer;
 import io.onedev.server.util.Pair;
+import io.onedev.server.util.UrlUtils;
 import io.onedev.server.validation.Validatable;
 import io.onedev.server.web.component.taskbutton.TaskResult;
 import io.onedev.server.web.component.taskbutton.TaskResult.HtmlMessgae;
@@ -316,7 +317,7 @@ public class ImportServer implements Serializable, Validatable {
 
 						if (project.isNew() || project.getDefaultBranch() == null) {
 							logger.log("Cloning code...");
-							URIBuilder builder = new URIBuilder(projectNode.get("http_url_to_repo").asText());
+							URIBuilder builder = UrlUtils.newHttpUrlBuilder(projectNode.path("http_url_to_repo").asText());
 							builder.setUserInfo("git", getAccessToken());
 
 							SecretMasker.push(new SecretMasker() {
