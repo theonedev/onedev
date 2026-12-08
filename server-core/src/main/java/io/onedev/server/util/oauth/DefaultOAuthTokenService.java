@@ -43,11 +43,19 @@ public class DefaultOAuthTokenService implements OAuthTokenService, SchedulableT
                                         RefreshTokenAccessor refreshTokenAccessor) {
         var refreshToken = refreshTokenAccessor.getRefreshToken();
         var cacheEntry = accessTokenCache.get(clientId);
-        if (cacheEntry == null || cacheEntry.isExpired()) {
+        if (cacheEntry == null || cacheEntry.isExpired()
+                || !cacheEntry.matches(tokenEndpoint, clientSecret, refreshToken)) {
             var tokens = requestTokens(tokenEndpoint, clientId, clientSecret, refreshToken);
-            cacheEntry = new CacheEntry(tokens.getAccessToken());
+            var replacement = tokens.getRefreshToken();
+            if (replacement != null) {
+                var replacementValue = replacement.getValue();
+                refreshTokenAccessor.setRefreshToken(replacementValue);
+                // Test mode keeps the original refresh token.
+                if (replacementValue.equals(refreshTokenAccessor.getRefreshToken()))
+                    refreshToken = replacementValue;
+            }
+            cacheEntry = new CacheEntry(tokenEndpoint, clientSecret, refreshToken, tokens.getAccessToken());
             accessTokenCache.put(clientId, cacheEntry);
-            refreshTokenAccessor.setRefreshToken(tokens.getRefreshToken().getValue());
         }
         return cacheEntry.accessToken.getValue();
     }
@@ -101,12 +109,26 @@ public class DefaultOAuthTokenService implements OAuthTokenService, SchedulableT
 
     private static class CacheEntry {
 
+        private final String tokenEndpoint;
+
+        private final String clientSecret;
+
+        private final String refreshToken;
+
         final AccessToken accessToken;
 
         final Date generateDate = new Date();
 
-        CacheEntry(AccessToken accessToken) {
+        CacheEntry(String tokenEndpoint, String clientSecret, String refreshToken, AccessToken accessToken) {
+            this.tokenEndpoint = tokenEndpoint;
+            this.clientSecret = clientSecret;
+            this.refreshToken = refreshToken;
             this.accessToken = accessToken;
+        }
+
+        boolean matches(String tokenEndpoint, String clientSecret, String refreshToken) {
+            return this.tokenEndpoint.equals(tokenEndpoint) && this.clientSecret.equals(clientSecret)
+                    && this.refreshToken.equals(refreshToken);
         }
 
         boolean isExpired() {
