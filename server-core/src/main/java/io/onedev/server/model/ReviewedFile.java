@@ -4,27 +4,25 @@ import jakarta.persistence.*;
 import java.io.Serial;
 import java.util.Date;
 
-import static io.onedev.server.model.ReviewedDiff.*;
+import static io.onedev.server.model.ReviewedFile.*;
 
 @Entity
 @Table(
 		indexes={
-				@Index(columnList= PROP_OLD_COMMIT_HASH), @Index(columnList= PROP_NEW_COMMIT_HASH),
+				@Index(columnList= PROP_COMMIT_HASH),
 				@Index(columnList= PROP_BLOB_PATH), @Index(columnList = PROP_DATE)
 		}, uniqueConstraints = {
-				@UniqueConstraint(columnNames={"user_id", PROP_OLD_COMMIT_HASH, PROP_NEW_COMMIT_HASH, PROP_BLOB_PATH})
+				@UniqueConstraint(columnNames={"user_id", PROP_COMMIT_HASH, PROP_BLOB_PATH})
 		}
 )
-public class ReviewedDiff extends AbstractEntity {
+public class ReviewedFile extends AbstractEntity {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
 	
 	public static final String PROP_USER = "user";
 	
-	public static final String PROP_OLD_COMMIT_HASH = "oldCommitHash";
-	
-	public static final String PROP_NEW_COMMIT_HASH = "newCommitHash";
+	public static final String PROP_COMMIT_HASH = "commitHash";
 	
 	public static final String PROP_BLOB_PATH = "blobPath";
 	
@@ -35,10 +33,7 @@ public class ReviewedDiff extends AbstractEntity {
 	private User user;
 	
 	@Column(nullable=false)
-	private String oldCommitHash;
-
-	@Column(nullable=false)
-	private String newCommitHash;
+	private String commitHash;
 	
 	@Column(nullable=false)
 	private String blobPath;
@@ -54,20 +49,12 @@ public class ReviewedDiff extends AbstractEntity {
 		this.user = user;
 	}
 
-	public String getOldCommitHash() {
-		return oldCommitHash;
+	public String getCommitHash() {
+		return commitHash;
 	}
 
-	public void setOldCommitHash(String oldCommitHash) {
-		this.oldCommitHash = oldCommitHash;
-	}
-
-	public String getNewCommitHash() {
-		return newCommitHash;
-	}
-
-	public void setNewCommitHash(String newCommitHash) {
-		this.newCommitHash = newCommitHash;
+	public void setCommitHash(String commitHash) {
+		this.commitHash = commitHash;
 	}
 
 	public String getBlobPath() {

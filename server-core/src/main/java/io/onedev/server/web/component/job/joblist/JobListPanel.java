@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import jakarta.inject.Inject;
 
@@ -19,7 +20,6 @@ import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.link.Link;
 import org.apache.wicket.markup.html.panel.Panel;
-import io.onedev.server.web.component.RepeatingView;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.Model;
@@ -34,10 +34,12 @@ import io.onedev.server.model.Build.Status;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.service.BuildService;
+import io.onedev.server.util.ProjectScopedBranch;
 import io.onedev.server.util.ProjectScopedCommit;
 import io.onedev.server.util.ProjectScopedCommitAware;
 import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.behavior.InputBehavior;
+import io.onedev.server.web.component.RepeatingView;
 import io.onedev.server.web.component.build.minilist.MiniBuildListPanel;
 import io.onedev.server.web.component.job.JobDefLink;
 import io.onedev.server.web.component.job.RunJobLink;
@@ -54,6 +56,8 @@ public abstract class JobListPanel extends Panel implements ProjectScopedCommitA
 	
 	private final List<Job> jobs;
 
+	private IModel<Build> promotionSourceModel;
+
 	private WebMarkupContainer jobsContainer;
 
 	private WebMarkupContainer noJobsContainer;
@@ -61,18 +65,32 @@ public abstract class JobListPanel extends Panel implements ProjectScopedCommitA
 	private TextField<String> searchField;
 
 	private String searchInput;
-		
+
 	public JobListPanel(String id, ObjectId commitId, @Nullable String refName, List<Job> jobs) {
 		super(id);
 		this.commitId = commitId;
 		this.refName = refName;
 		this.jobs = jobs;
 	}
+
+	public JobListPanel(String id, Build promotionSource, List<Job> jobs) {
+		this(id, promotionSource.getCommitId(), promotionSource.getRefName(), jobs);
+		var promotionSourceId = promotionSource.getId();
+		promotionSourceModel = new LoadableDetachableModel<Build>() {
+
+			@Override
+			protected Build load() {
+				return buildService.load(promotionSourceId);
+			}
+		};
+	}
 	
 	protected abstract Project getProject();
 	
 	@Nullable
-	protected abstract PullRequest getPullRequest();
+	protected PullRequest getPullRequest() {
+		return promotionSourceModel != null ? promotionSourceModel.getObject().getRequest() : null;
+	}
 	
 	protected abstract void onRunJob(AjaxRequestTarget target);
 
@@ -130,6 +148,13 @@ public abstract class JobListPanel extends Panel implements ProjectScopedCommitA
 						@Override
 						protected PullRequest getPullRequest() {
 							return JobListPanel.this.getPullRequest();
+						}
+
+						@Override
+						protected @Nullable Set<ProjectScopedBranch> getContributingBranches(@Nullable PullRequest request) {
+							if (promotionSourceModel != null)
+								return promotionSourceModel.getObject().getContributingBranches();
+							return super.getContributingBranches(request);
 						}
 						
 						@Override
@@ -201,6 +226,13 @@ public abstract class JobListPanel extends Panel implements ProjectScopedCommitA
 			}
 			
 		});
+	}
+
+	@Override
+	protected void onDetach() {
+		if (promotionSourceModel != null)
+			promotionSourceModel.detach();
+		super.onDetach();
 	}
 
 	private List<Job> getFilteredJobs() {

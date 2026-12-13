@@ -10,6 +10,7 @@ import java.io.Serializable;
 import java.util.*;
 
 import io.onedev.commons.utils.ExplicitException;
+import jakarta.inject.Inject;
 import org.apache.commons.lang3.tuple.ImmutableTriple;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
@@ -54,10 +55,10 @@ import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestUpdate;
-import io.onedev.server.model.ReviewedDiff;
+import io.onedev.server.model.ReviewedFile;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.PullRequestService;
-import io.onedev.server.service.ReviewedDiffService;
+import io.onedev.server.service.ReviewedFileService;
 import io.onedev.server.util.diff.DiffUtils;
 import io.onedev.server.util.diff.WhitespaceOption;
 import io.onedev.server.web.ajaxlistener.ConfirmLeaveListener;
@@ -91,7 +92,13 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 	public static final String PARAM_COMMENT = "comment";
 	
 	private static final String PARAM_MARK = "mark";
-	
+
+	@Inject
+	private PullRequestService pullRequestService;
+
+	@Inject
+	private ReviewedFileService reviewedFileService;
+
 	private State state = new State();
 
 	private final IModel<Map<CodeComment, PlanarRange>> oldCommentsModel = 
@@ -128,11 +135,11 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 		
 	};
 	
-	private final IModel<Map<String, ReviewedDiff>> reviewedDiffsModel = new LoadableDetachableModel<>() {
+	private final IModel<Map<String, ReviewedFile>> reviewedFilesModel = new LoadableDetachableModel<>() {
 
 		@Override
-		protected Map<String, ReviewedDiff> load() {
-			return getDiffReviewStatusManager().query(getLoginUser(), state.oldCommitHash, state.newCommitHash);
+		protected Map<String, ReviewedFile> load() {
+			return reviewedFileService.query(getLoginUser(), state.newCommitHash);
 		}
 		
 	};
@@ -161,9 +168,9 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 				if (request.isRelatedCommit(comment.getCompareContext().getOldCommitId()))
 					state.oldCommitHash = comment.getCompareContext().getOldCommitHash();
 				else
-					state.oldCommitHash = request.getMergeBase().name();
+					state.oldCommitHash = request.getComparisonBase().commit().name();
 			} else {
-				state.oldCommitHash = request.getMergeBase().name();
+				state.oldCommitHash = request.getComparisonBase().commit().name();
 			}
 		} else if (!request.isRelatedCommit(ObjectId.fromString(state.oldCommitHash))) {
 			throw new ExplicitException("Old commit hash does not relate to pull request");
@@ -234,14 +241,6 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 		return lineMapping;
 	}
 
-	private PullRequestService getPullRequestService() {
-		return OneDev.getInstance(PullRequestService.class);
-	}
-	
-	private ReviewedDiffService getDiffReviewStatusManager() {
-		return OneDev.getInstance(ReviewedDiffService.class);
-	}
-	
 	private Component newChangesContainer() {
 		Fragment fragment = new Fragment("content", "changesFrag", this);
 		
@@ -284,7 +283,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 					if (index > 0)
 						state.oldCommitHash = getPullRequest().getCommits().get(index-1).name();
 					else
-						state.oldCommitHash = getPullRequest().getMergeBase().name();
+						state.oldCommitHash = getPullRequest().getComparisonBase().commit().name();
 					state.blobPath = null;
 					state.mark = null;
 					newRevisionDiff(target, fragment);
@@ -365,13 +364,13 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 						String script;
 						int oldIndex = getCommitIndex(state.oldCommitHash);
 						int newIndex = getCommitIndex(state.newCommitHash);
-						if ((state.oldCommitHash.equals(getPullRequest().getMergeBase().name()) || oldIndex != -1)
+						if ((state.oldCommitHash.equals(getPullRequest().getComparisonBase().commit().name()) || oldIndex != -1)
 								&& newIndex != -1) {
 							script = String.format("onedev.server.requestChanges.initCommitSelector(%s, '%s', %d, %d);", 
-									callback, getPullRequest().getMergeBase().name(), oldIndex+1, newIndex);
+									callback, getPullRequest().getComparisonBase().commit().name(), oldIndex+1, newIndex);
 						} else {
 							script = String.format("onedev.server.requestChanges.initCommitSelector(%s, '%s');", 
-									callback, getPullRequest().getMergeBase().name());
+									callback, getPullRequest().getComparisonBase().commit().name());
 						}
 						response.render(OnDomReadyHeaderItem.forScript(script));
 					}
@@ -386,7 +385,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 						newState.blame = state.blame;
 						
 						PullRequest request = getPullRequest();
-						newState.oldCommitHash = request.getMergeBase().name();
+						newState.oldCommitHash = request.getComparisonBase().commit().name();
 						newState.newCommitHash = request.getLatestUpdate().getHeadCommitHash();
 						setResponsePage(PullRequestChangesPage.class, 
 								PullRequestChangesPage.paramsOf(request, newState));
@@ -413,7 +412,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 						newState.blame = state.blame;
 						
 						PullRequest request = getPullRequest();
-						newState.oldCommitHash = request.getComparisonBase(getModelObject().getHeadCommitId()).name();
+						newState.oldCommitHash = request.getComparisonBaseCommit(getModelObject().getHeadCommitId()).name();
 						newState.newCommitHash = request.getLatestUpdate().getHeadCommitHash();
 						setResponsePage(PullRequestChangesPage.class, 
 								PullRequestChangesPage.paramsOf(request, newState));
@@ -452,7 +451,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 			@Override
 			public String getObject() {
 				String oldName;
-				if (state.oldCommitHash.equals(getPullRequest().getMergeBase().name()))
+				if (state.oldCommitHash.equals(getPullRequest().getComparisonBase().commit().name()))
 					oldName = _T("base");
 				else
 					oldName = GitUtils.abbreviateSHA(state.oldCommitHash);
@@ -475,7 +474,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 
 			@Override
 			public void onClick(AjaxRequestTarget target) {
-				state.oldCommitHash = getPullRequest().getMergeBase().name();
+				state.oldCommitHash = getPullRequest().getComparisonBase().commit().name();
 				state.newCommitHash = getPullRequest().getLatestUpdate().getHeadCommitHash();
 				state.mark = null;
 				target.add(head);
@@ -486,7 +485,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(!state.oldCommitHash.equals(getPullRequest().getMergeBase().name())
+				setVisible(!state.oldCommitHash.equals(getPullRequest().getComparisonBase().commit().name())
 						|| !state.newCommitHash.equals(getPullRequest().getLatestUpdate().getHeadCommitHash()));
 			}
 			
@@ -538,7 +537,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 	public void onDetach() {
 		oldCommentsModel.detach();
 		newCommentsModel.detach();
-		reviewedDiffsModel.detach();
+		reviewedFilesModel.detach();
 		super.onDetach();
 	}
 	
@@ -666,6 +665,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 
 		};
 		
+		var comparisonBase = getPullRequest().getComparisonBase();
 		Component revisionDiff = new RevisionDiffPanel("revisionDiff", state.oldCommitHash,
 				state.newCommitHash, state.blobPath, state.mark, pathFilterModel, whitespaceOptionModel,
 				blameModel, this) {
@@ -686,7 +686,11 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 			}
 
 			@Override
+			@Nullable
 			protected String getMarkUrl(String blobPath, DiffPlanarRange mark) {
+				var commit = mark.isLeftSide() ? state.oldCommitHash : state.newCommitHash;
+				if (comparisonBase.synthetic() && comparisonBase.commit().name().equalsIgnoreCase(commit))
+					return null;
 				State markState = new State();
 				markState.blobPath = blobPath;
 				markState.mark = mark;
@@ -715,28 +719,27 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 
 						@Override
 						public void setReviewed(String blobPath, boolean reviewed) {
-							var reviewedDiffs = reviewedDiffsModel.getObject();
-							var reviewedDiff = reviewedDiffsModel.getObject().get(blobPath);
+							var reviewedFiles = reviewedFilesModel.getObject();
+							var reviewedFile = reviewedFiles.get(blobPath);
 							if (reviewed) {
-								if (reviewedDiff == null) {
-									reviewedDiff = new ReviewedDiff();
-									reviewedDiff.setUser(getLoginUser());
-									reviewedDiff.setOldCommitHash(state.oldCommitHash);
-									reviewedDiff.setNewCommitHash(state.newCommitHash);
-									reviewedDiff.setBlobPath(blobPath);
+								if (reviewedFile == null) {
+									reviewedFile = new ReviewedFile();
+									reviewedFile.setUser(getLoginUser());
+									reviewedFile.setCommitHash(state.newCommitHash);
+									reviewedFile.setBlobPath(blobPath);
 								}
-								reviewedDiff.setDate(new Date());
-								getDiffReviewStatusManager().createOrUpdate(reviewedDiff);
-								reviewedDiffs.put(blobPath, reviewedDiff);
-							} else if (reviewedDiff != null) {
-								getDiffReviewStatusManager().delete(reviewedDiff);
-								reviewedDiffs.remove(blobPath);
+								reviewedFile.setDate(new Date());
+								reviewedFileService.createOrUpdate(reviewedFile);
+								reviewedFiles.put(blobPath, reviewedFile);
+							} else if (reviewedFile != null) {
+								reviewedFileService.delete(reviewedFile);
+								reviewedFiles.remove(blobPath);
 							}
 						}
 
 						@Override
 						public boolean isReviewed(String blobPath) {
-							return reviewedDiffsModel.getObject().containsKey(blobPath);
+							return reviewedFilesModel.getObject().containsKey(blobPath);
 						}
 
 					};

@@ -54,6 +54,7 @@ import io.onedev.server.model.Role;
 import io.onedev.server.model.User;
 import io.onedev.server.model.UserAuthorization;
 import io.onedev.server.model.Workspace;
+import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.security.permission.AccessBuildLog;
 import io.onedev.server.security.permission.AccessBuildPipeline;
 import io.onedev.server.security.permission.AccessBuildReports;
@@ -361,18 +362,22 @@ public class SecurityUtils extends org.apache.shiro.SecurityUtils {
 			branchName = GitUtils.ref2branch(branch.getName());
 		}
 		var user = getAuthUser();
-		return user != null && canModifyFile(project, branchName, path)
-				&& project.getBranchProtection(branchName, user).getDisallowedFileTypes()
-						.stream().noneMatch(it -> it.equalsIgnoreCase("md"));
+		if (user == null || !canWriteCode(project))
+			return false;
+		var protection = project.getBranchProtection(branchName, user);
+		return canModifyFile(protection, path)
+				&& protection.getDisallowedFileTypes().stream().noneMatch(it -> it.equalsIgnoreCase("md"));
 	}
 
-	public static boolean canModifyFile(Project project, String branch, String file) {
+	public static boolean canModifyFile(Project project, String branch, @Nullable String file) {
 		var subject = getSubject();
-		var user = getUser(subject);
-		return canWriteCode(subject, project) 
-				&& !project.isCommitSignatureRequiredButNoSigningKey(user, branch) 
-				&& !project.isReviewRequiredForModification(user, branch, file)
-				&& !project.isBuildRequiredForModification(user, branch, file); 
+		return canWriteCode(subject, project) && canModifyFile(project.getBranchProtection(branch, getUser(subject)), file);
+	}
+
+	private static boolean canModifyFile(BranchProtection protection, @Nullable String file) {
+		return !protection.isCommitSignatureRequiredButNoSigningKey()
+				&& !protection.isReviewRequiredForModification(file)
+				&& !protection.isBuildRequiredForModification(file);
 	}
 
 	/**
@@ -398,7 +403,7 @@ public class SecurityUtils extends org.apache.shiro.SecurityUtils {
 		if (!canWriteCode(subject, project))
 			return false;
 		for (var branch: project.getReachableBranches(build.getCommitId())) {
-			if (!project.canModifyBuildSpecRoughly(user, branch))
+			if (!project.getBranchProtection(branch, user).canModifyBuildSpecRoughly(user))
 				return false;
 		}
 		return true;

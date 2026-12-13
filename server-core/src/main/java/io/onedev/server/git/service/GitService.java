@@ -6,7 +6,9 @@ import io.onedev.server.git.command.LogCommand;
 import io.onedev.server.git.command.LogCommit;
 import io.onedev.server.git.command.RevListOptions;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.model.support.code.BranchProtection;
+import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.AnyObjectId;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.PersonIdent;
@@ -18,6 +20,7 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public interface GitService {
 
@@ -65,11 +68,23 @@ public interface GitService {
 	void push(Project sourceProject, String sourceRev, 
 			  Project targetProject, String targetRev);
 
-	/** Copies a commit and its LFS objects without publishing a ref or opening a database session. */
-	void copyCommit(Long sourceProjectId, String sourceRef, Long targetProjectId, String targetRef, ObjectId commitId);
+	/**
+	 * Copies a commit and its LFS objects to the target repository without opening a database session.
+	 * Uses {@code lfsBaseRef} in the target repository only to determine which LFS objects to transfer.
+	 * Leaves all branches and other refs unchanged.
+	 */
+	void copyCommit(Long sourceProjectId, String sourceRef, Long targetProjectId, String lfsBaseRef, ObjectId commitId);
 	
 	void updateRef(Project project, String refName, ObjectId newObjectId, 
 			@Nullable ObjectId expectedOldObjectId);
+
+	/**
+	 * Publishes updates in one ref transaction after verifying all expected tips, including read-only refs.
+	 * Zero means a missing ref or deletion. The caller publishes branch events after its database changes commit.
+	 * With noWait, a busy branch raises an ExplicitException immediately. Stale tips still return false.
+	 */
+	boolean updateRefsAtomically(Project project, Map<String, ObjectId> expectedTips, Map<String, ObjectId> updates,
+								 boolean noWait);
 	
 	<T extends Serializable> Collection<T> filterParents(Project project,  
 			ObjectId commitId, Map<ObjectId, T> values, int limit);
@@ -80,6 +95,13 @@ public interface GitService {
 	
 	List<LogCommit> log(Project project, RevListOptions options, EnumSet<LogCommand.Field> fields);
 	
+	/**
+	 * Commit edits as the subject after checking branch protection against the resulting commit.
+	 * Use the zero id for the first commit on a new branch.
+	 */
+	ObjectId commit(Subject subject, Project project, BlobEdits blobEdits, String refName,
+			ObjectId expectedOldCommitId, String commitMessage);
+
 	ObjectId commit(Project project, BlobEdits blobEdits, String refName, 
 			ObjectId expectedOldCommitId, ObjectId parentCommitId, 
 			PersonIdent authorAndCommitter, String commitMessage, 
@@ -97,18 +119,31 @@ public interface GitService {
 	
 	void deleteRefs(Project project, Collection<String> refs);
 	
-	/** With {@code useOursOnConflict}, use the source version of each conflicting path. */
-	@Nullable
-	ObjectId merge(Project project, ObjectId targetCommitId, ObjectId sourceCommitId,
-			boolean squash, PersonIdent committer, PersonIdent author, String commitMessage,
-			boolean useOursOnConflict);
-	
 	boolean isMergedInto(Project project, @Nullable Map<String, String> gitEnvs, 
 			ObjectId base, ObjectId tip);
 
-	@Nullable
-	ObjectId rebase(Project project, ObjectId source, ObjectId target, PersonIdent committer);
-	
+	/** Caches branch tips on the project and returns sources that lack their target tip when both branches exist. */
+	Set<String> getOutdatedBranches(Project project, Map<String, String> targetsBySource);
+
+	@Nullable ComparisonBase getComparisonBase(Project project, Project sourceProject, ObjectId source, ObjectId target,
+											 Collection<ObjectId> recordedTips);
+
+	PullRequestMergeResult calculatePullRequestMerge(Project project, MergeStrategy strategy, ComparisonBase base,
+			ObjectId source, ObjectId destination, Collection<ObjectId> excluded,
+			PersonIdent author, PersonIdent committer, String message, boolean sign);
+
+	PullRequestMergeResult calculatePullRequestSourceMerge(Project project, ComparisonBase base,
+			ObjectId source, ObjectId target, PersonIdent committer, String message);
+
+	boolean isPullRequestSourceTreeUpToDate(Project project, ObjectId base, ObjectId source, ObjectId target);
+
+	/**
+	 * Materialize the preview on the landed target. Supply a commit message for a merge or squash.
+	 * A rebase preserves each replayed commit's message. The caller publishes the resulting commit.
+	 */
+	ObjectId materializeMergePreview(Project project, MergeStrategy strategy, ObjectId preview, ObjectId previewTarget,
+			ObjectId landedTarget, ObjectId source, PersonIdent committer, @Nullable String commitMessage);
+
 	ObjectId amendCommits(Project project, ObjectId startCommitId, ObjectId endCommitId, 
 			String oldCommitterName, PersonIdent newCommitter);
 
@@ -121,9 +156,9 @@ public interface GitService {
 	Collection<String> getChangedFiles(Project project, ObjectId oldCommitId, ObjectId newCommitId, 
 			@Nullable Map<String, String> gitEnvs);
 
-	/** Compare the two merge results, taking the target version of each conflicting path. */
-	Collection<String> getChangedFilesAfterMerge(Project project, ObjectId oldCommitId,
-												 ObjectId newCommitId, ObjectId targetCommitId);
+	/** A null base uses the ancestry of that head and the target, with an empty tree for unrelated histories. */
+	Collection<String> getChangedFilesAfterMerge(Project project, @Nullable ObjectId oldBase, ObjectId oldHead,
+			@Nullable ObjectId newBase, ObjectId newHead, ObjectId target);
 
 	@Nullable
 	ObjectId getMergeBase(Project project1, ObjectId commitId1, Project project2, ObjectId commitId2);

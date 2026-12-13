@@ -40,7 +40,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.Splitter;
 
 import io.onedev.commons.utils.ExplicitException;
-import io.onedev.commons.utils.StringUtils;
+import io.onedev.server.exception.BadRequestException;
 import io.onedev.server.exception.NotFoundException;
 import io.onedev.server.git.Blob;
 import io.onedev.server.git.BlobContent;
@@ -51,6 +51,7 @@ import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.command.LogCommand;
 import io.onedev.server.git.command.LogCommit;
 import io.onedev.server.git.command.RevListOptions;
+import io.onedev.server.git.exception.BlobEditException;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.git.service.RefFacade;
 import io.onedev.server.model.Project;
@@ -385,6 +386,9 @@ public class RepositoryResource {
 			@PathParam("branchAndFile") @NotEmpty @Api(example="test-branch/path/to/file") String branchAndFile, 
 			@NotNull FileEditRequest request) {
 		Project project = projectService.load(projectId);
+		var subject = SecurityUtils.getSubject();
+		if (!SecurityUtils.canWriteCode(subject, project))
+			throw new UnauthorizedException();
 		
 		List<String> revisionAndPathSegments = Splitter.on('/').splitToList(branchAndFile);
 		RevisionAndPath revisionAndPath;
@@ -404,13 +408,10 @@ public class RepositoryResource {
 				throw new NotAcceptableException("Branch and file should be specified");
 			revisionAndPath = new RevisionAndPath(
 					revisionAndPathSegments.get(0), 
-					StringUtils.join(revisionAndPathSegments.subList(1, revisionAndPathSegments.size())));
+					String.join("/", revisionAndPathSegments.subList(1, revisionAndPathSegments.size())));
 			refName = GitUtils.branch2ref(revisionAndPath.getRevision());
 			oldCommitId = ObjectId.zeroId();
 		}
-
-		if (!SecurityUtils.canModifyFile(project, revisionAndPath.getRevision(), revisionAndPath.getPath())) 
-			throw new UnauthorizedException();
 
 		Map<String, BlobContent> newBlobs = new HashMap<>();
 		
@@ -427,11 +428,13 @@ public class RepositoryResource {
 				));
 		}
 
-		User user = SecurityUtils.getUser();
-		
-		ObjectId newCommitId = gitService.commit(project, new BlobEdits(oldPaths, newBlobs), 
-				refName, oldCommitId, oldCommitId, user.asPerson(), request.getCommitMessage(), 
-				project.isCommitSignatureRequired(user, revisionAndPath.getRevision()));
+		ObjectId newCommitId;
+		try {
+			newCommitId = gitService.commit(subject, project, new BlobEdits(oldPaths, newBlobs),
+					refName, oldCommitId, request.getCommitMessage());
+		} catch (BlobEditException e) {
+			throw new BadRequestException(e.getMessage());
+		}
 
 		if (project.getDefaultBranch() == null)
 			project.setDefaultBranch(revisionAndPath.getRevision());

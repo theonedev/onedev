@@ -3,9 +3,12 @@ package io.onedev.server.git.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -16,6 +19,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.commons.lang3.reflect.FieldUtils;
+import org.apache.shiro.authz.Permission;
+import org.apache.shiro.subject.Subject;
 import org.bouncycastle.openpgp.PGPSecretKeyRing;
 import org.eclipse.jgit.dircache.DirCacheEditor.PathEdit;
 import org.eclipse.jgit.dircache.DirCacheEntry;
@@ -29,33 +35,47 @@ import org.junit.jupiter.api.Test;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 
+import io.onedev.commons.loader.AppLoader;
 import io.onedev.commons.utils.ExceptionUtils;
 import io.onedev.server.cluster.ClusterService;
 import io.onedev.server.cluster.ClusterTask;
 import io.onedev.server.event.ListenerRegistry;
+import io.onedev.server.event.project.RefUpdated;
 import io.onedev.server.exception.NotFoundException;
 import io.onedev.server.git.AbstractGitTest;
 import io.onedev.server.git.Blob;
 import io.onedev.server.git.BlobContent;
 import io.onedev.server.git.BlobEdits;
 import io.onedev.server.git.Submodule;
+import io.onedev.server.git.exception.BlobEditException;
 import io.onedev.server.git.exception.NotTreeException;
 import io.onedev.server.git.exception.ObjectAlreadyExistsException;
 import io.onedev.server.git.exception.ObsoleteCommitException;
+import io.onedev.server.git.hook.GitPreReceiveChecker;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.User;
 import io.onedev.server.model.support.administration.GpgSetting;
+import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.persistence.SessionService;
+import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.BuildService;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.SettingService;
+import io.onedev.server.service.UserService;
+import io.onedev.server.service.impl.DefaultProjectService;
 
 public class DefaultGitServiceTest extends AbstractGitTest {
 
 	private GitService gitService;
+
+	private ProjectService projectService;
+
+	private ListenerRegistry listenerRegistry;
 	
 	@Override
 	protected void setup() {
 		super.setup();
-		var projectService = mock(ProjectService.class);
+		projectService = mock(DefaultProjectService.class);
 		when(projectService.runOnActiveServer(any(), any())).thenAnswer(invocation -> invocation.getArgument(1, ClusterTask.class).call());
 		when(projectService.getRepository(any())).thenReturn(git.getRepository());
 		
@@ -74,10 +94,126 @@ public class DefaultGitServiceTest extends AbstractGitTest {
 		
 		var sessionService = mock(SessionService.class);
 		var clusterService = mock(ClusterService.class);
-		var listenerRegistry = mock(ListenerRegistry.class);
+		listenerRegistry = mock(ListenerRegistry.class);
 		
 		gitService = new DefaultGitService(projectService, settingService, sessionService, 
 				clusterService, listenerRegistry);
+	}
+
+	private Subject setupBranchChecks(GitPreReceiveChecker... checkers) throws IllegalAccessException {
+		var subject = mock(Subject.class);
+		when(subject.getPrincipal()).thenReturn(SecurityUtils.asUserPrincipal(1L));
+		when(subject.isPermitted(any(Permission.class))).thenReturn(true);
+		var author = mock(User.class);
+		when(author.asPerson()).thenReturn(user);
+		var users = mock(UserService.class);
+		when(users.get(1L)).thenReturn(author);
+		when(AppLoader.getInstance(UserService.class)).thenReturn(users);
+		when(AppLoader.getInstance(GitService.class)).thenReturn(gitService);
+		var builds = mock(BuildService.class);
+		when(AppLoader.getInstance(BuildService.class)).thenReturn(builds);
+		when(projectService.getGitDir(any())).thenReturn(git.getRepository().getDirectory());
+		FieldUtils.writeField(projectService, "gitService", gitService, true);
+		FieldUtils.writeField(projectService, "preReceiveCheckers", Set.of(checkers), true);
+		when(projectService.checkBranchUpdate(any(), any(), any(), any(), any(), any())).thenCallRealMethod();
+		return subject;
+	}
+
+	@Test
+	public void testCheckedDeletionRejectedBeforeRefUpdate() throws Exception {
+		var project = new Project();
+		var ref = "refs/heads/main";
+		var tip = ObjectId.fromString(addFileAndCommit("file.txt", "content", "initial"));
+		project.cacheObjectId(ref, tip);
+		var subject = setupBranchChecks((repo, submitter, name, oldId, newId) -> {
+			assertEquals(ref, name);
+			assertEquals(tip, oldId);
+			assertEquals(tip, gitService.resolve(repo, name, true));
+			assertNull(gitService.getBlob(repo, newId, "file.txt"));
+			return "Deletion rejected";
+		});
+
+		var edits = new BlobEdits(Set.of("file.txt"), Map.of());
+		var error = assertThrows(BlobEditException.class, () ->
+				gitService.commit(subject, project, edits, ref, tip, "Delete file"));
+		assertEquals("Deletion rejected", error.getMessage());
+		assertEquals(tip, git.getRepository().resolve(ref));
+		assertEquals(tip, project.getObjectId(ref, true));
+		verifyNoInteractions(listenerRegistry);
+	}
+
+	@Test
+	public void testCheckedInitialCommit() throws Exception {
+		var subject = setupBranchChecks();
+		var project = new Project();
+		var protection = new BranchProtection();
+		protection.setBranches("main");
+		protection.setPreventCreation(false);
+		protection.getJobNames().add("build");
+		project.getBranchProtections().add(protection);
+		var ref = "refs/heads/main";
+		var edits = new BlobEdits(Set.of(), Map.of("docs/file.txt",
+				new BlobContent(new byte[0], FileMode.REGULAR_FILE.getBits())));
+		var error = assertThrows(BlobEditException.class, () ->
+				gitService.commit(subject, project, edits, ref, ObjectId.zeroId(), "Add file"));
+		assertTrue(error.getMessage().contains("Build required"));
+
+		protection.getJobNames().clear();
+		protection.setDisallowedFileTypes(List.of("txt"));
+		error = assertThrows(BlobEditException.class, () ->
+				gitService.commit(subject, project, edits, ref, ObjectId.zeroId(), "Add file"));
+		assertTrue(error.getMessage().contains("disallowed file type"));
+		assertNull(git.getRepository().resolve(ref));
+		verifyNoInteractions(listenerRegistry);
+
+		protection.setDisallowedFileTypes(List.of());
+		var commit = gitService.commit(subject, project, edits, ref, ObjectId.zeroId(), "Add file");
+		assertEquals(commit, git.getRepository().resolve(ref));
+		assertEquals(user.getEmailAddress(), git.getRepository().parseCommit(commit).getAuthorIdent().getEmailAddress());
+		verify(listenerRegistry).post(any(RefUpdated.class));
+	}
+
+	@Test
+	public void testCheckedUploadValidatesMessageBeforeAddingFiles() throws Exception {
+		var subject = setupBranchChecks();
+		var project = new Project();
+		var protection = new BranchProtection();
+		protection.setBranches("main");
+		protection.setMaxCommitMessageLineLength(10);
+		project.getBranchProtections().add(protection);
+		var ref = "refs/heads/main";
+		var tip = ObjectId.fromString(addFileAndCommit("README.md", "hello", "initial"));
+		var content = new BlobContent(new byte[0], FileMode.REGULAR_FILE.getBits());
+		var edits = new BlobEdits(Set.of(), Map.of("docs/a.txt", content, "docs/b.txt", content));
+
+		var error = assertThrows(BlobEditException.class, () ->
+				gitService.commit(subject, project, edits, ref, tip, "Add files via upload"));
+		assertTrue(error.getMessage().contains("Length exceeds 10"));
+		assertEquals(tip, git.getRepository().resolve(ref));
+		verifyNoInteractions(listenerRegistry);
+
+		var commit = gitService.commit(subject, project, edits, ref, tip, "Add files");
+		assertEquals(commit, git.getRepository().resolve(ref));
+		assertEquals(edits.getNewBlobs().keySet(), Set.copyOf(project.getChangedFiles(tip, commit)));
+		verify(listenerRegistry).post(any(RefUpdated.class));
+	}
+
+	@Test
+	public void testCheckedCommitPreservesConcurrentUpdate() throws Exception {
+		var project = new Project();
+		var ref = "refs/heads/main";
+		var tip = ObjectId.fromString(addFileAndCommit("file.txt", "old", "initial"));
+		var subject = setupBranchChecks((repo, submitter, name, oldId, newId) -> {
+			addFileAndCommit("other.txt", "content", "concurrent");
+			return null;
+		});
+		var edits = new BlobEdits(Set.of("file.txt"), Map.of("file.txt",
+				new BlobContent("new".getBytes(), FileMode.REGULAR_FILE.getBits())));
+		var error = assertThrows(ObsoleteCommitException.class, () ->
+				gitService.commit(subject, project, edits, ref, tip, "Edit file"));
+		assertEquals(error.getOldCommitId(), git.getRepository().resolve(ref));
+		assertEquals("old", gitService.getBlob(project, error.getOldCommitId(), "file.txt").getText().getContent());
+		verifyNoInteractions(listenerRegistry);
 	}
 
 	@Test

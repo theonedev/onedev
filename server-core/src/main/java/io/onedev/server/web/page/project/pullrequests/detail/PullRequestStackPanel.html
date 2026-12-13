@@ -1,0 +1,56 @@
+<wicket:panel>
+	<div class="pull-request-stack card">
+		<div class="card-header flex-nowrap">
+			<div class="card-title">
+				<div wicket:id="title" class="text-nowrap"></div>
+			</div>
+			<wicket:enclosure child="rebaseForm">
+			<div class="card-toolbar">
+				<form wicket:id="rebaseForm">
+					<a wicket:id="rebase" href="#" class="link-primary font-weight-bold text-nowrap"><wicket:t>Rebase</wicket:t></a>
+				</form>
+			</div>
+			</wicket:enclosure>
+		</div>
+		<div class="card-body">
+			<div wicket:id="content"></div>
+		</div>
+	</div>
+	<wicket:fragment wicket:id="errorFrag">
+		<div role="alert">
+			<div wicket:id="errors" class="mb-3 text-break">
+				<div wicket:id="message" class="font-weight-bold"></div>
+				<ul class="mt-2 mb-0 pl-4">
+					<li wicket:id="requests" class="mb-1"><span wicket:id="request"></span></li>
+				</ul>
+			</div>
+			<div class="text-muted font-size-sm mt-3"><wicket:t>Stack merge, stack rebase, and auto-merge are disabled.</wicket:t></div>
+		</div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="treeFrag">
+		<div class="stack-tree">
+			<div class="stack-base d-flex align-items-center">
+				<wicket:svg href="branch" class="icon" aria-hidden="true"/>
+				<a wicket:id="trunk" class="stack-branch font-weight-bolder"></a>
+				<span class="badge badge-light-info badge-sm ml-2"><wicket:t>trunk</wicket:t></span>
+			</div>
+			<ul wicket:id="rows" class="stack-branches list-unstyled mb-0" role="list"></ul>
+		</div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="rowsFrag">
+		<li wicket:id="branches">
+			<div wicket:id="row" class="stack-row bg-hover-light rounded">
+				<wicket:svg href="branch" class="icon" aria-hidden="true"/>
+				<div class="stack-branch">
+					<a wicket:id="branch" class="font-weight-bolder"></a>
+					<span wicket:id="outdated" class="badge badge-warning badge-sm ml-1"><wicket:t>outdated</wicket:t></span>
+				</div>
+				<div class="stack-request text-gray font-size-sm mt-2">
+					<span wicket:id="title"></span> <span wicket:id="number" class="text-muted text-nowrap"></span>
+				</div>
+				<a wicket:id="request" class="stretched-link"></a>
+			</div>
+			<ul wicket:id="children" class="stack-branches list-unstyled mb-0" role="list"></ul>
+		</li>
+	</wicket:fragment>
+</wicket:panel>

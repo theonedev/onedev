@@ -123,7 +123,8 @@ public class RunJobAction extends PostBuildAction {
 			JobService jobService = OneDev.getInstance(JobService.class);
 			var userService = OneDev.getInstance(UserService.class);
 			jobService.submit(userService.getSystem(), build.getProject(), build.getCommitId(), 
-					getJobName(), paramMap, build.getRefName(), build.getRequest(), build.getIssue(), 
+					getJobName(), paramMap, build.getRefName(), build.getRequest(),
+					build.getContributingBranches(), build.getIssue(),
 					"Triggered via post build action of job '" + build.getJobName() + "'");
 		}
 	}

@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
@@ -40,6 +41,7 @@ import io.onedev.server.model.PullRequest;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.util.ComponentHierarchical;
 import io.onedev.server.util.HierarchicalContext;
+import io.onedev.server.util.ProjectScopedBranch;
 import io.onedev.server.util.ProjectScopedCommit;
 import io.onedev.server.web.component.modal.message.MessageModal;
 import io.onedev.server.web.page.project.builds.detail.BuildDefaultPage;
@@ -74,6 +76,10 @@ public abstract class RunJobLink extends AjaxLink<Void> implements JobAuthorizat
 	
 	@Nullable
 	protected abstract PullRequest getPullRequest();
+
+	protected @Nullable Set<ProjectScopedBranch> getContributingBranches(@Nullable PullRequest request) {
+		return request != null ? request.getContributingBranchesForCommit(commitId) : null;
+	}
 
 	@Nullable
 	protected abstract ObjectId getSeenBranchTip(String branch);
@@ -114,7 +120,7 @@ public abstract class RunJobLink extends AjaxLink<Void> implements JobAuthorizat
 			if (refName != null) {
 				refNames = Lists.newArrayList(refName);
 			} else if (getPullRequest() != null) {
-				refNames = Lists.newArrayList(getPullRequest().getMergeRef());
+				refNames = Lists.newArrayList(getPullRequest().getBuildRef());
 			} else {
 				refNames = branchRefs.stream()
 						.filter(it -> descendants.contains(it.getPeeledObj()))
@@ -128,7 +134,6 @@ public abstract class RunJobLink extends AjaxLink<Void> implements JobAuthorizat
 
 			if (!refNames.isEmpty()) {
 				Job job = Preconditions.checkNotNull(buildSpec.getJobMap().get(jobName));
-				var user = SecurityUtils.getUser();
 				if (refNames.size() > 1 || !job.getParamSpecs().isEmpty()) {
 					Serializable paramBean;
 					try {
@@ -158,10 +163,8 @@ public abstract class RunJobLink extends AjaxLink<Void> implements JobAuthorizat
 							Map<String, List<String>> paramMap = ParamUtils.getParamMap(
 									job, populatedParamBean, job.getParamSpecMap().keySet());
 							List<Build> builds = new ArrayList<>();
-							for (String refName : selectedRefNames) {
-								builds.add(jobService.submit(user, getProject(), commitId, job.getName(),
-										paramMap, refName, getPullRequest(), null, _T("Submitted manually")));
-							}
+							for (String refName : selectedRefNames)
+								builds.add(submit(paramMap, refName));
 							if (builds.size() == 1)
 								setResponsePage(BuildDefaultPage.class, BuildDefaultPage.paramsOf(builds.iterator().next()));
 							else
@@ -195,9 +198,7 @@ public abstract class RunJobLink extends AjaxLink<Void> implements JobAuthorizat
 						warnBranchUpdated();
 						return;
 					}
-					Build build = jobService.submit(user, getProject(), commitId, job.getName(),
-							new HashMap<>(), refNames.iterator().next(), getPullRequest(), null, 
-							_T("Submitted manually"));
+					Build build = submit(new HashMap<>(), refNames.iterator().next());
 					setResponsePage(BuildDefaultPage.class, BuildDefaultPage.paramsOf(build));
 					if (build.isFinished())
 						jobService.resubmit(SecurityUtils.getUser(), build, _T("Rebuild manually"));
@@ -217,6 +218,12 @@ public abstract class RunJobLink extends AjaxLink<Void> implements JobAuthorizat
 		}
 	}
 
+	private Build submit(Map<String, List<String>> paramMap, String refName) {
+		var request = getPullRequest();
+		return jobService.submit(SecurityUtils.getUser(), getProject(), commitId, jobName, paramMap,
+				refName, request, getContributingBranches(request), null, _T("Submitted manually"));
+	}
+
 	@Override
 	protected void onConfigure() {
 		super.onConfigure();
@@ -225,7 +232,7 @@ public abstract class RunJobLink extends AjaxLink<Void> implements JobAuthorizat
 
 	@Override
 	public JobAuthorizationContext getJobAuthorizationContext() {
-		return new JobAuthorizationContext(getProject(), commitId, getPullRequest());
+		return new JobAuthorizationContext(getProject(), commitId, getContributingBranches(getPullRequest()));
 	}
 	
 }

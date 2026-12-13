@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import jakarta.validation.Valid;
@@ -29,12 +30,12 @@ import io.onedev.server.annotation.Editable;
 import io.onedev.server.annotation.JobChoice;
 import io.onedev.server.annotation.Patterns;
 import io.onedev.server.buildspec.BuildSpec;
-import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.Build.Status;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
 import io.onedev.server.service.BuildService;
+import io.onedev.server.service.SettingService;
 import io.onedev.server.util.patternset.PatternSet;
 import io.onedev.server.util.reviewrequirement.ReviewRequirement;
 import io.onedev.server.util.usage.Usage;
@@ -103,7 +104,8 @@ public class BranchProtection implements Serializable {
 		return SuggestionUtils.suggestBranches(Project.get(), matchWith);
 	}
 	
-	@Editable(order=150, name="Applicable Users", description="Rule will apply only if the user changing the branch matches criteria specified here")
+	@Editable(order=150, name="Applicable Users", description="For pull requests, this rule applies to "
+			+ "the pull request submitter. For direct changes, it applies to the user changing the branch.")
 	@io.onedev.server.annotation.UserMatch
 	@NotEmpty(message="may not be empty")
 	public String getUserMatch() {
@@ -150,6 +152,10 @@ public class BranchProtection implements Serializable {
 		this.commitSignatureRequired = commitSignatureRequired;
 	}
 
+	public boolean isCommitSignatureRequiredButNoSigningKey() {
+		return isCommitSignatureRequired() && OneDev.getInstance(SettingService.class).getGpgSetting().getSigningKey() == null;
+	}
+
 	@Editable(order=370, name="Commit Message Checker", placeholder = "No commit message checker", description = """
 			Optionally specify a commit message checker to validate commit messages. Only applicable for non-merge commits""")
 	@Valid
@@ -170,6 +176,10 @@ public class BranchProtection implements Serializable {
 
 	public void setMaxCommitMessageLineLength(Integer maxCommitMessageLineLength) {
 		this.maxCommitMessageLineLength = maxCommitMessageLineLength;
+	}
+
+	public boolean hasCommitMessageRules() {
+		return getMaxCommitMessageLineLength() != null || getCommitMessageChecker() != null;
 	}
 	
 	@Editable(order=400, name="Required Reviewers", placeholder="No one", description="Optionally specify "
@@ -356,7 +366,7 @@ public class BranchProtection implements Serializable {
 		if (!requirement.getUsers().isEmpty() || !requirement.getGroups().isEmpty()) 
 			return true;
 		
-		for (String changedFile: getGitService().getChangedFiles(project, oldObjectId, newObjectId, gitEnvs)) {
+		for (String changedFile: project.getChangedFiles(oldObjectId, newObjectId, gitEnvs)) {
 			requirement = getFileProtection(changedFile).getParsedReviewRequirement();
 			if (!requirement.getUsers().isEmpty() || !requirement.getGroups().isEmpty())
 				return true;
@@ -367,26 +377,30 @@ public class BranchProtection implements Serializable {
 
 	public Collection<String> getViolatedFileTypes(Project project, ObjectId oldObjectId, ObjectId newObjectId,
 			Map<String, String> gitEnvs) {
-		if (disallowedFileTypes.isEmpty()) {
+		return getViolatedFileTypes(() -> project.getChangedFiles(oldObjectId, newObjectId, gitEnvs));
+	}
+
+	public Collection<String> getViolatedFileTypes(Supplier<Collection<String>> changedFiles) {
+		if (disallowedFileTypes.isEmpty())
 			return Collections.emptySet();
-		} else {
-			var changedFiles = getGitService().getChangedFiles(project, oldObjectId, newObjectId, gitEnvs);
-			return getDisallowedFileTypes().stream()
-				.filter(type -> changedFiles.stream().anyMatch(file -> file.toLowerCase().endsWith("." + type.toLowerCase())))
+		var files = changedFiles.get();
+		return getDisallowedFileTypes().stream()
+				.filter(type -> files.stream().anyMatch(file -> file.toLowerCase().endsWith("." + type.toLowerCase())))
 				.collect(Collectors.toSet());
-		}
 	}
 
 	public BuildRequirement getBuildRequirement(Project project, ObjectId oldObjectId, ObjectId newObjectId,
 												Map<String, String> gitEnvs) {
-		Collection<String> requiredJobs = new LinkedHashSet<>(getJobNames());
-		for (String changedFile: getGitService().getChangedFiles(project, oldObjectId, newObjectId, gitEnvs)) 
-			requiredJobs.addAll(getFileProtection(changedFile).getJobNames());
-		return new BuildRequirement(requiredJobs, isRequireStrictBuilds());
+		return getBuildRequirement(() -> project.getChangedFiles(oldObjectId, newObjectId, gitEnvs));
 	}
-	
-	private GitService getGitService() {
-		return OneDev.getInstance(GitService.class);
+
+	public BuildRequirement getBuildRequirement(Supplier<Collection<String>> changedFiles) {
+		Collection<String> requiredJobs = new LinkedHashSet<>(getJobNames());
+		if (!fileProtections.isEmpty()) {
+			for (String changedFile : changedFiles.get())
+				requiredJobs.addAll(getFileProtection(changedFile).getJobNames());
+		}
+		return new BuildRequirement(requiredJobs, isRequireStrictBuilds());
 	}
 	
 	public boolean isBuildRequiredForPush(Project project, ObjectId oldObjectId, ObjectId newObjectId, 

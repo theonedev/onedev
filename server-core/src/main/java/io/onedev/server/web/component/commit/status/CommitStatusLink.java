@@ -47,7 +47,9 @@ public abstract class CommitStatusLink extends DropdownLink {
 		@Override
 		protected List<Job> load() {
 			List<Job> jobs = new ArrayList<>();
-			JobAuthorizationContext.push(new JobAuthorizationContext(getProject(), commitId, getPullRequest()));
+			var request = getPullRequest();
+			var branches = request != null ? request.getContributingBranchesForCommit(commitId) : null;
+			JobAuthorizationContext.push(new JobAuthorizationContext(getProject(), commitId, branches));
 			try {
 				BuildSpec buildSpec = getProject().getBuildSpec(commitId);
 				if (buildSpec != null)

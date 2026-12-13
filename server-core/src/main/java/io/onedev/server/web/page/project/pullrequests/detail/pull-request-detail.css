@@ -4,6 +4,85 @@
 .pull-request-detail>.card-body>.main>.status-bar>.status {
 	font-size: 1rem;
 }
+.pull-request-detail .status-bar>.btn-group>.btn:has(+ [data-wicket-placeholder]) {
+	border-top-right-radius: 0.42rem;
+	border-bottom-right-radius: 0.42rem;
+}
+.pull-request-stack .stack-tree {
+	--line-color: var(--light-dark);
+	--current-background: var(--light-primary);
+	--indent: 0.85rem;
+	--icon-size: 1rem;
+	--icon-inset: 0.4rem;
+	/* The lower node of branch.svg is centered 7/24 of the way across the icon. */
+	--connector-left: calc(var(--icon-inset) + var(--icon-size) * 7 / 24 - 0.5px);
+	margin-left: calc(0px - var(--icon-inset) - var(--icon-size) / 6);
+	overflow-x: auto;
+}
+.dark-mode .pull-request-stack .stack-tree {
+	--line-color: var(--dark-mode-dark-gray);
+	--current-background: var(--dark-mode-light-primary);
+}
+.stack-tree .stack-branches {
+	margin-left: var(--connector-left);
+}
+.stack-tree .stack-branches > li {
+	position: relative;
+	padding-left: var(--indent);
+}
+.stack-tree .stack-branches > li:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	border-left: 1px solid var(--line-color);
+}
+.stack-tree .stack-base, .stack-tree .stack-row {
+	position: relative;
+	padding: 0.25rem 0.5rem 0.4rem calc(var(--icon-inset) + var(--icon-size) + 0.3rem);
+	line-height: 1.35;
+}
+.stack-tree .stack-base > .icon, .stack-tree .stack-row > .icon {
+	position: absolute;
+	top: var(--icon-inset);
+	left: var(--icon-inset);
+	width: var(--icon-size);
+	height: var(--icon-size);
+}
+.stack-tree .stack-base:has(+ .stack-branches > li)::after,
+.stack-tree .stack-row:has(+ .stack-branches > li)::after {
+	content: "";
+	position: absolute;
+	left: var(--connector-left);
+	top: calc(var(--icon-inset) + var(--icon-size));
+	bottom: 0;
+	border-left: 1px solid var(--line-color);
+}
+.stack-tree .stack-row {
+	min-width: 9rem;
+}
+.stack-tree .stack-row::before {
+	content: "";
+	position: absolute;
+	right: calc(100% - var(--icon-inset));
+	top: 0;
+	width: calc(var(--indent) + var(--icon-inset));
+	height: calc(var(--icon-inset) + var(--icon-size) / 2);
+	border-left: 1px solid var(--line-color);
+	border-bottom: 1px solid var(--line-color);
+}
+.stack-tree .stack-row.current {
+	background-color: var(--current-background);
+}
+.stack-tree .stack-row:has(> .stretched-link:focus-visible) {
+	box-shadow: inset 0 0 0 2px var(--primary);
+}
+.stack-tree .stack-branch, .stack-tree .stack-request {
+	overflow-wrap: anywhere;
+}
+.stack-tree .stack-branch > a {
+	position: relative;
+	z-index: 2;
+}
 .pull-request-detail>.card-body>.main>.primary>.description {
 	margin-bottom: 0 !important;
 }
@@ -31,6 +110,12 @@
 	height: 24px;
 	margin-left: -2px;
 	margin-right: 4px;
+}
+.has-merge-conflict>.conflict-icon {
+	height: 1lh;
+}
+.has-merge-conflict .conflict-details {
+	font-size: 1rem;
 }
 .pull-request-detail>.card-body>.main>.primary>.summary .required-jobs a>.icon {
 	width: 16px;
@@ -75,12 +160,29 @@ ul>li>a.code-comments.new.unresolved .icon {
 }
 
 .conflict-resolve-instruction {
-	max-width: 480px;
+	max-width: min(560px, calc(100vw - 16px));
 }
-.conflict-resolve-instruction ul {
-	padding-left: 0.9rem;
-	list-style: decimal;
-	margin-bottom: 0;
+.checkout-instruction {
+	min-width: min(390px, calc(100vw - 16px));
+	max-width: calc(100vw - 16px);
+}
+.pull-request-stack-hint {
+	width: min(340px, calc(100vw - 16px));
+}
+.stack-popup {
+	min-width: min(320px, calc(100vw - 16px));
+	max-width: min(520px, calc(100vw - 16px));
+}
+.conflict-resolve-instruction .step-list-item em {
+	font-style: normal;
+	font-weight: 600;
+	color: var(--dark);
+}
+.dark-mode .conflict-resolve-instruction .step-list-item em {
+	color: white;
+}
+.conflict-resolve-instruction .code-snippet {
+	margin-top: 0.65rem;
 }
 
 @media(min-width: 1200px) {

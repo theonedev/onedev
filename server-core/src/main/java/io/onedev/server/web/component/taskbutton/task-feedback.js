@@ -2,7 +2,8 @@ onedev.server.taskFeedback = {
 	processData: function(containerId, callback, data) {
 		const maxLogEntries = 2000;
 		
-		var $logEntries = $("#" + containerId).find(".task-log");
+		var $panel = $("#" + containerId);
+		var $logEntries = $panel.find(".task-log");
 		for (const logEntry of data.logEntries)
 			$logEntries.append(onedev.server.jobLogEntry.render(logEntry, false));
 		
@@ -14,7 +15,9 @@ onedev.server.taskFeedback = {
 		if (data.logEntries.length != 0) 
 			$logEntries.scrollTop($logEntries[0].scrollHeight);			
 			
-		if (!data.finished) {
+		if (data.finished) {
+			$panel.removeClass("modal-no-dismiss");
+		} else {
 			setTimeout(function() {
 				callback();
 			}, 1000);

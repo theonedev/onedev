@@ -35,7 +35,6 @@ import com.google.common.collect.Sets;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.Build.Status;
 import io.onedev.server.model.PullRequest;
-import io.onedev.server.model.support.pullrequest.MergePreview;
 import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.component.build.minilist.MiniBuildListPanel;
 import io.onedev.server.web.component.build.status.BuildStatusIcon;
@@ -102,12 +101,12 @@ public abstract class PullRequestJobsPanel extends GenericPanel<List<JobBuildInf
 
 							@Override
 							protected Component newListLink(String componentId) {
-								MergePreview mergePreview = getPullRequest().checkMergePreview();
-								if (mergePreview != null && mergePreview.getMergeCommitHash() != null) {
+								String buildCommit = getPullRequest().getBuildCommitHash();
+								if (buildCommit != null) {
 									String query = ""
 											+ quote(NAME_PULL_REQUEST) + " " + getRuleName(Is) + " " + quote("#" + getPullRequest().getNumber())
 											+ " " + getRuleName(And) + " "
-											+ quote(NAME_COMMIT) + " " + getRuleName(Is) + " " + quote(mergePreview.getMergeCommitHash())
+											+ quote(NAME_COMMIT) + " " + getRuleName(Is) + " " + quote(buildCommit)
 											+ " " + getRuleName(And) + " "
 											+ quote(NAME_JOB) + " " + getRuleName(Is) + " " + quote(jobName);
 									return new BookmarkablePageLink<Void>(componentId, ProjectBuildsPage.class,

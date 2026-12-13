@@ -103,6 +103,7 @@ import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.AccessTokenService;
 import io.onedev.server.service.BuildService;
 import io.onedev.server.util.HierarchicalContext;
+import io.onedev.server.util.ProjectScopedBranch;
 import io.onedev.server.util.artifact.ArtifactInfo;
 import io.onedev.server.util.artifact.DirectoryInfo;
 import io.onedev.server.util.criteria.Criteria;
@@ -447,6 +448,9 @@ public class Build extends ProjectBelonging
 	
 	@ManyToOne(fetch=FetchType.LAZY)
 	private PullRequest request;
+
+	@Lob
+	private HashSet<ProjectScopedBranch> contributingBranches;
 
 	@ManyToOne(fetch=FetchType.LAZY)
 	private Issue issue;
@@ -820,6 +824,14 @@ public class Build extends ProjectBelonging
 		this.issue = issue;
 	}
 
+	public @Nullable Set<ProjectScopedBranch> getContributingBranches() {
+		return contributingBranches != null ? Collections.unmodifiableSet(contributingBranches) : null;
+	}
+
+	public void setContributingBranches(@Nullable Set<ProjectScopedBranch> contributingBranches) {
+		this.contributingBranches = contributingBranches != null ? new HashSet<>(contributingBranches) : null;
+	}
+
 	public boolean isFinalization() {
 		return finalization;
 	}
@@ -951,7 +963,7 @@ public class Build extends ProjectBelonging
 	
 	public JobAuthorizationContext getJobAuthorizationContext() {
 		if (jobAuthorizationContext == null) 
-			jobAuthorizationContext = new JobAuthorizationContext(project, getCommitId(), request);
+			jobAuthorizationContext = new JobAuthorizationContext(project, getCommitId(), contributingBranches);
 		return jobAuthorizationContext;
 	}
 	

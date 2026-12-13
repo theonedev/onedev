@@ -955,24 +955,6 @@ public class DefaultBuildService extends BaseEntityService<Build> implements Bui
 		return jobNames;
 	}
 	
-	@Override
-	public void populateBuilds(Collection<PullRequest> requests) {
-		CriteriaBuilder builder = getSession().getCriteriaBuilder();
-		CriteriaQuery<Build> query = builder.createQuery(Build.class);
-		
-		Root<Build> root = query.from(Build.class);
-		query.select(root);
-		root.join(Build.PROP_PULL_REQUEST);
-		
-		query.where(root.get(Build.PROP_PULL_REQUEST).in(requests));
-		
-		for (PullRequest request: requests)
-			request.setBuilds(new ArrayList<>());
-		
-		for (Build build: getSession().createQuery(query).getResultList())
-			build.getRequest().getBuilds().add(build);
-	}
-
 	@Transactional
 	@Override
 	public void delete(Collection<Build> builds) {

@@ -15,6 +15,7 @@ onedev.server.modal = {
 					&& $(".CodeMirror-hints:visible").length == 0
 					&& $(".flatpickr-calendar.open").length == 0
 					&& $modal.nextAll(".modal").length == 0
+					&& $modal.find(".modal-no-dismiss").length == 0
 					&& !$("body").hasClass("fullscreen")) {
 				if ($modal.find(".leave-confirm.dirty").length != 0) {
 					if (confirm("There are unsaved changes, do you want to close?")) {

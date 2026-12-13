@@ -12,6 +12,7 @@ import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
+import org.apache.wicket.behavior.AttributeAppender;
 import org.apache.wicket.markup.head.IHeaderResponse;
 import org.apache.wicket.markup.head.JavaScriptHeaderItem;
 import org.apache.wicket.markup.head.OnDomReadyHeaderItem;
@@ -30,15 +31,20 @@ import io.onedev.server.web.behavior.AbstractPostAjaxBehavior;
 abstract class TaskFeedbackPanel extends Panel {
 
 	private final String title;
+
+	private final boolean cancellable;
 	
-	public TaskFeedbackPanel(String id, String title) {
+	public TaskFeedbackPanel(String id, String title, boolean cancellable) {
 		super(id);
 		this.title = title;
+		this.cancellable = cancellable;
 	}
 
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
+		if (!cancellable)
+			add(AttributeAppender.append("class", "modal-no-dismiss"));
 		
 		add(new Label("title", title));
 		
@@ -65,10 +71,7 @@ abstract class TaskFeedbackPanel extends Panel {
 
 					@Override
 					protected String load() {
-						if (getResult() != null)
-							return _T("Ok");
-						else
-							return _T("Cancel");
+						return getResult() != null ? _T("OK") : _T("Cancel");
 					}
 					
 				};

@@ -353,15 +353,6 @@ kbd {
 	color: var(--dark-mode-dark);
 	background-color: white;
 }
-code {
-    background-color: var(--light);
-    padding: 0.15rem 0.25rem;
-    font-weight: 400;
-    border-radius: 0.42rem;
-}
-.dark-mode code {
-	background-color: var(--dark-mode-lighter-dark);	
-}
 pre {
     display: block;
     font-size: 100%;
@@ -369,9 +360,6 @@ pre {
 }
 .dark-mode pre {
 	color: var(--dark-mode-gray);
-}
-pre code {
-	padding: 0;
 }
 
 .card {

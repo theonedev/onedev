@@ -1,5 +1,12 @@
 <wicket:panel>	
-	<div wicket:id="tooManyCommits" class="alert alert-notice alert-light-warning"></div>
+	<wicket:enclosure child="tooManyCommits">
+		<div class="text-warning pb-0">
+			<span>
+				<wicket:svg href="warning" class="icon mr-1" aria-hidden="true"/>
+				<span wicket:id="tooManyCommits"></span>
+			</span>
+		</div>
+	</wicket:enclosure>
 	<div wicket:id="commits" class="commit d-flex align-items-start">
 		<wicket:svg href="commit" class="icon flex-shrink-0 text-gray"></wicket:svg>
 		<div class="author flex-shrink-0 mr-2"><span wicket:id="author"></span></div> 

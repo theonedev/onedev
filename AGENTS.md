@@ -13,6 +13,9 @@ files are generated automatically.
 Do not add tests for trivial or minor changes unless the user explicitly asks
 for them.
 
+When making changes, do not consider backward compatibility unless the user
+explicitly asks for it.
+
 Do not add migration logic for database data or build spec changes unless the
 user explicitly asks for it.
 
@@ -46,6 +49,11 @@ across Hibernate sessions. For example, a project loaded by ID during Wicket
 page initialization must not be reused in a link's `onClick` listener, which
 runs in another request cycle and Hibernate session. Store the project ID
 instead, and load the project again using that ID in the listener's session.
+
+**Hibernate entity caches.** When derived data belongs to one entity and should
+be reused within a Hibernate session, cache it lazily in a `transient` field
+on that entity. Hibernate reuses the managed instance within the session, and
+a new session loads an instance with an empty cache.
 
 **Wicket Serialization Safety:** Wicket pages, behaviors, and components are
 serialized to disk after a request is processed. Their serialized state must

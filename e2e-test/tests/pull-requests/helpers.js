@@ -52,7 +52,7 @@ export async function approvePullRequest(page, reviewer) {
   await page.getByRole('link', { name: 'Approve', exact: true }).click();
   const approveDialog = page.getByRole('heading', { name: 'Confirm Approve', exact: true });
   await expect(approveDialog).toBeVisible();
-  await page.getByRole('button', { name: 'Ok', exact: true }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await expect(approveDialog).toBeHidden();
   await page.reload();
   await expect(reviewStatus(page, reviewer)).toHaveAttribute('data-tippy-content', 'Approved');
@@ -72,7 +72,7 @@ export async function rebaseSourceBranch(page) {
   await page.getByRole('link', { name: 'Update Source Branch', exact: true }).click();
   await page.getByRole('link', { name: 'Rebase', exact: true }).click();
   await expect(page.getByText('You are rebasing source branch on top of target branch', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Ok', exact: true }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await expect(page.getByText('Source branch updated successfully', { exact: true })).toBeVisible();
 }
 

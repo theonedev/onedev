@@ -360,7 +360,7 @@ onedev.server.blobTextDiff = {
 			function showInvalidSelection(reason) {
 				return {
 					position,
-					content: onedev.server.blobTextDiff.renderSelectionWarning(reason)
+					content: onedev.server.blobTextDiff.renderSelectionWarning("invalid-selection", reason)
 				};
 			}
 
@@ -571,15 +571,18 @@ onedev.server.blobTextDiff = {
 			return $tooltip;
 		}, alignment);
 	},
-	renderSelectionWarning: function(reason) {
+	renderSelectionWarning: function(...translationKeys) {
+		const message = translationKeys.map(key => this.translations[key]).join(" ");
 		const $warning = $(`<span class='invalid'><svg class='icon mr-1'><use xlink:href='${onedev.server.icons}#warning'/></svg></span>`);
-		return $warning.append(document.createTextNode(` ${this.translations["invalid-selection"]} ${this.translations[reason]}`));
+		return $warning.append(document.createTextNode(` ${message}`));
 	},
 	openSelectionPopover: function(containerId, position, markRange, markUrl, markedText, whitespaceMismatch, loggedIn) {
 		var $container = $("#" + containerId);
 		var $content;
 		if (whitespaceMismatch) {
-			$content = this.renderSelectionWarning("whitespace-selection-hint");
+			$content = this.renderSelectionWarning("invalid-selection", "whitespace-selection-hint");
+		} else if (!markUrl) {
+			$content = this.renderSelectionWarning("unable-to-comment-on-synthetic-commit");
 		} else {
 			$content = $(`<div><a class='permanent'><svg class='icon mr-1'><use xlink:href='${onedev.server.icons}#link'/></svg> ${onedev.server.blobTextDiff.translations["perma-link"]}</a>`);
 			$content.children("a.permanent").attr("href", markUrl);

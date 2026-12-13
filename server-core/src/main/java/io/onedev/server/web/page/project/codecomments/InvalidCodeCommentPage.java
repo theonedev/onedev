@@ -16,6 +16,8 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.request.cycle.IRequestCycleListener;
+import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.request.flow.RedirectToUrlException;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
@@ -32,6 +34,7 @@ import io.onedev.server.web.component.markdown.MarkdownViewer;
 import io.onedev.server.web.page.project.ProjectPage;
 import io.onedev.server.web.page.project.overview.ProjectOverviewPage;
 import io.onedev.server.web.util.ConfirmClickModifier;
+import io.onedev.server.xodus.VisitInfoService;
 
 public class InvalidCodeCommentPage extends ProjectPage {
 
@@ -39,6 +42,9 @@ public class InvalidCodeCommentPage extends ProjectPage {
 
 	@Inject
 	private CodeCommentService codeCommentService;
+
+	@Inject
+	private VisitInfoService visitInfoService;
 
 	private IModel<CodeComment> codeCommentModel;
 	
@@ -93,6 +99,15 @@ public class InvalidCodeCommentPage extends ProjectPage {
 			}
 			
 		}.add(new ConfirmClickModifier(_T("Really want to delete this code comment?"))));
+
+		RequestCycle.get().getListeners().add(new IRequestCycleListener() {
+			@Override
+			public void onEndRequest(RequestCycle cycle) {
+				var user = SecurityUtils.getAuthUser();
+				if (user != null)
+					visitInfoService.visitCodeComment(user, getCodeComment());
+			}
+		});
 	}
 	
 	public static PageParameters paramsOf(CodeComment codeComment) {

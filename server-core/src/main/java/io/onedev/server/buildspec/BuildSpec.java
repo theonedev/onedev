@@ -179,7 +179,7 @@ public class BuildSpec implements Serializable, Validatable {
 						Collection<String> newCommitChain = new HashSet<>(commitChain);
 						newCommitChain.add(importCommit.name());
 						BuildSpec importedBuildSpec = aImport.getBuildSpec();
-						JobAuthorizationContext.push(new JobAuthorizationContext(aImport.getProject(), importCommit, null));
+						JobAuthorizationContext.push(new JobAuthorizationContext(aImport.getProject(), importCommit));
 						try {
 							importedBuildSpecs.addAll(importedBuildSpec.getImportedBuildSpecs(newCommitChain));
 						} finally {

@@ -100,7 +100,7 @@ for (const strict of [false, true]) {
     const requestId = await api.createPullRequest(project, { sourceBranch, title: 'Add feature', creator: author });
     const requestUrl = `~api/pulls/${requestId}`;
     const { mergeCommitHash: initialMerge } = await waitForMergePreview(api, requestUrl, {
-      targetHeadCommitHash: initialTarget, headCommitHash: initialSource,
+      landingCommitHash: initialTarget, headCommitHash: initialSource,
     });
     const { number } = await api.json('get', requestUrl);
     await login(page, author.userName, author.password);
@@ -115,7 +115,7 @@ for (const strict of [false, true]) {
 
     const { commitHash: newTarget } = await api.putFile(project, 'target-notes.txt', 'Target-only change\n');
     const { mergeCommitHash: targetMerge } = await waitForMergePreview(api, requestUrl, {
-      targetHeadCommitHash: newTarget, headCommitHash: initialSource,
+      landingCommitHash: newTarget, headCommitHash: initialSource,
     });
     expect(targetMerge).not.toBe(initialMerge);
     expect(await api.json('get', requestUrl)).toMatchObject({ buildCommitHash: strict ? targetMerge : initialMerge });
@@ -135,7 +135,7 @@ for (const strict of [false, true]) {
 
     const { commitHash: newSource } = await api.putFile(project, 'follow-up.txt', 'Source-only change\n', 'Add follow-up', sourceBranch);
     const { mergeCommitHash: sourceMerge } = await waitForMergePreview(api, requestUrl, {
-      targetHeadCommitHash: newTarget, headCommitHash: newSource,
+      landingCommitHash: newTarget, headCommitHash: newSource,
     });
     expect(sourceMerge).not.toBe(targetMerge);
     expect(await api.json('get', requestUrl)).toMatchObject({ buildCommitHash: sourceMerge });

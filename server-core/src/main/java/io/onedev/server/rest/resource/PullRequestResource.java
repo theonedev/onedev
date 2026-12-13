@@ -49,7 +49,6 @@ import io.onedev.server.model.PullRequestReview.Status;
 import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.model.PullRequestWatch;
 import io.onedev.server.model.User;
-import io.onedev.server.model.support.pullrequest.AutoMerge;
 import io.onedev.server.model.support.pullrequest.MergePreview;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.rest.annotation.Api;
@@ -135,7 +134,7 @@ public class PullRequestResource {
 		PullRequest pullRequest = pullRequestService.load(requestId);
     	if (!SecurityUtils.canReadCode(pullRequest.getProject())) 
 			throw new UnauthorizedException();
-    	return pullRequest.checkMergePreview();
+		return pullRequest.getCurrentMergePreview();
     }
 	
 	@Api(order=300, exampleProvider = "getAssignmentsExample")
@@ -483,24 +482,13 @@ public class PullRequestResource {
 	@POST
 	public Response setAutoMerge(@PathParam("requestId") Long requestId, @NotNull AutoMergeData data) {
 		var subject = SecurityUtils.getSubject();
-		var user = SecurityUtils.getUser(subject);
 		PullRequest request = pullRequestService.load(requestId);
 		if (!SecurityUtils.canModifyPullRequest(subject, request) || !SecurityUtils.canWriteCode(subject, request.getProject()))
 			throw new UnauthorizedException();
 		if (!request.isOpen())
 			throw new NotAcceptableException("Pull request is closed");
 
-		if (data.isEnabled() && request.checkMergeCondition() == null)
-			throw new NotAcceptableException("This pull request is not eligible for auto-merge, as it can be merged directly now");
-
-		var autoMerge = new AutoMerge();
-		autoMerge.setEnabled(data.isEnabled());
-		autoMerge.setCommitMessage(data.getCommitMessage());
-		var errorMessage = request.checkMergeCommitMessage(user, autoMerge.getCommitMessage());
-		if (errorMessage != null)
-			throw new NotAcceptableException("Error validating auto merge commit message: " + errorMessage);
-
-		pullRequestChangeService.changeAutoMerge(user, request, autoMerge);
+		pullRequestService.changeAutoMerge(subject, request, data.isEnabled(), data.getCommitMessage());
 
 		return Response.ok().build();
 	}
@@ -533,17 +521,14 @@ public class PullRequestResource {
 		return Response.ok().build();
     }
 	
-	@Api(order=1800)
+	@Api(order=1800, description="Merge the pull request. If any surviving stack branches could not be rebased, "
+			+ "the successful response includes their errors in <code>rebaseErrors</code>.")
 	@Path("/{requestId}/merge")
     @POST
     public Response mergePullRequest(@PathParam("requestId") Long requestId, String note) {
 		PullRequest request = pullRequestService.load(requestId);
-		var user = SecurityUtils.getUser();
-    	if (!SecurityUtils.canWriteCode(user.asSubject(), request.getProject()))
-			throw new UnauthorizedException();
-		
-		pullRequestService.merge(user, request, note);
-		return Response.ok().build();
+		var rebaseErrors = pullRequestService.merge(SecurityUtils.getSubject(), request, note);
+		return rebaseErrors.isEmpty() ? Response.ok().build() : Response.ok(Map.of("rebaseErrors", rebaseErrors)).build();
     }
 	
 	@Api(order=1900)

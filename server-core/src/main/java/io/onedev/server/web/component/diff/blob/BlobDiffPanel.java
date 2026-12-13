@@ -388,6 +388,7 @@ public abstract class BlobDiffPanel extends Panel {
 		return null;
 	}
 
+	@Nullable
 	protected abstract String getMarkUrl(DiffPlanarRange mark);
 
 	protected abstract void onMark(AjaxRequestTarget target, DiffPlanarRange mark);

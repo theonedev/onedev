@@ -21,6 +21,7 @@
 		<div class="title my-2 dropdown-aware">
 			<a wicket:id="branchLink" class="name mr-2"><span wicket:id="name"></span></a>
 			<span class="badge badge-info badge-sm mr-2" wicket:id="default"><wicket:t>default</wicket:t></span>
+			<span wicket:id="trunk" class="badge badge-light-info badge-sm mr-2" t:data-tippy-content="Pull request stacks land on trunk branches"><wicket:t>trunk</wicket:t></span>
 			<a wicket:id="buildStatus" class="build-status mr-2"></a>
 			<a wicket:id="workspaces" t:data-tippy-content="Workspaces on this branch" class="mr-2 workspaces"><wicket:svg href="workspace" class="icon"/> <wicket:svg href="arrow" class="icon rotate-90"/></a>
 		</div>
@@ -35,6 +36,7 @@
 			<a wicket:id="delete" class="btn btn-sm btn-icon btn-light btn-hover-danger mr-2 mb-2"><wicket:svg href="trash" class="icon"></wicket:svg></a>
 			<a wicket:id="effectiveRequest" class="btn btn-sm btn-icon mr-2 mb-2" t:aria-label="View pull request"><wicket:svg href="pull-request" class="icon"/></a>
 			<a wicket:id="makeDefault" class="make-default btn btn-sm btn-light btn-hover-primary mr-2 mb-2"><wicket:t>Set default</wicket:t></a>
+			<a wicket:id="toggleTrunk" class="toggle-trunk btn btn-sm btn-light btn-hover-primary mr-2 mb-2"><span wicket:id="label"></span></a>
 		</div>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="aheadBehindFrag">

@@ -17,17 +17,20 @@ class TaskFuture implements Future<TaskResult> {
 	private final Future<TaskResult> wrapped;
 	
 	private final List<LogEntry> logEntries;
+
+	private final boolean cancellable;
 	
 	private volatile Date lastActive = new Date();
 	
-	public TaskFuture(Future<TaskResult> wrapped, List<LogEntry> logEntries) {
+	public TaskFuture(Future<TaskResult> wrapped, List<LogEntry> logEntries, boolean cancellable) {
 		this.wrapped = wrapped;
 		this.logEntries = logEntries;
+		this.cancellable = cancellable;
 	}
 	
 	@Override
 	public boolean cancel(boolean mayInterruptIfRunning) {
-		return wrapped.cancel(mayInterruptIfRunning);
+		return cancellable && wrapped.cancel(mayInterruptIfRunning);
 	}
 
 	@Override
@@ -41,7 +44,7 @@ class TaskFuture implements Future<TaskResult> {
 	}
 	
 	public boolean isTimedout() {
-		return lastActive.before(new DateTime().minusMinutes(1).toDate());
+		return (cancellable || isDone()) && lastActive.before(new DateTime().minusMinutes(1).toDate());
 	}
 
 	@Override

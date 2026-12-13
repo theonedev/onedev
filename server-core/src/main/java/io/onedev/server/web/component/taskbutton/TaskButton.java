@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -24,6 +25,7 @@ import org.apache.wicket.ajax.attributes.IAjaxCallListener;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.request.cycle.RequestCycle;
+import org.jspecify.annotations.Nullable;
 
 import io.onedev.commons.utils.ExceptionUtils;
 import io.onedev.commons.utils.ExplicitException;
@@ -121,9 +123,14 @@ public abstract class TaskButton extends AjaxButton {
 
 	protected void onCompleted(AjaxRequestTarget target, boolean successful) {
 	}
+
+	protected boolean isCancellable() {
+		return true;
+	}
 		
 	protected void submitTask(AjaxRequestTarget target) {
-		String taskId = getSession().getId() + ":" + getPath();
+		boolean cancellable = isCancellable();
+		String taskId = cancellable ? getSession().getId() + ":" + getPath() : UUID.randomUUID().toString();
 
 		List<LogEntry> messages = new ArrayList<>();
 		messages.add(new LogEntry(new Date(), _T("Please wait...")));
@@ -178,29 +185,36 @@ public abstract class TaskButton extends AjaxButton {
 				} 
 			}
 			
-		}), messages));
+		}), messages, cancellable));
 		
 		if (prevFuture != null)
 			prevFuture.cancel(true);
 		
 		new ModalPanel(target) {
-						
+
+			// Cleanup may remove the future before the user dismisses the dialog.
+			private boolean successful;
+
+			private @Nullable TaskResult readResultIfDone(TaskFuture future) {
+				if (!future.isDone() || future.isCancelled())
+					return null;
+				try {
+					var result = future.get();
+					successful = result.isSuccessful();
+					return result;
+				} catch (InterruptedException | ExecutionException e) {
+					throw new RuntimeException(e);
+				}
+			}
+
 			@Override
 			protected void onClosed() {
 				super.onClosed();
 				TaskFuture future = taskFutureService.getTaskFutures().remove(taskId);
 				
 				AjaxRequestTarget target = RequestCycle.get().find(AjaxRequestTarget.class).orElse(null);
-				boolean successful = false;
 				if (future != null) {
-					if (future.isDone() && !future.isCancelled()) {
-						try {
-							TaskResult taskResult = future.get();
-							successful = taskResult.isSuccessful();
-						} catch (InterruptedException | ExecutionException e) {
-							throw new RuntimeException(e);
-						}
-					}
+					readResultIfDone(future);
 					future.cancel(true);
 				}
 				onCompleted(target, successful);
@@ -208,7 +222,7 @@ public abstract class TaskButton extends AjaxButton {
 
 			@Override
 			protected Component newContent(String id) {
-				return new TaskFeedbackPanel(id, getTitle()) {
+				return new TaskFeedbackPanel(id, getTitle(), cancellable) {
 
 					@Override
 					protected void onClose(AjaxRequestTarget target) {
@@ -227,15 +241,9 @@ public abstract class TaskButton extends AjaxButton {
 					@Override
 					protected TaskResult getResult() {
 						TaskFuture future = taskFutureService.getTaskFutures().get(taskId);
-						if (future != null && future.isDone() && !future.isCancelled()) { 
-							try {
-								return future.get();
-							} catch (InterruptedException | ExecutionException e) {
-								throw new RuntimeException(e);
-							}
-						} else {
-							return null;
-						}
+						if (future == null)
+							return new TaskResult(false, new PlainMessage(_T("Task result is no longer available")));
+						return readResultIfDone(future);
 					}
 
 				};

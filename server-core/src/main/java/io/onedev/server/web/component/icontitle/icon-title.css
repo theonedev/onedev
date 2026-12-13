@@ -1,0 +1,36 @@
+.icon-title {
+	gap: 0.65rem;
+}
+.icon-title-icon {
+	width: 26px;
+	height: 26px;
+	border-radius: 0.42rem;
+}
+.icon-title-info {
+	background-color: var(--light-primary);
+	color: var(--primary);
+}
+.dark-mode .icon-title-info {
+	background-color: var(--dark-mode-light-primary);
+}
+.icon-title-warning {
+	background-color: var(--light-warning);
+	color: var(--warning);
+}
+.dark-mode .icon-title-warning {
+	background-color: var(--dark-mode-light-warning);
+}
+.icon-title-error {
+	background-color: var(--light-danger);
+	color: var(--danger);
+}
+.dark-mode .icon-title-error {
+	background-color: var(--dark-mode-light-danger);
+}
+.icon-title-text {
+	font-size: 1rem;
+	color: var(--dark);
+}
+.dark-mode .icon-title-text {
+	color: white;
+}

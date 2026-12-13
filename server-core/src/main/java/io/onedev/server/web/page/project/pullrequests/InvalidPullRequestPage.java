@@ -1,11 +1,11 @@
 package io.onedev.server.web.page.project.pullrequests;
 
 import static io.onedev.server.web.translation.Translation._T;
-import static java.util.stream.Collectors.toList;
 import static org.unbescape.html.HtmlEscape.escapeHtml5;
 
 import java.text.MessageFormat;
 
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityNotFoundException;
 
 import org.apache.wicket.Component;
@@ -20,13 +20,13 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.request.cycle.IRequestCycleListener;
+import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.request.flow.RedirectToUrlException;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
-import org.eclipse.jgit.lib.ObjectId;
 
 import com.google.common.base.Preconditions;
 
-import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.OneDev;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
@@ -38,10 +38,14 @@ import io.onedev.server.web.component.markdown.MarkdownViewer;
 import io.onedev.server.web.page.project.ProjectPage;
 import io.onedev.server.web.page.project.overview.ProjectOverviewPage;
 import io.onedev.server.web.util.ConfirmClickModifier;
+import io.onedev.server.xodus.VisitInfoService;
 
 public class InvalidPullRequestPage extends ProjectPage {
 
 	public static final String PARAM_REQUEST = "request";
+
+	@Inject
+	private VisitInfoService visitInfoService;
 	
 	private IModel<PullRequest> requestModel;
 	
@@ -56,7 +60,7 @@ public class InvalidPullRequestPage extends ProjectPage {
 				PullRequest request = OneDev.getInstance(PullRequestService.class).find(getProject(), requestNumber);
 				if (request == null)
 					throw new EntityNotFoundException("Unable to find pull request #" + requestNumber + " in project " + getProject());
-				Preconditions.checkState(request.isCommitsMissing() || request.getMergeBase(false) == null);
+				Preconditions.checkState(request.isCommitsMissing() || request.getComparisonBase(false) == null);
 				return request;
 			}
 
@@ -116,6 +120,15 @@ public class InvalidPullRequestPage extends ProjectPage {
 			}
 			
 		}.add(new ConfirmClickModifier(MessageFormat.format(_T("Do you really want to delete pull request #{0}?"), String.valueOf(getPullRequest().getNumber())))));
+
+		RequestCycle.get().getListeners().add(new IRequestCycleListener() {
+			@Override
+			public void onEndRequest(RequestCycle cycle) {
+				var user = SecurityUtils.getAuthUser();
+				if (user != null)
+					visitInfoService.visitPullRequest(user, getPullRequest());
+			}
+		});
 	}
 
 	public static PageParameters paramsOf(PullRequest request) {

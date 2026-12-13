@@ -13,7 +13,7 @@ test('auto-merges concurrent pull requests into the same branch', async ({ api }
     });
     const url = `~api/pulls/${id}`;
     await expect(await api.request.post(`${url}/work-in-progress`, { data: true })).toBeOK();
-    await waitForMergePreview(api, url, { targetHeadCommitHash: base });
+    await waitForMergePreview(api, url, { landingCommitHash: base });
     await expect(await api.request.post(`${url}/auto-merge`, { data: { enabled: true } })).toBeOK();
     pulls.push(url);
   }

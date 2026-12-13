@@ -37,6 +37,7 @@ import com.google.common.collect.Sets;
 import io.onedev.commons.loader.ManagedSerializedForm;
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.event.Listen;
+import io.onedev.server.event.project.ProjectEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestAssigned;
 import io.onedev.server.event.project.pullrequest.PullRequestBuildEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestChanged;
@@ -46,6 +47,7 @@ import io.onedev.server.event.project.pullrequest.PullRequestEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestMergePreviewUpdated;
 import io.onedev.server.event.project.pullrequest.PullRequestOpened;
 import io.onedev.server.event.project.pullrequest.PullRequestReviewRequested;
+import io.onedev.server.event.project.pullrequest.PullRequestStackReadinessChanged;
 import io.onedev.server.event.project.pullrequest.PullRequestUpdated;
 import io.onedev.server.exception.ExceptionUtils;
 import io.onedev.server.mail.MailService;
@@ -63,6 +65,7 @@ import io.onedev.server.model.support.pullrequest.changedata.PullRequestApproveD
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestChangeData;
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestDiscardData;
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestRequestedForChangesData;
+import io.onedev.server.persistence.SessionService;
 import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.search.entity.EntityQuery;
 import io.onedev.server.search.entity.QueryWatchBuilder;
@@ -109,11 +112,39 @@ public class PullRequestNotificationManager implements Serializable {
 	@Inject
 	private WorkspaceService workspaceService;
 
+	@Inject
+	private SessionService sessionService;
+
+	@Transactional
+	@Listen
+	public void on(PullRequestStackReadinessChanged event) {
+		var assignments = sessionService.getSession().createSelectionQuery("""
+				select a from PullRequestAssignment a
+				join fetch a.request pr
+				join fetch a.user u
+				where pr.id in :ids and pr.status = :status and u.type = :type
+				""", PullRequestAssignment.class)
+				.setParameterList("ids", event.getRequestIds())
+				.setParameter("status", PullRequest.Status.OPEN)
+				.setParameter("type", AI)
+				.getResultList();
+		var assigneesByRequest = assignments.stream().collect(Collectors.groupingBy(
+				PullRequestAssignment::getRequest, Collectors.mapping(PullRequestAssignment::getUser, Collectors.toList())));
+		assigneesByRequest.forEach((request, assignees) -> {
+			var assignee = PullRequest.getMergeAssigneeAi(assignees);
+			if (assignee != null)
+				tryAiMerge(assignee, request, event);
+		});
+	}
+
 	@Transactional
 	@Listen
 	public void on(PullRequestEvent event) {
 		if (event.getUser() == null || event.getUser().getType() != User.Type.SERVICE) {
 			PullRequest request = event.getRequest();
+			if (event instanceof PullRequestBuildEvent buildEvent
+					&& !request.isCurrentBuild(buildEvent.getBuild()))
+				return;
 			User user = event.getUser();
 	
 			String url = event.getUrl();
@@ -425,14 +456,17 @@ public class PullRequestNotificationManager implements Serializable {
 				mergeIfAcceptableAi = request.getMergeAssigneeAi();
 			}
 
-			if (mergeIfAcceptableAi != null
-					&& request.checkMergeCondition() == null
-					&& notifiedUsers.add(mergeIfAcceptableAi)
-					&& isAiEligible(null, request, mergeIfAcceptableAi, true)
-					&& canCreateWorkspace(mergeIfAcceptableAi, request, true)
-					&& canWriteCode(mergeIfAcceptableAi, request)) {
-				workOnPullRequest(mergeIfAcceptableAi, request, event);
-			}
+			if (mergeIfAcceptableAi != null && !notifiedUsers.contains(mergeIfAcceptableAi))
+				tryAiMerge(mergeIfAcceptableAi, request, event);
+		}
+	}
+
+	private void tryAiMerge(User ai, PullRequest request, ProjectEvent event) {
+		if (request.checkMergeCondition() == null
+				&& isAiEligible(null, request, ai, true)
+				&& canCreateWorkspace(ai, request, true)
+				&& canWriteCode(ai, request)) {
+			workOnPullRequest(ai, request, event);
 		}
 	}
 
@@ -510,7 +544,7 @@ public class PullRequestNotificationManager implements Serializable {
 		}
 	}
 
-	private void workOnPullRequest(User ai, PullRequest request, PullRequestEvent event) {
+	private void workOnPullRequest(User ai, PullRequest request, ProjectEvent event) {
 		var participatingUserIds = event.getParticipatingUserIds();
 		var maxLoopCount = ai.getAiSetting().getMaxLoopCount();
 		var awakenCount = participatingUserIds.stream().filter(ai.getId()::equals).count();

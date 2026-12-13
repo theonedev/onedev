@@ -103,6 +103,7 @@ import io.onedev.server.event.project.DefaultBranchChanged;
 import io.onedev.server.event.project.ProjectCreated;
 import io.onedev.server.event.project.ProjectDeleted;
 import io.onedev.server.event.project.RefUpdated;
+import io.onedev.server.event.project.TrunkBranchesChanged;
 import io.onedev.server.event.system.SystemStarted;
 import io.onedev.server.event.system.SystemStarting;
 import io.onedev.server.event.system.SystemStopped;
@@ -113,6 +114,7 @@ import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.command.CloneCommand;
 import io.onedev.server.git.command.LfsFetchAllCommand;
 import io.onedev.server.git.command.LfsFetchCommand;
+import io.onedev.server.git.hook.GitPreReceiveChecker;
 import io.onedev.server.git.hook.HookUtils;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.Build;
@@ -254,6 +256,9 @@ public class DefaultProjectService extends BaseEntityService<Project>
 
 	@Inject
 	private GitService gitService;
+
+	@Inject
+	private Set<GitPreReceiveChecker> preReceiveCheckers;
 
 	@Inject
 	private TaskScheduler taskScheduler;
@@ -969,6 +974,93 @@ public class DefaultProjectService extends BaseEntityService<Project>
 
 	@Transactional
 	@Override
+	public void updatePullRequestTrunkBranch(Subject subject, Project project, String branch, boolean trunk) {
+		if (!SecurityUtils.canManagePullRequests(subject, project))
+			throw new UnauthorizedException();
+		if (branch.equals(project.getDefaultBranch()))
+			throw new NotAcceptableException(_T("The default branch is always a trunk branch"));
+		if (project.getObjectId(GitUtils.branch2ref(branch), false) == null)
+			throw new NotAcceptableException(MessageFormat.format(_T("Branch \"{0}\" no longer exists"), branch));
+		updatePullRequestTrunkBranch(SecurityUtils.getUser(subject), project, branch, trunk);
+	}
+
+	private void updatePullRequestTrunkBranch(@Nullable User user, Project project, String branch, boolean trunk) {
+		var setting = project.getPullRequestSetting();
+		var branches = new HashSet<>(setting.getTrunkBranches());
+		if (trunk ? branches.add(branch) : branches.remove(branch)) {
+			var event = new TrunkBranchesChanged(user, project, project.getPullRequestTrunkBranches());
+			setting.setTrunkBranches(branches);
+			dao.persist(project);
+			listenerRegistry.post(event);
+		}
+	}
+
+	@Sessional
+	@Override
+	public List<String> checkBranchUpdate(Subject subject, Project project, String refName, ObjectId oldObjectId,
+			ObjectId newObjectId, Map<String, String> gitEnvs) {
+		List<String> errorMessages = new ArrayList<>();
+		if (!SecurityUtils.canWriteCode(subject, project)) {
+			errorMessages.add("You do not have permission to write to this branch");
+			return errorMessages;
+		}
+		var branchName = Preconditions.checkNotNull(GitUtils.ref2branch(refName));
+		var user = SecurityUtils.getUser(subject);
+		BranchProtection protection = project.getBranchProtection(branchName, user);
+		if (oldObjectId.equals(ObjectId.zeroId())) {
+			if (protection.isPreventCreation()) {
+				errorMessages.add("Cannot create this branch according to branch protection setting");
+			} else if (protection.isCommitSignatureRequired()
+					&& !project.hasValidCommitSignature(newObjectId, gitEnvs)) {
+				errorMessages.add("Cannot create this branch as branch protection setting "
+						+ "requires valid signature on head commit");
+			}
+		} else if (newObjectId.equals(ObjectId.zeroId())) {
+			if (protection.isPreventDeletion())
+				errorMessages.add("Cannot delete this branch according to branch protection setting");
+		} else if (protection.isPreventForcedPush()
+				&& !gitService.isMergedInto(project, gitEnvs, oldObjectId, newObjectId)) {
+			errorMessages.add("Cannot force-push to this branch according to branch protection setting");
+		} else if (protection.isCommitSignatureRequired()
+				&& !project.hasValidCommitSignature(newObjectId, gitEnvs)) {
+			errorMessages.add("Cannot push to this branch as branch protection rule requires "
+					+ "valid signature for head commit");
+		} else if (protection.isReviewRequiredForPush(project, oldObjectId, newObjectId, gitEnvs)) {
+			errorMessages.add("Review required for your change. Please submit pull request instead");
+		}
+		if (errorMessages.isEmpty() && !newObjectId.equals(ObjectId.zeroId())) {
+			var commitMessageError = gitService.checkCommitMessages(protection, project, oldObjectId, newObjectId, gitEnvs);
+			if (commitMessageError != null)
+				errorMessages.add(commitMessageError.toString());
+		}
+		if (errorMessages.isEmpty()) {
+			var violatedFileTypes = protection.getViolatedFileTypes(project, oldObjectId, newObjectId, gitEnvs);
+			if (!violatedFileTypes.isEmpty()) {
+				errorMessages.add("Your push contains disallowed file type(s): " + StringUtils.join(violatedFileTypes, ", "));
+			}
+		}
+		if (errorMessages.isEmpty()
+				&& !oldObjectId.equals(ObjectId.zeroId())
+				&& !newObjectId.equals(ObjectId.zeroId())
+				&& protection.isBuildRequiredForPush(project, oldObjectId, newObjectId, gitEnvs)) {
+			errorMessages.add("Build required for your change. Please submit pull request instead");
+		}
+		if (errorMessages.isEmpty()) {
+			for (var preReceiveChecker : preReceiveCheckers) {
+				var errorMessage = preReceiveChecker.check(project, user, refName, oldObjectId, newObjectId);
+				if (errorMessage != null)
+					errorMessages.add(errorMessage);
+			}
+		}
+		if (errorMessages.isEmpty() && newObjectId.equals(ObjectId.zeroId())) {
+			if (workspaceService.count(project, branchName) > 0)
+				errorMessages.add("There are workspaces on this branch. Please delete them first");
+		}
+		return errorMessages;
+	}
+
+	@Transactional
+	@Override
 	public void onDeleteBranch(Project project, String branchName) {
 		for (Iterator<BranchProtection> it = project.getBranchProtections().iterator(); it.hasNext(); ) {
 			BranchProtection protection = it.next();
@@ -1442,10 +1534,18 @@ public class DefaultProjectService extends BaseEntityService<Project>
 	
 	@Listen
 	public void on(RefUpdated event) {
-		Long projectId = event.getProject().getId();
+		var project = event.getProject();
+		Long projectId = project.getId();
 		directoryModified(projectId, getGitDir(projectId));
-		if (!event.getNewCommitId().equals(ObjectId.zeroId()))
+		if (!event.getNewCommitId().equals(ObjectId.zeroId())) {
 			writeLfsSinceCommits(projectId, Sets.newHashSet(event.getNewCommitId()));
+		} else {
+			var branch = GitUtils.ref2branch(event.getRefName());
+			if (branch != null && project.getPullRequestSetting().getTrunkBranches().contains(branch)
+					&& gitService.resolve(project, event.getRefName(), false) == null) {
+				transactionService.run(() -> updatePullRequestTrunkBranch(event.getUser(), project, branch, false));
+			}
+		}
 	}
 
 	@Listen

@@ -9799,4 +9799,109 @@ public class DataMigrator {
 		ProjectDefaultsMigrator.migrate(dataDir);
 	}
 
+	private void migrate261(File dataDir, Stack<Integer> versions) {
+		var files = Objects.requireNonNull(dataDir.listFiles());
+		var contributingBranchesByRequest = new HashMap<String, List<String>>();
+		for (var file : files) {
+			if (file.getName().startsWith("PullRequests.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var request : dom.getRootElement().elements()) {
+					var checkError = request.element("checkError");
+					if (checkError != null)
+						checkError.setName("reconciliationError");
+					request.element("autoMerge").addElement("user").setText(request.elementTextTrim("submitter"));
+					var source = request.elementText("sourceBranch");
+					var contributingBranches = List.of(source, request.elementText("targetBranch"));
+					contributingBranchesByRequest.put(request.elementTextTrim("id"), contributingBranches);
+					var preview = request.element("mergePreview");
+					var buildCommit = request.elementText("buildCommitHash");
+					var buildCommitContributingBranches = contributingBranches;
+					if (preview != null) {
+						var previewContributingBranches = List.of(source, preview.elementText("targetBranch"));
+						writeContributingBranches(preview.addElement("contributingBranches"), previewContributingBranches);
+						if (buildCommit != null && buildCommit.equals(preview.elementText("mergeCommitHash")))
+							buildCommitContributingBranches = previewContributingBranches;
+					}
+					if (buildCommit != null)
+						writeContributingBranches(request.addElement("buildCommitContributingBranches"), buildCommitContributingBranches);
+				}
+				dom.writeToFile(file, false);
+			}
+		}
+		for (var file : files) {
+			if (file.getName().startsWith("Builds.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var build : dom.getRootElement().elements()) {
+					var requestId = build.elementTextTrim("request");
+					if (requestId != null)
+						writeContributingBranches(build.addElement("contributingBranches"), contributingBranchesByRequest.get(requestId));
+				}
+				dom.writeToFile(file, false);
+			}
+		}
+		migrate261_reviewedFiles(dataDir, files);
+	}
+
+	private void migrate261_reviewedFiles(File dataDir, File[] files) {
+		record ReviewKey(String user, String commitHash, String blobPath) {
+			ReviewKey(Element review) {
+				this(review.elementTextTrim("user"), review.elementTextTrim("newCommitHash"), review.elementText("blobPath"));
+			}
+		}
+		record Review(long id, Date date) {
+		}
+
+		var oldEntityName = "io.onedev.server.model.ReviewedDiff";
+		var newEntityName = "io.onedev.server.model.ReviewedFile";
+		var reviewFiles = Arrays.stream(files).filter(file -> file.getName().startsWith("ReviewedDiffs.xml")).toList();
+		var latestReviews = new HashMap<ReviewKey, Review>();
+		var reviewOrder = comparing(Review::date).thenComparingLong(Review::id);
+		long maxId = 0;
+		for (var file : reviewFiles) {
+			var dom = VersionedXmlDoc.fromFile(file);
+			for (var element : dom.getRootElement().elements()) {
+				long id = Long.parseLong(element.elementTextTrim("id"));
+				maxId = Math.max(maxId, id);
+				var review = new Review(id, parseDate(element.elementTextTrim("date")));
+				latestReviews.merge(new ReviewKey(element), review,
+						(first, second) -> reviewOrder.compare(first, second) >= 0 ? first : second);
+			}
+		}
+		for (var file : reviewFiles) {
+			var dom = VersionedXmlDoc.fromFile(file);
+			for (var element : dom.getRootElement().elements()) {
+				var review = latestReviews.get(new ReviewKey(element));
+				if (review.id() == Long.parseLong(element.elementTextTrim("id"))) {
+					element.setName(newEntityName);
+					element.element("newCommitHash").setName("commitHash");
+					element.element("oldCommitHash").detach();
+				} else {
+					element.detach();
+				}
+			}
+			var renamedFile = new File(dataDir, file.getName().replace("ReviewedDiffs.xml", "ReviewedFiles.xml"));
+			dom.writeToFile(renamedFile, false);
+			FileUtils.deletePath(file);
+		}
+		for (var file : files) {
+			if (file.getName().startsWith("EntityIdCounters.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var counter : dom.getRootElement().elements()) {
+					var name = counter.element("entityName");
+					if (name.getText().equals(oldEntityName) || name.getText().equals(newEntityName)) {
+						name.setText(newEntityName);
+						var savedMaxId = counter.element("maxId");
+						savedMaxId.setText(String.valueOf(Math.max(maxId, Long.parseLong(savedMaxId.getTextTrim()))));
+					}
+				}
+				dom.writeToFile(file, false);
+			}
+		}
+	}
+
+	private void writeContributingBranches(Element element, List<String> contributingBranches) {
+		for (var branch : contributingBranches)
+			element.addElement("string").setText(branch);
+	}
+
 }

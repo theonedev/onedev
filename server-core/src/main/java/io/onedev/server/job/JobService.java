@@ -3,6 +3,7 @@ package io.onedev.server.job;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
@@ -15,13 +16,26 @@ import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
 import io.onedev.server.terminal.Shell;
+import io.onedev.server.util.ProjectScopedBranch;
 
 public interface JobService {
 	
+	default Build submit(User user, Project project, ObjectId commitId, String jobName,
+						 Map<String, List<String>> paramMap, String refName,
+						 @Nullable PullRequest request, @Nullable Issue issue, String reason) {
+		var contributingBranches = request != null ? request.getContributingBranchesForCommit(commitId) : null;
+		return submit(user, project, commitId, jobName, paramMap, refName, request, contributingBranches, issue, reason);
+	}
+
+	/**
+	 * Submit with the contributing branches captured by the event or parent build.
+	 * A discard records only the target branch. A merge preview records the source
+	 * branch and all contributing target branches.
+	 */
 	Build submit(User user, Project project, ObjectId commitId, String jobName,
-				 Map<String, List<String>> paramMap, String refName, 
-				 @Nullable PullRequest request, @Nullable Issue issue, String reason);
-	
+				 Map<String, List<String>> paramMap, String refName, @Nullable PullRequest request,
+				 @Nullable Set<ProjectScopedBranch> commitContributingBranches, @Nullable Issue issue, String reason);
+
 	void resubmit(User user, Build build, String reason);
 	
 	void cancel(Build build);

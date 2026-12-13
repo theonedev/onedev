@@ -40,7 +40,13 @@ public class ProjectScopedBranch implements Serializable {
 	}
 
 	public Project getProject() {
-		return OneDev.getInstance(ProjectService.class).load(projectId);
+		return getProject(true);
+	}
+
+	@Nullable
+	public Project getProject(boolean mustExist) {
+		var projectService = OneDev.getInstance(ProjectService.class);
+		return mustExist ? projectService.load(projectId) : projectService.get(projectId);
 	}
 
 	public Long getProjectId() {

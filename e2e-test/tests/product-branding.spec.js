@@ -121,7 +121,7 @@ test.describe('product branding', () => {
       await page.locator('form textarea').fill(recipient);
       await page.locator('form a.btn-primary').filter({ hasText: /^Invite$/ }).click();
       await expect(page.locator('.task-feedback .result')).toHaveText('Invitations sent');
-      await page.locator('.task-feedback').getByRole('button', { name: 'Ok', exact: true }).click();
+      await page.locator('.task-feedback').getByRole('button', { name: 'OK', exact: true }).click();
       await expect(page).toHaveURL(/\/~administration\/invitations(?:[;?#]|$)/);
       await expect.poll(() => mail.messages.length).toBe(1);
       const raw = mail.messages[0];

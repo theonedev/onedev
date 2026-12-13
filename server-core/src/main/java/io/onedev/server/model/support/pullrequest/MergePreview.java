@@ -1,17 +1,25 @@
 package io.onedev.server.model.support.pullrequest;
 
+import io.onedev.server.git.PullRequestMergeResult;
+import io.onedev.server.git.PullRequestMergeResult.Failure;
 import io.onedev.server.model.PullRequest;
-
-import org.eclipse.jgit.lib.ObjectId;
-import org.jspecify.annotations.Nullable;
+import io.onedev.server.util.ProjectScopedBranch;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.Lob;
+import org.eclipse.jgit.lib.ObjectId;
+import org.jspecify.annotations.Nullable;
+
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
 @Embeddable
 public class MergePreview implements Serializable {
 	
-	public static final String COLUMN_TARGET_HEAD_COMMIT_HASH = "PREVIEW_TARGET_HEAD";
+	public static final String COLUMN_LANDING_COMMIT_HASH = "PREVIEW_LANDING_COMMIT";
 	
 	public static final String COLUMN_HEAD_COMMIT_HASH = "PREVIEW_HEAD";
 	
@@ -26,16 +34,13 @@ public class MergePreview implements Serializable {
 	@Column(name="PREVIEW_TARGET_BRANCH")
 	private String targetBranch;
 
-	public String getTargetBranch() {
-		return targetBranch;
-	}
+	@Lob
+	@Column(name="PREVIEW_CONTRIBUTING_BRANCHES")
+	private HashSet<ProjectScopedBranch> contributingBranches;
 
-	public void setTargetBranch(String targetBranch) {
-		this.targetBranch = targetBranch;
-	}
-
-	@Column(name=COLUMN_TARGET_HEAD_COMMIT_HASH)
-	private String targetHeadCommitHash;
+	/** Commit the source is merged onto, which can be the parent PR's merge preview. */
+	@Column(name=COLUMN_LANDING_COMMIT_HASH)
+	private String landingCommitHash;
 	
 	@Column(name=COLUMN_HEAD_COMMIT_HASH)
 	private String headCommitHash;
@@ -46,8 +51,50 @@ public class MergePreview implements Serializable {
 	@Column(name=COLUMN_MERGE_COMMIT_HASH)
 	private String mergeCommitHash;
 	
-	public String getTargetHeadCommitHash() {
-		return targetHeadCommitHash;
+	@Column(name="PREVIEW_STACK_INPUTS")
+	private String stackInputs;
+
+	@Column(name="PREVIEW_UPDATE_ID")
+	private Long updateId;
+
+	@Lob
+	@Column(name="PREVIEW_FAILURE")
+	private Failure failure;
+
+	public @Nullable Failure getFailure() {
+		return failure;
+	}
+
+	public Long getUpdateId() {
+		return updateId;
+	}
+
+	public void setUpdateId(Long updateId) {
+		this.updateId = updateId;
+	}
+
+	public Set<ProjectScopedBranch> getContributingBranches() {
+		return Collections.unmodifiableSet(contributingBranches);
+	}
+
+	public void setContributingBranches(Set<ProjectScopedBranch> contributingBranches) {
+		this.contributingBranches = new HashSet<>(contributingBranches);
+	}
+
+	public String getTargetBranch() {
+		return targetBranch;
+	}
+
+	public void setTargetBranch(String targetBranch) {
+		this.targetBranch = targetBranch;
+	}
+
+	public @Nullable String getStackInputs() {
+		return stackInputs;
+	}
+
+	public String getLandingCommitHash() {
+		return landingCommitHash;
 	}
 
 	public String getHeadCommitHash() {
@@ -58,8 +105,8 @@ public class MergePreview implements Serializable {
 		return mergeStrategy;
 	}
 
-	public void setTargetHeadCommitHash(String targetHeadCommitHash) {
-		this.targetHeadCommitHash = targetHeadCommitHash;
+	public void setLandingCommitHash(String landingCommitHash) {
+		this.landingCommitHash = landingCommitHash;
 	}
 
 	public void setHeadCommitHash(String headCommitHash) {
@@ -81,12 +128,12 @@ public class MergePreview implements Serializable {
 		return mergeCommitHash;
 	}
 
-	public void setMergeCommitHash(String mergeCommitHash) {
+	public void setMergeCommitHash(@Nullable String mergeCommitHash) {
 		this.mergeCommitHash = mergeCommitHash;
 	}
 
-	public ObjectId getTargetHeadCommitId() {
-		return ObjectId.fromString(targetHeadCommitHash);
+	public ObjectId getLandingCommitId() {
+		return ObjectId.fromString(landingCommitHash);
 	}
 
 	public ObjectId getHeadCommitId() {
@@ -98,23 +145,37 @@ public class MergePreview implements Serializable {
 		return mergeCommitHash != null? ObjectId.fromString(mergeCommitHash):  null;
 	}
 
-	public static MergePreview calculate(PullRequest request, String message) {
+	public static MergePreview fromResult(PullRequest request, ObjectId landing,
+			Set<ProjectScopedBranch> contributingBranches, @Nullable String stackInputs, PullRequestMergeResult result) {
 		var preview = new MergePreview();
+		preview.setContributingBranches(contributingBranches);
 		preview.setTargetBranch(request.getTargetBranch());
-		preview.setTargetHeadCommitHash(request.getTarget().getObjectName());
+		preview.setLandingCommitHash(landing.name());
+		preview.updateId = request.getLatestUpdate().getId();
+		preview.stackInputs = stackInputs;
 		preview.setHeadCommitHash(request.getLatestUpdate().getHeadCommitHash());
 		preview.setMergeStrategy(request.getMergeStrategy());
-		var merged = preview.getMergeStrategy().merge(request, message);
-		if (merged != null)
-			preview.setMergeCommitHash(merged.name());
+		if (result.commit() != null)
+			preview.setMergeCommitHash(result.commit().name());
+		preview.failure = result.failure();
 		return preview;
 	}
 
-	public boolean isUpToDate(PullRequest request) {
-		return request.getTargetBranch().equals(targetBranch)
-				&& getHeadCommitHash().equals(request.getLatestUpdate().getHeadCommitHash())
-				&& getTargetHeadCommitHash().equals(request.getTarget().getObjectName(false))
-				&& getMergeStrategy() == request.getMergeStrategy();
+	public boolean canServeAsParent(PullRequest parent) {
+		// The parent branch can advance before its push is recorded as a PR update.
+		return mergeCommitHash != null && getHeadCommitId().equals(parent.getSourceHead());
 	}
 
+	public boolean isUpToDate(PullRequest request) {
+		return isUpToDate(request, request.getTarget().getObjectId(false), null);
+	}
+
+	public boolean isUpToDate(PullRequest request, @Nullable ObjectId landing, @Nullable String inputs) {
+		return request.getTargetBranch().equals(targetBranch)
+				&& Objects.equals(updateId, request.getLatestUpdate().getId())
+				&& getHeadCommitHash().equals(request.getLatestUpdate().getHeadCommitHash())
+				&& landing != null && landing.name().equals(landingCommitHash)
+				&& Objects.equals(inputs, stackInputs)
+				&& getMergeStrategy() == request.getMergeStrategy();
+	}
 }

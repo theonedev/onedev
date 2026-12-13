@@ -15,7 +15,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import jakarta.inject.Inject;
 
@@ -59,7 +58,6 @@ import org.slf4j.LoggerFactory;
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.base.Splitter;
-import com.google.common.collect.Sets;
 
 import io.onedev.commons.utils.ExceptionUtils;
 import io.onedev.commons.utils.ExplicitException;
@@ -101,7 +99,6 @@ import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.SettingService;
-import io.onedev.server.util.FileExtension;
 import io.onedev.server.util.FilenameUtils;
 import io.onedev.server.util.ProjectScopedCommit;
 import io.onedev.server.util.ProjectScopedCommitAware;
@@ -414,35 +411,28 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 		}
 	}
 
+	@Nullable
+	private String getAddFileDisabledReason() {
+		try {
+			var protection = getProject().getBranchProtection(state.blobIdent.revision, getLoginUser());
+			if (protection.isReviewRequiredForModification(null))
+				return _T("Review required for this change. Submit pull request instead");
+			if (protection.isBuildRequiredForModification(null))
+				return _T("Build required for this change. Submit pull request instead");
+			if (protection.isCommitSignatureRequiredButNoSigningKey())
+				return _T("Signature required for this change, please generate system GPG signing key first");
+			return null;
+		} catch (Exception e) {
+			logger.error("Error checking branch protection", e);
+			return _T("Unable to check branch protection");
+		}
+	}
+
 	private void newBlobOperations(@Nullable AjaxRequestTarget target) {
 		WebMarkupContainer blobOperations = new WebMarkupContainer("blobOperations");
 		blobOperations.setOutputMarkupId(true);
-		
-		String revision = state.blobIdent.revision;
-		if (revision == null)
-			revision = "main";
-		
-		AtomicBoolean reviewRequired = new AtomicBoolean(true);
-		try {
-			reviewRequired.set(getProject().isReviewRequiredForModification(getLoginUser(), revision, null)); 
-		} catch (Exception e) {
-			logger.error("Error checking review requirement", e);
-		}
-		
-		AtomicBoolean buildRequired = new AtomicBoolean(true);
-		try {
-			buildRequired.set(getProject().isBuildRequiredForModification(getLoginUser(), revision, null));
-		} catch (Exception e) {
-			logger.error("Error checking build requirement", e);
-		}
 
-		AtomicBoolean signatureRequiredButNoSigningKey = new AtomicBoolean(true);
-		try {
-			signatureRequiredButNoSigningKey.set(getProject().isCommitSignatureRequiredButNoSigningKey(getLoginUser(), revision)); 
-		} catch (Exception e) {
-			logger.error("Error checking signature requirement", e);
-		}
-		
+		var disabledReason = getAddFileDisabledReason();
 		blobOperations.add(new MenuLink("add") {
 
 			@Override
@@ -527,15 +517,9 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 			protected void onComponentTag(ComponentTag tag) {
 				super.onComponentTag(tag);
 				
-				if (reviewRequired.get()) {
+				if (disabledReason != null) {
 					tag.append("class", "disabled", " ");
-					tag.put("title", "Review required for this change. Submit pull request instead");
-				} else if (buildRequired.get()) {
-					tag.append("class", "disabled", " ");
-					tag.put("title", "Build required for this change. Submit pull request instead");
-				} else if (signatureRequiredButNoSigningKey.get()) {
-					tag.append("class", "disabled", " ");
-					tag.put("title", "Signature required for this change, please generate system GPG signing key first");
+					tag.put("title", disabledReason);
 				} else {
 					tag.put("title", "Add on branch " + state.blobIdent.revision);
 				}
@@ -550,7 +534,7 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 						&& isOnBranch() && state.blobIdent.isTree() 
 						&& SecurityUtils.canWriteCode(project)) {
 					setVisible(true);
-					setEnabled(!reviewRequired.get() && !buildRequired.get() && !signatureRequiredButNoSigningKey.get());
+					setEnabled(disabledReason == null);
 				} else {
 					setVisible(false);
 				}
@@ -853,15 +837,19 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 						User user = SecurityUtils.getAuthUser();
 						String revision = getBlobIdent().revision;
 						String path = getBlobIdent().path;
-						boolean reviewRequired = getProject().isReviewRequiredForModification(user, revision, path);
-						boolean buildRequired = getProject().isBuildRequiredForModification(user, revision, path);
+						var protection = getProject().getBranchProtection(revision, user);
+						boolean reviewRequired = protection.isReviewRequiredForModification(path);
+						boolean buildRequired = protection.isBuildRequiredForModification(path);
+						boolean signatureRequiredButNoSigningKey = protection.isCommitSignatureRequiredButNoSigningKey();
 						
 						String title;
 						if (reviewRequired) 
 							title = _T("Review required for deletion. Submit pull request instead");
 						else if (buildRequired) 
 							title = _T("Build required for deletion. Submit pull request instead");
-						else 
+						else if (signatureRequiredButNoSigningKey)
+							title = _T("Signature required for this change, please generate system GPG signing key first");
+						else
 							title = MessageFormat.format(_T("Delete from branch {0}"), getBlobIdent().revision);
 						deleteContainer.add(AttributeAppender.append("data-tippy-content", title));
 						
@@ -880,7 +868,7 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 
 						};
 
-						if (reviewRequired || buildRequired) {
+						if (reviewRequired || buildRequired || signatureRequiredButNoSigningKey) {
 							deleteLink.add(AttributeAppender.append("class", "disabled"));
 							deleteLink.setEnabled(false);
 						}
@@ -1019,14 +1007,18 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 					public void onClick(AjaxRequestTarget target) {
 						User user = SecurityUtils.getAuthUser();
 						Project project = getProject();
-						String file = BuildSpec.BLOB_PATH;
 						if (user == null) {
 							Session.get().warn(_T("Please login to perform this operation"));
-						} else if (!SecurityUtils.canWriteCode(project)) {	
+							return;
+						}
+						if (!SecurityUtils.canWriteCode(project)) {
 							Session.get().warn(_T("Code write permission is required for this operation"));
-						} else if (project.isReviewRequiredForModification(user, branch, file)
-								|| project.isBuildRequiredForModification(user, branch, file)
-								|| project.isCommitSignatureRequiredButNoSigningKey(user, branch)) {
+							return;
+						}
+						var protection = project.getBranchProtection(branch, user);
+						if (protection.isReviewRequiredForModification(BuildSpec.BLOB_PATH)
+								|| protection.isBuildRequiredForModification(BuildSpec.BLOB_PATH)
+								|| protection.isCommitSignatureRequiredButNoSigningKey()) {
 							Session.get().warn(_T("This operation is disallowed by branch protection rule"));
 						} else {
 							onModeChange(target, Mode.ADD, BuildSpec.BLOB_PATH);
@@ -1617,51 +1609,25 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 	@Override
 	public ObjectId uploadFiles(FileUpload upload, String directory, String commitMessage) {
 		Map<String, BlobContent> newBlobs = new HashMap<>();
-		
-		String parentPath = directory;
-
-		User user = Preconditions.checkNotNull(SecurityUtils.getAuthUser());
-		BlobIdent blobIdent = getBlobIdent();
-		
-		boolean signRequired = false;
 		for (var item: upload.getItems()) {
 			String blobPath = FilenameUtils.sanitizeFileName(FileUpload.getFileName(item));
-			if (parentPath != null)
-				blobPath = parentPath + "/" + blobPath;
+			if (directory != null)
+				blobPath = directory + "/" + blobPath;
 			blobPath = GitUtils.normalizePath(blobPath);
 			if (blobPath == null)
 				throw new BlobEditException("Invalid upload path");
-			var blobType = FileExtension.getExtension(blobPath);
-
-			var disallowedFileTypes = getProject().getBranchProtection(blobIdent.revision, user).getDisallowedFileTypes();
-			if (disallowedFileTypes.stream().anyMatch(type -> type.equalsIgnoreCase(blobType))) {
-				throw new BlobEditException(MessageFormat.format(_T("Not allowed file type: {0}"), blobType));
-			}
-
-			if (getProject().isReviewRequiredForModification(user, blobIdent.revision, blobPath)) 
-				throw new BlobEditException(_T("Review required for this change. Please submit pull request instead"));
-			else if (getProject().isBuildRequiredForModification(user, blobIdent.revision, blobPath)) 
-				throw new BlobEditException(_T("Build required for this change. Please submit pull request instead"));
-			else if (getProject().isCommitSignatureRequiredButNoSigningKey(user, blobIdent.revision)) 
-				signRequired = true;
-			
 			BlobContent blobContent = new BlobContent(FileUpload.readBytes(item), FileMode.REGULAR_FILE.getBits());
 			newBlobs.put(blobPath, blobContent);
 		}
 
-		BlobEdits blobEdits = new BlobEdits(Sets.newHashSet(), newBlobs);
-		String refName = blobIdent.revision!=null? GitUtils.branch2ref(blobIdent.revision):"refs/heads/main";
-
-		ObjectId prevCommitId;
-		if (blobIdent.revision != null)
-			prevCommitId = getProject().getRevCommit(blobIdent.revision, true).copy();
-		else
-			prevCommitId = ObjectId.zeroId();
+		BlobEdits blobEdits = new BlobEdits(Set.of(), newBlobs);
+		String revision = getBlobIdent().revision;
+		String refName = GitUtils.branch2ref(revision != null ? revision : "main");
+		ObjectId prevCommitId = revision != null ? getProject().getObjectId(revision, true) : ObjectId.zeroId();
 
 		while (true) {
 			try {
-				return gitService.commit(getProject(), blobEdits, refName, prevCommitId, 
-						prevCommitId, user.asPerson(), commitMessage, signRequired);
+				return gitService.commit(SecurityUtils.getSubject(), getProject(), blobEdits, refName, prevCommitId, commitMessage);
 			} catch (Exception e) {
 				ObjectAlreadyExistsException objectAlreadyExistsException = 
 						ExceptionUtils.find(e, ObjectAlreadyExistsException.class);
@@ -1732,7 +1698,7 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 
 	@Override
 	public JobAuthorizationContext getJobAuthorizationContext() {
-		return new JobAuthorizationContext(getProject(), getCommit(), null);
+		return new JobAuthorizationContext(getProject(), getCommit());
 	}
 
 	@Override

@@ -9,7 +9,6 @@ import static io.onedev.server.web.translation.Translation._T;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
-import org.apache.wicket.model.Model;
 
 public class PypiHelpPanel extends Panel {
 	
@@ -40,7 +39,7 @@ public class PypiHelpPanel extends Panel {
 			
 		}));
 		
-		add(new CodeSnippetPanel("uploadCommand", Model.of("$ python3 -m twine upload --repository onedev /path/to/files_to_upload")));
+		add(CodeSnippetPanel.ofCommands("uploadCommand", "python3 -m twine upload --repository onedev /path/to/files_to_upload"));
 
 		add(new CodeSnippetPanel("jobCommands", new LoadableDetachableModel<>() {
 			@Override

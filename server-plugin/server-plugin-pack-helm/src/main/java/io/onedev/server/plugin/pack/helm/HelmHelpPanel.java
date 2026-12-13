@@ -23,7 +23,7 @@ public class HelmHelpPanel extends Panel {
 		super.onInitialize();
 
 		var registryUrl = getServerUrl() + "/" + projectPath + "/~" + HelmPackHandler.HANDLER_ID;
-		add(new CodeSnippetPanel("pushChart", Model.of("$ curl -u <onedev_account_name>:<onedev_password_or_access_token> -X POST --upload-file /path/to/chart.tgz " + registryUrl)));
+		add(CodeSnippetPanel.ofCommands("pushChart", "curl -u <onedev_account_name>:<onedev_password_or_access_token> -X POST --upload-file /path/to/chart.tgz " + registryUrl));
 		
 		add(new CodeSnippetPanel("jobCommands", Model.of("" +
 				"# " + _T("Use job token to tell ${productName} the build pushing the chart") + "\n" +

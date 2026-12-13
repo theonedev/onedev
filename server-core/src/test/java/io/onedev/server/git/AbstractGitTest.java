@@ -10,9 +10,12 @@ import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.RmCommand;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.internal.storage.file.FileRepository;
+import org.eclipse.jgit.lib.CommitBuilder;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.PersonIdent;
 import org.eclipse.jgit.lib.ProgressMonitor;
 import org.eclipse.jgit.lib.RefUpdate;
+import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.storage.file.FileBasedConfig;
 import org.eclipse.jgit.util.FS;
 import org.junit.jupiter.api.Assertions;
@@ -24,6 +27,9 @@ import org.jspecify.annotations.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serial;
+import java.util.List;
+
+import static io.onedev.server.model.support.pullrequest.MergeStrategy.REBASE_SOURCE_BRANCH_COMMITS;
 
 public abstract class AbstractGitTest extends AppLoaderMocker {
 
@@ -166,6 +172,28 @@ public abstract class AbstractGitTest extends AppLoaderMocker {
 	protected String removeFileAndCommit(String path, String comment) {
 		rm(path);
 		return commit(comment);
+	}
+
+	protected ObjectId writeCommit(ObjectId treeCommit, String message, ObjectId... parents) throws IOException {
+		var repository = git.getRepository();
+		try (var walk = new RevWalk(repository); var inserter = repository.newObjectInserter()) {
+			var builder = new CommitBuilder();
+			builder.setTreeId(walk.parseCommit(treeCommit).getTree());
+			builder.setParentIds(parents);
+			builder.setAuthor(user);
+			builder.setCommitter(user);
+			builder.setMessage(message);
+			var commit = inserter.insert(builder);
+			inserter.flush();
+			return commit;
+		}
+	}
+
+	protected PullRequestMergeResult rebaseOnto(ObjectId source, ObjectId target) throws IOException {
+		var repository = git.getRepository();
+		var base = new ComparisonBase(GitUtils.getMergeBase(repository, source, target), true);
+		return PullRequestGit.merge(repository, REBASE_SOURCE_BRANCH_COMMITS, base,
+				source, target, List.of(target), user, user, "", null);
 	}
 
 	protected void updateRef(String refName, String newValue, @Nullable String oldValue) {

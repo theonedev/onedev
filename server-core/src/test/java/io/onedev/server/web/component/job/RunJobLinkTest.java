@@ -80,6 +80,7 @@ class RunJobLinkTest {
 		request.setTargetProject(project);
 		request.setSourceBranch("feature");
 		request.setTargetBranch("main");
+		request.setBuildCommit(commitId.name(), request.getSourceAndTargetBranches());
 		var link = new RunJobLink("run", commitId, job.getName(), null) {
 			@Override
 			protected Project getProject() {
@@ -143,7 +144,7 @@ class RunJobLinkTest {
 	}
 
 	@Test
-	void laterChoiceRequestChecksBothPullRequestBranches() {
+	void laterChoiceRequestChecksBothContributingBranches() {
 		script.setCanBeUsedByBuildJobs(true);
 		for (var branch : List.of("main", "feature")) {
 			script.setJobAuthorization("on branch \"" + branch + "\"");

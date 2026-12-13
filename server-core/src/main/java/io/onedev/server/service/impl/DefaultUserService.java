@@ -267,6 +267,11 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
     	query.setParameter("unknown", getUnknown());
     	query.executeUpdate();
 
+		getSession().createMutationQuery("""
+				update PullRequest set autoMerge.enabled=false, autoMerge.user=null, autoMerge.mergePlan=null
+				where autoMerge.user=:user
+				""").setParameter("user", user).executeUpdate();
+
 		query = getSession().createMutationQuery("update Pack set user=:unknown where user=:user");
 		query.setParameter("user", user);
 		query.setParameter("unknown", getUnknown());

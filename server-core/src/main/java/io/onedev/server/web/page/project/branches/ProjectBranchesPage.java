@@ -58,6 +58,7 @@ import org.jspecify.annotations.Nullable;
 import com.google.common.base.Preconditions;
 
 import io.onedev.server.entityreference.LinkTransformer;
+import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.service.AheadBehind;
@@ -527,6 +528,10 @@ public class ProjectBranchesPage extends ProjectPage {
 					}
 					
 				});
+
+				boolean subscriptionActive = isSubscriptionActive();
+				boolean trunk = subscriptionActive && getProject().isPullRequestTrunkBranch(branch);
+				fragment.add(new WebMarkupContainer("trunk").setVisible(trunk));
 				
 				RevCommit lastCommit = getProject().getRevCommit(ref.getObjectId(), true);
 				fragment.add(new ContributorPanel("contributor", lastCommit.getAuthorIdent(), lastCommit.getCommitterIdent()));
@@ -678,6 +683,24 @@ public class ProjectBranchesPage extends ProjectPage {
 					}
 					
 				});
+
+				var toggleTrunk = new AjaxLink<Void>("toggleTrunk") {
+
+					@Override
+					public void onClick(AjaxRequestTarget target) {
+						try {
+							projectService.updatePullRequestTrunkBranch(SecurityUtils.getSubject(), getProject(), branch, !trunk);
+						} catch (NotAcceptableException e) {
+							getSession().error(e.getMessage());
+						}
+						target.add(branchesTable);
+					}
+
+				};
+				toggleTrunk.add(new Label("label", trunk ? _T("Unmark trunk") : _T("Mark as trunk")));
+				toggleTrunk.setVisible(subscriptionActive && SecurityUtils.canManagePullRequests(getProject())
+						&& !branch.equals(getProject().getDefaultBranch()));
+				actionsContainer.add(toggleTrunk);
 
 				cellItem.add(fragment);
 			}

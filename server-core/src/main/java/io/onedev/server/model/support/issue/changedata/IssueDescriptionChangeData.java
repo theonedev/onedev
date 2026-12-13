@@ -27,6 +27,10 @@ public class IssueDescriptionChangeData extends IssueChangeData {
 			newDescription = "";
 		this.newDescription = newDescription;
 	}
+
+	public String getNewDescription() {
+		return newDescription;
+	}
 	
 	@Override
 	public String getActivity() {

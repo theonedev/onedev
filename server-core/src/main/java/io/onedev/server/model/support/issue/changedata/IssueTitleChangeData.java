@@ -22,6 +22,10 @@ public class IssueTitleChangeData extends IssueChangeData {
 		this.oldTitle = oldTitle;
 		this.newTitle = newTitle;
 	}
+
+	public String getNewTitle() {
+		return newTitle;
+	}
 	
 	@Override
 	public String getActivity() {

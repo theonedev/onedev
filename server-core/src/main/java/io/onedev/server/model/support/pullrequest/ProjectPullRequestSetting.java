@@ -4,19 +4,19 @@ import static io.onedev.server.oem.OemUtils.translateHtml;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 
 import org.jspecify.annotations.Nullable;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 import io.onedev.commons.bootstrap.Bootstrap;
 import io.onedev.server.annotation.Editable;
 import io.onedev.server.annotation.UserChoice;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
+import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.security.permission.WriteCode;
 import io.onedev.server.util.usage.Usage;
@@ -34,6 +34,11 @@ public class ProjectPullRequestSetting implements Serializable {
 	private List<String> defaultAssignees = new ArrayList<>();
 	
 	private Boolean deleteSourceBranchAfterMerge;
+
+	@Api(description = "Additional pull request trunk branch names. The default branch is always a trunk. "
+			+ "An empty or omitted list clears all additional trunks.")
+	@NotNull
+	private Set<@NotBlank String> trunkBranches = new LinkedHashSet<>();
 	
 	@Nullable
 	public List<@Valid NamedPullRequestQuery> getNamedQueries() {
@@ -83,15 +88,23 @@ public class ProjectPullRequestSetting implements Serializable {
 		return choices;
 	}
 
-	@Editable(order=400, placeholder = "Inherit from parent", rootPlaceholder = "No", description = "" +
-			"If enabled, source branch will be deleted automatically after merge the pull request if " +
-			"user has permission to do that")
+	@Editable(order=400, placeholder = "Inherit from parent", rootPlaceholder = "No", description =
+			"Delete the source branch after merging only if it belongs to the target project " +
+			"and the user has permission to delete it.")
 	public Boolean getDeleteSourceBranchAfterMerge() {
 		return deleteSourceBranchAfterMerge;
 	}
 
 	public void setDeleteSourceBranchAfterMerge(Boolean deleteSourceBranchAfterMerge) {
 		this.deleteSourceBranchAfterMerge = deleteSourceBranchAfterMerge;
+	}
+
+	public Set<String> getTrunkBranches() {
+		return Collections.unmodifiableSet(trunkBranches);
+	}
+
+	public void setTrunkBranches(Set<String> trunkBranches) {
+		this.trunkBranches = new LinkedHashSet<>(trunkBranches);
 	}
 
 	public void onRenameUser(String oldName, String newName) {

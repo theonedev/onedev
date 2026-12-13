@@ -88,8 +88,6 @@ public interface BuildService extends EntityService<Build> {
 	Map<Integer, Integer> queryFrequencyStats(Subject subject, Project project, @Nullable Criteria<Build> buildCriteria, 
 			@Nullable Date startDate, @Nullable Date endDate, StatsGroup group);
 		
-	void populateBuilds(Collection<PullRequest> requests);
-	
 	void delete(Collection<Build> builds);
 	
 	Collection<Build> query(Agent agent, Build.@Nullable Status status);

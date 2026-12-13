@@ -1,0 +1,27 @@
+<wicket:panel>
+	<div class="card">
+		<div wicket:id="header" class="card-header">
+			<div class="card-title">
+				<div wicket:id="title"></div>
+			</div>
+		</div>
+		<div wicket:id="body" class="card-body"></div>
+	</div>
+
+	<wicket:fragment wicket:id="mergeStep1Frag">
+		<div><wicket:t>In your clone of <em wicket:id="srcRepoName"></em>, start with an up-to-date source branch and merge the target into it.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="mergeStep2Frag">
+		<div><wicket:t>If the merge stops, resolve the conflicting files, stage them, and run <code>git merge --continue</code>. Test the result and push the source branch.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="rebaseStep1Frag">
+		<div><wicket:t>In your clone of <em wicket:id="srcRepoName"></em>, start with an up-to-date source branch and rebase it onto the target.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="rebaseStep2Frag">
+		<div><wicket:t>Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+</wicket:panel>

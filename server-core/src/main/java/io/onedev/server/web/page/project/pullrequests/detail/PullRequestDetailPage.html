@@ -16,13 +16,21 @@
 					</div>
 				</form>
 			</div>
+			<a wicket:id="stackHint" class="flex-shrink-0 ml-3" t:data-tippy-content="Stacked pull requests" t:aria-label="Stacked pull requests">
+				<wicket:svg href="info-circle" class="icon" aria-hidden="true"/>
+			</a>
 			<a wicket:id="moreInfo" class="side-info flex-shrink-0 ml-3" t:data-tippy-content="More info"><wicket:svg href="ellipsis" class="icon"></wicket:svg></a>
 		</div>
 		<div class="card-body d-flex">
 			<div class="main flex-grow-1">
 				<div wicket:id="statusBar" class="status-bar d-flex mb-4">
 					<div wicket:id="status" class="badge status mr-3"></div>
-					<a wicket:id="clone" t:data-tippy-content="Check out to local directory" class="btn btn-outline-secondary btn-icon mr-3"><wicket:svg href="download2" class="icon"></wicket:svg></a>
+					<div class="btn-group mr-3" role="group">
+						<a wicket:id="clone" t:data-tippy-content="Check out to local directory" class="btn btn-outline-secondary btn-icon"><wicket:svg href="download2" class="icon"></wicket:svg></a>
+						<a wicket:id="stack" class="btn btn-outline-secondary btn-icon" t:data-tippy-content="Stack" t:aria-label="Stack">
+							<wicket:svg href="stack" class="icon" aria-hidden="true"/>
+						</a>
+					</div>
 					<a wicket:id="newPullRequest" class="btn btn-primary btn-icon flex-shrink-0 ml-auto" t:data-tippy-content="Open new pull request"><wicket:svg href="plus" class="icon"/></a>
 				</div>
 				<div class="primary border border-dashed border-primary rounded p-4 mb-4">
@@ -51,24 +59,41 @@
 						<div wicket:id="rebased" class="rebased text-success">
 							<wicket:svg href="tick-circle" class="icon"></wicket:svg> <wicket:t>Commits were rebased onto target branch</wicket:t>
 						</div>
+						<div wicket:id="blockedByAncestor" class="text-warning">
+							<wicket:svg href="exclamation-circle" class="icon"/>
+							<wicket:t>Blocked by <a wicket:id="blocker">pull request <span wicket:id="number"></span></a></wicket:t>
+						</div>
 						<div wicket:id="calculatingMergePreview" class="calculating-merge-preview text-info d-flex align-items-center">
 							<wicket:svg href="loading" class="icon spin mr-2"></wicket:svg> <wicket:t>Calculating merge preview...</wicket:t>
 						</div>
 						<div wicket:id="calculatedMergePreview" class="calculated-merge-preview text-success">
 							<wicket:svg href="tick-circle" class="icon"></wicket:svg> <wicket:t>Able to merge without conflicts</wicket:t>
 						</div>
-						<div wicket:id="hasMergeConflict" class="has-merge-conflict text-danger">
-							<wicket:svg href="exclamation-circle" class="icon"></wicket:svg> <wicket:t>There are merge conflicts.</wicket:t>
-							<wicket:enclosure child="resolveInstructions">
-								<wicket:t>Please follow <a wicket:id="resolveInstructions" class="link-primary" href="#">this instruction</a> to resolve the conflicts</wicket:t>
-							</wicket:enclosure>
+						<div wicket:id="hasMergeConflict" class="has-merge-conflict text-danger d-flex align-items-start">
+							<span class="conflict-icon d-flex align-items-center flex-shrink-0">
+								<wicket:svg href="exclamation-circle" class="icon"></wicket:svg>
+							</span>
+							<div class="text-break">
+								<div wicket:id="failure"></div>
+								<div class="conflict-details">
+									<div wicket:id="affectedFiles" class="mt-1">
+										<div wicket:id="count"></div>
+										<ul class="mb-0 pl-4 text-monospace">
+											<li wicket:id="paths"><span wicket:id="path"></span></li>
+										</ul>
+									</div>
+									<div wicket:id="resolutionAdvice" class="mt-1 text-body"></div>
+									<a wicket:id="resolveInstructions" class="d-inline-block mt-1 link-primary" href="#"><wicket:t>Show Git commands to resolve conflicts</wicket:t></a>
+								</div>
+							</div>
 						</div>
 						<div wicket:id="sourceBranchOutdated" class="source-branch-outdated text-info">
-							<wicket:svg href="info-circle" class="icon"></wicket:svg> <wicket:t>Source branch is outdated</wicket:t> <a wicket:id="detail" class="link-info" t:data-tippy-content="Show changes"><wicket:svg href="diff" class="icon"/></a>
+							<wicket:svg href="info-circle" class="icon"></wicket:svg> <wicket:t>Source branch is outdated</wicket:t>
+							<a wicket:id="detail" class="link-info ml-1" t:data-tippy-content="Preview source update" t:aria-label="Preview source update"><wicket:svg href="diff" class="icon"/></a>
 						</div>
 						<wicket:enclosure>
 							<div class="text-danger">
-								<wicket:svg href="exclamation-circle" class="icon"></wicket:svg>  <span wicket:id="checkError"></span>
+								<wicket:svg href="exclamation-circle" class="icon"></wicket:svg>  <span wicket:id="reconciliationError"></span>
 							</div>
 						</wicket:enclosure>
 						<div wicket:id="noValidCommitSignature" class="no-valid-commit-signature text-danger">
@@ -138,6 +163,19 @@
 			<div wicket:id="moreInfo" class="more-info"></div>
 		</div>
 	</div>
+	<wicket:fragment wicket:id="stackHintFrag">
+		<div class="pull-request-stack-hint card">
+			<div class="card-header">
+				<div class="card-title">
+					<div wicket:id="title"></div>
+				</div>
+			</div>
+			<div class="card-body">
+				<p class="mb-3"><wicket:t>Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.</wicket:t></p>
+				<wicket:t>This is an enterprise feature. <a href='${website}/pricing' target='_blank'>Try free</a> for 30 days</wicket:t>
+			</div>
+		</div>
+	</wicket:fragment>
 	<wicket:fragment wicket:id="codeCommentsTabLinkFrag">
 		<a wicket:id="link" class="code-comments nav-link d-flex align-items-center"><wicket:t>Code Comments</wicket:t> <svg wicket:id="indicator" class="icon ml-2 d-none"></svg></a>
 	</wicket:fragment>
@@ -222,6 +260,7 @@
 				</wicket:enclosure>
 			</div>
 			<div class="body">
+				<div wicket:id="plan" class="font-size-sm"></div>
 				<div wicket:id="tips" class="font-size-sm text-muted form-text"></div>
 			</div>
 		</div>
@@ -247,36 +286,20 @@
 			<span wicket:id="pullRequestNumber"></span>
 		</span>
 	</wicket:fragment>
-	<wicket:fragment wicket:id="cloneFrag">
-		<div class="p-4">
-			<div class="font-weight-bolder font-size-lg mb-2"><wicket:t>Checkout Pull Request Head</wicket:t></div>
-			<div class="code font-size-sm">
-				<div>git fetch origin <span wicket:id="headRef"></span></div>
-				<div>git checkout FETCH_HEAD</div>
-			</div>
-			<wicket:enclosure child="mergeRef">
-			<div class="font-weight-bolder font-size-lg mt-4 mb-2"><wicket:t>Checkout Pull Request Merge Preview</wicket:t></div>
-			<div class="code font-size-sm">
-				<div>git fetch origin <span wicket:id="mergeRef"></span></div>
-				<div>git checkout FETCH_HEAD</div>
-			</div>
-			</wicket:enclosure>
-		</div>
-	</wicket:fragment>
 	<wicket:fragment wicket:id="autoMergeEnabledWithPresetCommitMessageFrag">
 		<wicket:t>
 			Pull request will be merged automatically with a preset <a wicket:id="commitMessage">commit message</a> when ready.
-			This option will be disabled upon adding new commits, changing merge strategy, or switching target branch
+			Auto-merge is disabled if the merge plan changes.
 		</wicket:t>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="autoMergeEnabledWithoutPresetCommitMessageFrag">
 		<wicket:t>
 			Pull request will be merged automatically when ready.
-			This option will be disabled upon adding new commits, changing merge strategy, or switching target branch
+			Auto-merge is disabled if the merge plan changes.
 		</wicket:t>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="autoMergeDisabledFrag">
-		<wicket:t>Enable this option to merge the pull request automatically when ready (all reviewers approved, all required jobs passed etc.)</wicket:t>
+		<wicket:t>Automatically merge this pull request and any required ancestors when reviews and builds pass.</wicket:t>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="moreDescriptionActionsFrag">
 		<span class="d-first-child-none dot mr-2"></span>

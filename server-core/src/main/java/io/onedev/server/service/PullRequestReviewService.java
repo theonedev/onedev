@@ -29,6 +29,4 @@ public interface PullRequestReviewService extends EntityService<PullRequestRevie
 	/** Submit a decision, preparing its note after checking the reviewer and the update. */
 	void submitDecision(Subject subject, PullRequestUpdate update, boolean approved, Supplier<@Nullable String> note);
 
-	void populateReviews(Collection<PullRequest> requests);
-
 }

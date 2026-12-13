@@ -604,7 +604,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 			protected void onInitialize() {
 				super.onInitialize();
 				if (resolved != null) {
-					add(new Label("label", "Ok"));
+					add(new Label("label", "OK"));
 				} else {
 					add(new Label("label", "Save"));
 					add(AttributeAppender.append("class", "dirty-aware"));

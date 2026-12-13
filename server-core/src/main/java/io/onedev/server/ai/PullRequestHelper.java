@@ -63,7 +63,7 @@ public class PullRequestHelper {
         summary.remove("buildCommitHash");
         summary.remove("submitTimeGroups");
         summary.remove("closeTimeGroups");
-        summary.remove("checkError");
+        summary.remove("reconciliationError");
         summary.remove("numberScopeId");
         summary.put("reference", pullRequest.getReference().toString(currentProject));
         summary.remove("submitterId");
@@ -86,7 +86,7 @@ public class PullRequestHelper {
             var mergeStatus = mergeError != null ? mergeError : "ready to merge";
             data.put("status", PullRequest.Status.OPEN.name() + " (" + mergeStatus + ")");
         }
-        var preview = open ? pullRequest.checkMergePreview() : null;
+        var preview = open ? pullRequest.getCurrentMergePreview() : null;
         data.put("hasMergeConflicts", preview != null && preview.getMergeCommitHash() == null);
         data.put("latestUpdateId", pullRequest.getLatestUpdate().getId());
         data.put("headCommitHash", pullRequest.getLatestUpdate().getHeadCommitHash());
@@ -102,7 +102,7 @@ public class PullRequestHelper {
         }        
         data.put("reviews", reviews);
         var builds = new ArrayList<String>();
-        for (var build : pullRequest.getBuilds()) {
+        for (var build : pullRequest.getCurrentBuilds()) {
             builds.add(build.getReference().toString(currentProject) + " (job: " + build.getJobName() + ", status: " + build.getStatus() + ")");
         }
         data.put("builds", builds);
@@ -144,7 +144,7 @@ public class PullRequestHelper {
 
         var project = pullRequest.getProject();
 
-        var oldCommitId = pullRequest.getMergeBase();
+        var oldCommitId = pullRequest.getComparisonBase().commit();
         var newCommitId = pullRequest.getLatestUpdate().getHeadCommitId();
 
         var newBlobIdent = new BlobIdent(newCommitId.name(), filePath, FileMode.REGULAR_FILE.getBits());

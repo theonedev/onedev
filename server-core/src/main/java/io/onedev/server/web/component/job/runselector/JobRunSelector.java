@@ -40,7 +40,7 @@ public abstract class JobRunSelector extends Panel {
 		protected List<String> load() {
 			List<String> jobNames = new ArrayList<>();
 			var commitId = getCommitId();
-			JobAuthorizationContext.push(new JobAuthorizationContext(getProject(), commitId, null));
+			JobAuthorizationContext.push(new JobAuthorizationContext(getProject(), commitId));
 			try {
 				var buildSpec = getProject().getBuildSpec(commitId);
 				if (buildSpec != null) {

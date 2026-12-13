@@ -76,7 +76,7 @@
 }
 
 @media (hover: hover) {
-	.project-branches .body>table tr:not(:hover) .make-default:not(:focus-visible) {
+	.project-branches .body>table tr:not(:hover):not(:focus-within) :is(.make-default, .toggle-trunk) {
 		opacity: 0;
 		pointer-events: none;
 	}

@@ -4,23 +4,36 @@ import com.google.common.collect.Lists;
 import io.onedev.server.attachment.AttachmentSupport;
 import io.onedev.server.attachment.ProjectAttachmentSupport;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.model.User;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.PullRequestUpdateService;
 import io.onedev.server.web.component.comment.CommentInput;
 import io.onedev.server.web.component.modal.ModalPanel;
+import io.onedev.server.web.page.project.pullrequests.detail.changes.PullRequestChangesPage;
+import jakarta.inject.Inject;
 import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.behavior.Behavior;
 import org.apache.wicket.model.PropertyModel;
-
+import org.apache.wicket.request.cycle.RequestCycle;
 import org.jspecify.annotations.Nullable;
+import org.unbescape.html.HtmlEscape;
+
 import java.util.List;
 
-public abstract class OperationCommentPanel extends ObsoleteUpdateAwarePanel {
+public abstract class CommentableOperationPanel extends OperationPanel {
+
+	@Inject
+	private PullRequestUpdateService pullRequestUpdateService;
+
+	private Long latestUpdateId;
 
 	private String comment;
 	
-	public OperationCommentPanel(String componentId, ModalPanel modal, Long latestUpdateId) {
-		super(componentId, modal, latestUpdateId);
+	public CommentableOperationPanel(String componentId, ModalPanel modal, Long latestUpdateId) {
+		super(componentId, modal);
+		this.latestUpdateId = latestUpdateId;
 	}
 
 	@Override
@@ -51,6 +64,27 @@ public abstract class OperationCommentPanel extends ObsoleteUpdateAwarePanel {
 			}
 			
 		});
+	}
+
+	protected final PullRequestUpdate getLatestUpdate() {
+		return pullRequestUpdateService.load(latestUpdateId);
+	}
+
+	@Override
+	protected void onSubmit(AjaxRequestTarget target) {
+		var previous = getLatestUpdate();
+		var request = previous.getRequest();
+		var latest = request.getLatestUpdate();
+		if (previous.equals(latest)) {
+			super.onSubmit(target);
+		} else {
+			var params = PullRequestChangesPage.paramsOf(request, previous.getHeadCommitHash(), latest.getHeadCommitHash());
+			var url = RequestCycle.get().urlFor(PullRequestChangesPage.class, params);
+			getForm().warn(String.format("There are <a href='%s'>new commits</a> in this pull request",
+					HtmlEscape.escapeHtml5(url.toString())));
+			target.add(getForm());
+			latestUpdateId = latest.getId();
+		}
 	}
 
 	@Nullable

@@ -4,6 +4,7 @@ import static io.onedev.server.oem.OemUtils.interpolate;
 import static io.onedev.server.security.SecurityUtils.asPrincipals;
 import static io.onedev.server.security.SecurityUtils.asSubject;
 import static io.onedev.server.security.SecurityUtils.canManageProject;
+import static io.onedev.server.security.SecurityUtils.getSubject;
 import static io.onedev.server.security.SecurityUtils.getUser;
 import static io.onedev.server.security.SecurityUtils.isSystem;
 
@@ -38,11 +39,9 @@ import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.model.User;
-import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.model.support.code.TagProtection;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.service.ProjectService;
-import io.onedev.server.workspace.WorkspaceService;
 
 @Singleton
 public class GitPreReceiveCallback extends HttpServlet {
@@ -52,9 +51,6 @@ public class GitPreReceiveCallback extends HttpServlet {
 	@Inject
 	private ProjectService projectService;
 
-	@Inject
-	private WorkspaceService workspaceService;
-	
 	@Inject
 	private Set<GitPreReceiveChecker> preReceiveCheckers;	
 	
@@ -130,76 +126,25 @@ public class GitPreReceiveCallback extends HttpServlet {
 				String field = fields.get(pos);
 				ObjectId oldObjectId = ObjectId.fromString(StringUtils.reverse(field.substring(0, 40)));
 				
-				User user = getUser();
-
 				if (refName.startsWith(PullRequest.REFS_PREFIX) || refName.startsWith(PullRequestUpdate.REFS_PREFIX)) {
 					if (!canManageProject(project)) {
 						error(output, refName, Lists.newArrayList(interpolate("Only project managers can update ${productName} refs.")));
 						break;
 					}
 				} else if (refName.startsWith(Constants.R_HEADS)) {
-					String branchName = Preconditions.checkNotNull(GitUtils.ref2branch(refName));
-					List<String> errorMessages = new ArrayList<>();
-					BranchProtection protection = project.getBranchProtection(branchName, user);
-					if (oldObjectId.equals(ObjectId.zeroId())) {
-						if (protection.isPreventCreation()) {
-							errorMessages.add("Cannot create this branch according to branch protection setting");
-						} else if (protection.isCommitSignatureRequired() 
-								&& !project.hasValidCommitSignature(newObjectId, gitEnvs)) {
-							errorMessages.add("Cannot create this branch as branch protection setting "
-									+ "requires valid signature on head commit");
-						}
-					} else if (newObjectId.equals(ObjectId.zeroId())) {
-						if (protection.isPreventDeletion()) 
-							errorMessages.add("Cannot delete this branch according to branch protection setting");
-					} else if (protection.isPreventForcedPush() 
-							&& !GitUtils.isMergedInto(projectService.getRepository(project.getId()), gitEnvs, oldObjectId, newObjectId)) {
-						errorMessages.add("Cannot force-push to this branch according to branch protection setting");
-					} else if (protection.isCommitSignatureRequired() 
-							&& !project.hasValidCommitSignature(newObjectId, gitEnvs)) {
-						errorMessages.add("Cannot push to this branch as branch protection rule requires "
-								+ "valid signature for head commit");
-					} else if (protection.isReviewRequiredForPush(project, oldObjectId, newObjectId, gitEnvs)) {
-						errorMessages.add("Review required for your change. Please submit pull request instead");
-					}
-					if (errorMessages.isEmpty() && !newObjectId.equals(ObjectId.zeroId())) {
-						var commitMessageError = project.checkCommitMessages(branchName, user, oldObjectId, newObjectId, gitEnvs);
-						if (commitMessageError != null)
-							errorMessages.add(commitMessageError.toString());
-					}
-					if (errorMessages.isEmpty()) {
-						var violatedFileTypes = protection.getViolatedFileTypes(project, oldObjectId, newObjectId, gitEnvs);
-						if (!violatedFileTypes.isEmpty()) {
-							errorMessages.add("Your push contains disallowed file type(s): " + StringUtils.join(violatedFileTypes, ", "));
-						}
-					}
-					if (errorMessages.isEmpty() 
-							&& !oldObjectId.equals(ObjectId.zeroId()) 
-							&& !newObjectId.equals(ObjectId.zeroId()) 
-							&& project.isBuildRequiredForPush(user, branchName, oldObjectId, newObjectId, gitEnvs)) {
-						errorMessages.add("Build required for your change. Please submit pull request instead");
-					}
-					if (errorMessages.isEmpty()) {
-						for (var preReceiveChecker : preReceiveCheckers) {
-							var errorMessage = preReceiveChecker.check(project, user, refName, oldObjectId, newObjectId);
-							if (errorMessage != null)
-								errorMessages.add(errorMessage);
-						}
-					}
-					if (errorMessages.isEmpty() && newObjectId.equals(ObjectId.zeroId())) {
-						if (workspaceService.count(project, branchName) > 0) 
-							errorMessages.add("There are workspaces on this branch. Please delete them first");
-					}
+					var errorMessages = projectService.checkBranchUpdate(getSubject(), project, refName,
+							oldObjectId, newObjectId, gitEnvs);
 					if (errorMessages.isEmpty() && newObjectId.equals(ObjectId.zeroId())) {
 						try {
-							projectService.onDeleteBranch(project, branchName);
+							projectService.onDeleteBranch(project, Preconditions.checkNotNull(GitUtils.ref2branch(refName)));
 						} catch (ExplicitException e) {
-							errorMessages.addAll(Splitter.on("\n").splitToList(e.getMessage()));
+							errorMessages = Splitter.on("\n").splitToList(e.getMessage());
 						}
 					}
 					if (!errorMessages.isEmpty())
 						error(output, refName, errorMessages);
 				} else if (refName.startsWith(Constants.R_TAGS)) {
+					User user = getUser();
 					String tagName = Preconditions.checkNotNull(GitUtils.ref2tag(refName));
 					List<String> errorMessages = new ArrayList<>();
 					TagProtection protection = project.getTagProtection(tagName, user);

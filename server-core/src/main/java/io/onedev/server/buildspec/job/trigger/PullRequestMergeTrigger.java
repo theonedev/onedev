@@ -19,8 +19,10 @@ public class PullRequestMergeTrigger extends PullRequestTrigger {
 	protected TriggerMatch triggerMatches(ProjectEvent event, Job job) {
 		if (event instanceof PullRequestChanged) {
 			PullRequestChanged pullRequestChangeEvent = (PullRequestChanged) event;
-			if (pullRequestChangeEvent.getChange().getData() instanceof PullRequestMergeData)
-				return triggerMatches(pullRequestChangeEvent.getRequest(), "Pull request is merged");
+			if (pullRequestChangeEvent.getChange().getData() instanceof PullRequestMergeData) {
+				var request = pullRequestChangeEvent.getRequest();
+				return triggerMatches(request, request.getMergeRef(), "Pull request is merged");
+			}
 		}
 		return null;
 	}

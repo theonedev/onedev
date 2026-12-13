@@ -20,11 +20,15 @@ public class PullRequestUpdateTrigger extends PullRequestTrigger {
 
 	@Override
 	protected TriggerMatch triggerMatches(ProjectEvent event, Job job) {
-		if (event instanceof PullRequestBuildCommitUpdated) {
-			PullRequestBuildCommitUpdated pullRequestBuildCommitUpdated = (PullRequestBuildCommitUpdated) event;
-			var request = pullRequestBuildCommitUpdated.getRequest();
-			if (request.getBuildRequirement().getRequiredJobs().contains(job.getName()) || !SKIP_COMMIT.apply(request.getLatestUpdate().getHeadCommit()))
-				return triggerMatches(request, "Pull request is opened/updated");
+		if (event instanceof PullRequestBuildCommitUpdated pullRequestBuildCommitUpdated) {
+            var request = pullRequestBuildCommitUpdated.getRequest();
+			if (request.matchesBuildCommit(
+						pullRequestBuildCommitUpdated.getProjectScopedCommit().getCommitId().name(),
+						pullRequestBuildCommitUpdated.getContributingBranches())
+					&& (request.getBuildRequirement().getRequiredJobs().contains(job.getName())
+							|| !SKIP_COMMIT.apply(request.getLatestUpdate().getHeadCommit()))) {
+				return triggerMatches(request, request.getBuildRef(), "Pull request is opened/updated");
+			}
 		}
 		return null;
 	}

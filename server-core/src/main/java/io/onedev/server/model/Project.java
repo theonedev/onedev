@@ -1,53 +1,68 @@
 package io.onedev.server.model;
 
+import com.google.common.base.Optional;
+import com.google.common.base.Preconditions;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
+import io.onedev.commons.utils.ExplicitException;
+import io.onedev.commons.utils.LinearRange;
+import io.onedev.commons.utils.PathUtils;
+import io.onedev.commons.utils.StringUtils;
+import io.onedev.commons.utils.match.Matcher;
+import io.onedev.commons.utils.match.PathMatcher;
+import io.onedev.commons.utils.match.StringMatcher;
+import io.onedev.server.OneDev;
 import io.onedev.server.SubscriptionService;
-import io.onedev.server.git.LastCommitsOfChildren;
+import io.onedev.server.annotation.*;
+import io.onedev.server.buildspec.BuildSpec;
+import io.onedev.server.exception.NotFoundException;
+import io.onedev.server.git.*;
+import io.onedev.server.git.service.GitService;
+import io.onedev.server.git.service.RefFacade;
+import io.onedev.server.git.signatureverification.SignatureVerificationService;
+import io.onedev.server.git.signatureverification.VerificationSuccessful;
+import io.onedev.server.model.Build.Status;
+import io.onedev.server.model.support.*;
+import io.onedev.server.model.support.build.*;
+import io.onedev.server.model.support.code.BranchProtection;
+import io.onedev.server.model.support.code.GitPackConfig;
+import io.onedev.server.model.support.code.TagProtection;
+import io.onedev.server.model.support.issue.BoardSpec;
+import io.onedev.server.model.support.issue.NamedIssueQuery;
+import io.onedev.server.model.support.issue.ProjectIssueSetting;
+import io.onedev.server.model.support.issue.TimesheetSetting;
+import io.onedev.server.model.support.issue.transitionspec.ManualSpec;
+import io.onedev.server.model.support.issue.transitionspec.TransitionSpec;
+import io.onedev.server.model.support.pack.NamedPackQuery;
+import io.onedev.server.model.support.pack.ProjectPackSetting;
+import io.onedev.server.model.support.pullrequest.MergeStrategy;
+import io.onedev.server.model.support.pullrequest.NamedPullRequestQuery;
+import io.onedev.server.model.support.pullrequest.ProjectPullRequestSetting;
+import io.onedev.server.model.support.pullrequest.PullRequestStackGraph;
+import io.onedev.server.model.support.wiki.SpecifiedPath;
 import io.onedev.server.model.support.wiki.WikiFolder;
 import io.onedev.server.model.support.wiki.WikiSetting;
-import io.onedev.server.model.support.wiki.SpecifiedPath;
-
-import static io.onedev.commons.utils.match.WildcardUtils.matchPath;
-import static io.onedev.server.model.Project.PROP_NAME;
-import static io.onedev.server.model.Project.PROP_PATH;
-import static io.onedev.server.search.entity.EntitySort.Direction.DESCENDING;
-import static io.onedev.server.web.translation.Translation._T;
-
-import java.io.File;
-import java.io.Serial;
-import java.lang.reflect.InvocationTargetException;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.Stack;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
-
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Index;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import io.onedev.server.model.support.workspace.NamedWorkspaceQuery;
+import io.onedev.server.model.support.workspace.ProjectWorkspaceSetting;
+import io.onedev.server.model.support.workspace.spec.WorkspaceSpec;
+import io.onedev.server.search.entity.SortField;
+import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.*;
+import io.onedev.server.util.HierarchicalContext;
+import io.onedev.server.util.StatusInfo;
+import io.onedev.server.util.diff.WhitespaceOption;
+import io.onedev.server.util.facade.ProjectFacade;
+import io.onedev.server.util.patternset.PatternSet;
+import io.onedev.server.util.usermatch.UserMatch;
+import io.onedev.server.web.page.project.setting.ContributedProjectSetting;
+import io.onedev.server.web.util.ProjectAware;
+import io.onedev.server.workspace.WorkspaceQueryPersonalizationService;
+import io.onedev.server.xodus.CommitInfoService;
+import jakarta.persistence.*;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
-
 import org.apache.commons.collections4.map.AbstractReferenceMap.ReferenceStrength;
 import org.apache.commons.collections4.map.ReferenceMap;
 import org.apache.commons.lang3.SerializationUtils;
@@ -66,93 +81,19 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 
-import com.google.common.base.Optional;
-import com.google.common.base.Preconditions;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
+import java.io.File;
+import java.io.Serial;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
-import io.onedev.commons.utils.ExplicitException;
-import io.onedev.commons.utils.LinearRange;
-import io.onedev.commons.utils.PathUtils;
-import io.onedev.commons.utils.StringUtils;
-import io.onedev.commons.utils.match.Matcher;
-import io.onedev.commons.utils.match.PathMatcher;
-import io.onedev.commons.utils.match.StringMatcher;
-import io.onedev.server.OneDev;
-import io.onedev.server.annotation.DependsOn;
-import io.onedev.server.annotation.Editable;
-import io.onedev.server.annotation.Multiline;
-import io.onedev.server.annotation.ProjectKey;
-import io.onedev.server.annotation.ProjectName;
-import io.onedev.server.annotation.SubscriptionRequired;
-import io.onedev.server.buildspec.BuildSpec;
-import io.onedev.server.exception.NotFoundException;
-import io.onedev.server.git.BlameBlock;
-import io.onedev.server.git.Blob;
-import io.onedev.server.git.BlobIdent;
-import io.onedev.server.git.BlobIdentFilter;
-import io.onedev.server.git.GitUtils;
-import io.onedev.server.git.LfsObject;
-import io.onedev.server.git.service.CommitMessageError;
-import io.onedev.server.git.service.GitService;
-import io.onedev.server.git.service.RefFacade;
-import io.onedev.server.git.signatureverification.SignatureVerificationService;
-import io.onedev.server.git.signatureverification.VerificationSuccessful;
-import io.onedev.server.model.Build.Status;
-import io.onedev.server.model.support.CodeIndexingSetting;
-import io.onedev.server.model.support.LabelSupport;
-import io.onedev.server.model.support.NamedCodeCommentQuery;
-import io.onedev.server.model.support.NamedCommitQuery;
-import io.onedev.server.model.support.ProjectAiSetting;
-import io.onedev.server.model.support.WebHook;
-import io.onedev.server.model.support.build.BuildPreservation;
-import io.onedev.server.model.support.build.DefaultFixedIssueFilter;
-import io.onedev.server.model.support.build.JobProperty;
-import io.onedev.server.model.support.build.JobSecret;
-import io.onedev.server.model.support.build.NamedBuildQuery;
-import io.onedev.server.model.support.build.ProjectBuildSetting;
-import io.onedev.server.model.support.code.BranchProtection;
-import io.onedev.server.model.support.code.GitPackConfig;
-import io.onedev.server.model.support.code.TagProtection;
-import io.onedev.server.model.support.issue.BoardSpec;
-import io.onedev.server.model.support.issue.NamedIssueQuery;
-import io.onedev.server.model.support.issue.ProjectIssueSetting;
-import io.onedev.server.model.support.issue.TimesheetSetting;
-import io.onedev.server.model.support.issue.transitionspec.ManualSpec;
-import io.onedev.server.model.support.issue.transitionspec.TransitionSpec;
-import io.onedev.server.model.support.pack.NamedPackQuery;
-import io.onedev.server.model.support.pack.ProjectPackSetting;
-import io.onedev.server.model.support.pullrequest.MergeStrategy;
-import io.onedev.server.model.support.pullrequest.NamedPullRequestQuery;
-import io.onedev.server.model.support.pullrequest.ProjectPullRequestSetting;
-import io.onedev.server.model.support.workspace.NamedWorkspaceQuery;
-import io.onedev.server.model.support.workspace.ProjectWorkspaceSetting;
-import io.onedev.server.model.support.workspace.spec.WorkspaceSpec;
-import io.onedev.server.search.entity.SortField;
-import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.BuildQueryPersonalizationService;
-import io.onedev.server.service.BuildService;
-import io.onedev.server.service.CodeCommentQueryPersonalizationService;
-import io.onedev.server.service.CommitQueryPersonalizationService;
-import io.onedev.server.service.EmailAddressService;
-import io.onedev.server.service.IssueQueryPersonalizationService;
-import io.onedev.server.service.IssueService;
-import io.onedev.server.service.PackQueryPersonalizationService;
-import io.onedev.server.service.ProjectService;
-import io.onedev.server.service.PullRequestQueryPersonalizationService;
-import io.onedev.server.service.SettingService;
-import io.onedev.server.service.UrlService;
-import io.onedev.server.service.UserService;
-import io.onedev.server.util.HierarchicalContext;
-import io.onedev.server.util.StatusInfo;
-import io.onedev.server.util.diff.WhitespaceOption;
-import io.onedev.server.util.facade.ProjectFacade;
-import io.onedev.server.util.patternset.PatternSet;
-import io.onedev.server.util.usermatch.UserMatch;
-import io.onedev.server.web.page.project.setting.ContributedProjectSetting;
-import io.onedev.server.web.util.ProjectAware;
-import io.onedev.server.workspace.WorkspaceQueryPersonalizationService;
-import io.onedev.server.xodus.CommitInfoService;
+import static io.onedev.commons.utils.match.WildcardUtils.matchPath;
+import static io.onedev.server.model.Project.PROP_NAME;
+import static io.onedev.server.model.Project.PROP_PATH;
+import static io.onedev.server.search.entity.EntitySort.Direction.DESCENDING;
+import static io.onedev.server.web.translation.Translation._T;
 
 @Entity
 @Table(
@@ -480,10 +421,16 @@ public class Project extends AbstractEntity implements LabelSupport<ProjectLabel
     private transient Map<ObjectId, Map<String, Collection<StatusInfo>>> commitStatusCache;
     
     private transient Map<ObjectId, Optional<RevCommit>> commitCache;
+
+	private record CommitPair(ObjectId base, ObjectId head) {}
+
+	private transient Map<CommitPair, List<String>> changedFilesByCommitPair;
     
     private transient Map<String, Optional<RefFacade>> refCache;
     
     private transient Optional<String> defaultBranch;
+
+	private transient PullRequestStackGraph pullRequestStackGraph;
     
     private transient Optional<IssueQueryPersonalization> issueQueryPersonalizationOfCurrentUserHolder;
     
@@ -819,6 +766,27 @@ public class Project extends AbstractEntity implements LabelSupport<ProjectLabel
 		getGitService().setDefaultBranch(this, defaultBranch);
 		this.defaultBranch = Optional.of(defaultBranch);
 	}
+
+	public boolean isPullRequestTrunkBranch(String branch) {
+		return branch.equals(getDefaultBranch()) || getPullRequestSetting().getTrunkBranches().contains(branch);
+	}
+
+	public Set<String> getPullRequestTrunkBranches() {
+		var branches = new HashSet<>(getPullRequestSetting().getTrunkBranches());
+		var defaultBranch = getDefaultBranch();
+		if (defaultBranch != null)
+			branches.add(defaultBranch);
+		return branches;
+	}
+
+	@Nullable
+	public PullRequestStackGraph getCachedPullRequestStackGraph() {
+		return pullRequestStackGraph;
+	}
+
+	public void cachePullRequestStackGraph(@Nullable PullRequestStackGraph graph) {
+		pullRequestStackGraph = graph;
+	}
 	
 	private Map<BlobIdent, Optional<Blob>> getBlobCache() {
 		if (blobCache == null) {
@@ -908,6 +876,20 @@ public class Project extends AbstractEntity implements LabelSupport<ProjectLabel
 			objectIdCache = new HashMap<>();
 		
 		objectIdCache.put(revision, Optional.fromNullable(objectId));
+	}
+
+	public List<String> getChangedFiles(ObjectId base, ObjectId head) {
+		if (changedFilesByCommitPair == null)
+			changedFilesByCommitPair = new HashMap<>();
+		return changedFilesByCommitPair.computeIfAbsent(new CommitPair(base.copy(), head.copy()), pair ->
+				List.copyOf(getGitService().getChangedFiles(this, pair.base(), pair.head(), null)));
+	}
+
+	public Collection<String> getChangedFiles(ObjectId base, ObjectId head, @Nullable Map<String, String> gitEnvs) {
+		if (gitEnvs == null || gitEnvs.isEmpty())
+			return getChangedFiles(base, head);
+		// A pre-receive hook may be reading objects from the push's quarantine directory.
+		return getGitService().getChangedFiles(this, base, head, gitEnvs);
 	}
 
 	public Map<String, Status> getCommitStatuses(ObjectId commitId, @Nullable PullRequest request, 
@@ -1734,19 +1716,6 @@ public class Project extends AbstractEntity implements LabelSupport<ProjectLabel
 		return getReachableBranches(commitId).stream().anyMatch(it->matchPath(branch, it));
 	}
 	
-	public boolean isReviewRequiredForModification(User user, String branch, @Nullable String file) {
-		return getBranchProtection(branch, user).isReviewRequiredForModification(file);
-	}
-	
-	public boolean canModifyBuildSpecRoughly(User user, String branch) {
-		return getBranchProtection(branch, user).canModifyBuildSpecRoughly(user);
-	}
-
-	public boolean isCommitSignatureRequiredButNoSigningKey(User user, String branch) {
-		return getBranchProtection(branch, user).isCommitSignatureRequired()
-				&& getSettingService().getGpgSetting().getSigningKey() == null;
-	}
-	
 	public boolean isCommitSignatureRequired(User user, String branch) {
 		return getBranchProtection(branch, user).isCommitSignatureRequired();
 	}
@@ -1759,34 +1728,7 @@ public class Project extends AbstractEntity implements LabelSupport<ProjectLabel
 		return getTagProtection(tag, user).isCommitSignatureRequired()
 				&& getSettingService().getGpgSetting().getSigningKey() == null;
 	}
-	
-	public boolean isReviewRequiredForPush(User user, String branch, ObjectId oldObjectId, 
-			ObjectId newObjectId, Map<String, String> gitEnvs) {
-		return getBranchProtection(branch, user).isReviewRequiredForPush(this, oldObjectId, newObjectId, gitEnvs);
-	}
-	
-	public boolean isBuildRequiredForModification(User user, String branch, @Nullable String file) {
-		return getBranchProtection(branch, user).isBuildRequiredForModification(file);
-	}
-	
-	public boolean isBuildRequiredForPush(User user, String branch, ObjectId oldObjectId, ObjectId newObjectId, 
-			Map<String, String> gitEnvs) {
-		return getBranchProtection(branch, user).isBuildRequiredForPush(this, oldObjectId, newObjectId, gitEnvs);
-	}
-	
-	@Nullable
-	public CommitMessageError checkCommitMessages(String branch, User user, ObjectId oldCommitId, ObjectId newCommitId,
-												  Map<String, String> gitEnvs) {
-		var protection = getBranchProtection(branch, user);
-		return getGitService().checkCommitMessages(protection, this, oldCommitId, newCommitId, gitEnvs);
-	}
 
-	public Collection<String> getViolatedFileTypes(String branch, User user, ObjectId oldCommitId, ObjectId newCommitId,
-												  Map<String, String> gitEnvs) {
-		var protection = getBranchProtection(branch, user);
-		return protection.getViolatedFileTypes(this, oldCommitId, newCommitId, gitEnvs);
-	}
-	
 	@Nullable
 	public List<String> readLines(BlobIdent blobIdent, WhitespaceOption whitespaceOption, boolean mustExist) {
 		Blob blob = getBlob(blobIdent, mustExist);

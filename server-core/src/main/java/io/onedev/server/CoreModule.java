@@ -129,6 +129,7 @@ import io.onedev.server.markdown.MarkdownService;
 import io.onedev.server.model.support.administration.GroovyScript;
 import io.onedev.server.model.support.administration.authenticator.Authenticator;
 import io.onedev.server.model.support.administration.workspaceprovisioner.WorkspaceProvisioner;
+import io.onedev.server.model.support.pullrequest.PullRequestMergePlan;
 import io.onedev.server.notification.BuildNotificationManager;
 import io.onedev.server.notification.CodeCommentNotificationManager;
 import io.onedev.server.notification.CommitNotificationManager;
@@ -263,12 +264,11 @@ import io.onedev.server.service.PullRequestMentionService;
 import io.onedev.server.service.PullRequestQueryPersonalizationService;
 import io.onedev.server.service.PullRequestReactionService;
 import io.onedev.server.service.PullRequestReviewService;
-import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.PullRequestTouchService;
 import io.onedev.server.service.PullRequestUpdateService;
 import io.onedev.server.service.PullRequestWatchService;
 import io.onedev.server.service.ResourceService;
-import io.onedev.server.service.ReviewedDiffService;
+import io.onedev.server.service.ReviewedFileService;
 import io.onedev.server.service.RoleService;
 import io.onedev.server.service.RunCacheService;
 import io.onedev.server.service.SettingService;
@@ -352,12 +352,11 @@ import io.onedev.server.service.impl.DefaultPullRequestMentionService;
 import io.onedev.server.service.impl.DefaultPullRequestQueryPersonalizationService;
 import io.onedev.server.service.impl.DefaultPullRequestReactionService;
 import io.onedev.server.service.impl.DefaultPullRequestReviewService;
-import io.onedev.server.service.impl.DefaultPullRequestService;
 import io.onedev.server.service.impl.DefaultPullRequestTouchService;
 import io.onedev.server.service.impl.DefaultPullRequestUpdateService;
 import io.onedev.server.service.impl.DefaultPullRequestWatchService;
 import io.onedev.server.service.impl.DefaultResourceService;
-import io.onedev.server.service.impl.DefaultReviewedDiffService;
+import io.onedev.server.service.impl.DefaultReviewedFileService;
 import io.onedev.server.service.impl.DefaultRoleService;
 import io.onedev.server.service.impl.DefaultRunCacheService;
 import io.onedev.server.service.impl.DefaultSettingService;
@@ -515,7 +514,6 @@ public class CoreModule extends AbstractPluginModule {
 		bind(TaskScheduler.class).to(DefaultTaskScheduler.class);
 		bind(PullRequestCommentService.class).to(DefaultPullRequestCommentService.class);
 		bind(CodeCommentService.class).to(DefaultCodeCommentService.class);
-		bind(PullRequestService.class).to(DefaultPullRequestService.class);
 		bind(PullRequestUpdateService.class).to(DefaultPullRequestUpdateService.class);
 		bind(ProjectService.class).to(DefaultProjectService.class);
 		bind(ProjectLastEventDateService.class).to(DefaultProjectLastEventDateService.class);
@@ -612,7 +610,7 @@ public class CoreModule extends AbstractPluginModule {
 		bind(PackBlobService.class).to(DefaultPackBlobService.class);
 		bind(PackBlobReferenceService.class).to(DefaultPackBlobReferenceService.class);
 		bind(AccessTokenAuthorizationService.class).to(DefaultAccessTokenAuthorizationService.class);
-		bind(ReviewedDiffService.class).to(DefaultReviewedDiffService.class);
+		bind(ReviewedFileService.class).to(DefaultReviewedFileService.class);
 		bind(OAuthTokenService.class).to(DefaultOAuthTokenService.class);
 		bind(IssueReactionService.class).to(DefaultIssueReactionService.class);
 		bind(IssueCommentReactionService.class).to(DefaultIssueCommentReactionService.class);
@@ -897,6 +895,11 @@ public class CoreModule extends AbstractPluginModule {
 							
 							@Override
 							public boolean shouldSerializeMember(Class definedIn, String fieldName) {
+								// Ignore obsolete merge-plan fields when reading older backups.
+								if (definedIn == PullRequestMergePlan.class && fieldName.equals("targetBranch")
+										|| definedIn == PullRequestMergePlan.Layer.class
+										&& (fieldName.equals("number") || fieldName.equals("sourceBranch")))
+									return false;
 								Field field = reflectionProvider.getField(definedIn, fieldName);
 								
 								return field.getAnnotation(XStreamOmitField.class) == null 

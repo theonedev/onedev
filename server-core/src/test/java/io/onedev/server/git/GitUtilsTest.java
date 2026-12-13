@@ -2,6 +2,9 @@ package io.onedev.server.git;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,18 +12,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import io.onedev.commons.utils.ZipUtils;
+import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.diff.DiffEntry.ChangeType;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.ObjectLoader;
+import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.transport.PacketLineOut;
@@ -31,6 +43,7 @@ import org.junit.jupiter.api.Test;
 import com.google.common.collect.Sets;
 import com.google.common.io.Resources;
 
+import io.onedev.commons.utils.ExplicitException;
 import io.onedev.commons.utils.FileUtils;
 
 public class GitUtilsTest extends AbstractGitTest {
@@ -124,109 +137,54 @@ public class GitUtilsTest extends AbstractGitTest {
 	}
 
 	@Test
-	public void testRebaseWithoutConflicts() throws Exception {
-		addFileAndCommit("initial", "", "initial");
-		git.checkout().setCreateBranch(true).setName("dev").call();
-		addFileAndCommit("dev1", "", "dev1");
-		addFileAndCommit("dev2", "", "dev2");
-		git.checkout().setName("main").call();
-		addFileAndCommit("main1", "", "main1");
-		addFileAndCommit("main2", "", "main2");
-		ObjectId mainId = git.getRepository().resolve("main");
-		ObjectId newCommitId = GitUtils.rebase(git.getRepository(), git.getRepository().resolve("dev"), mainId, user);
-		try (	RevWalk revWalk = new RevWalk(git.getRepository());
-				TreeWalk treeWalk = new TreeWalk(git.getRepository())) {
-			RevCommit newCommit = revWalk.parseCommit(newCommitId);
-			treeWalk.addTree(newCommit.getTree());
-			Set<String> files = new HashSet<>();
-			while (treeWalk.next()) {
-				files.add(treeWalk.getPathString());
-			}
-			assertEquals(Sets.newHashSet("initial", "dev1", "dev2", "main1", "main2"), files);
-			assertEquals("dev2", newCommit.getFullMessage());
-			assertEquals(1, newCommit.getParentCount());
-			
-			treeWalk.reset();
-			newCommit = revWalk.parseCommit(newCommit.getParent(0));
-			treeWalk.addTree(newCommit.getTree());
-			files = new HashSet<>();
-			while (treeWalk.next()) {
-				files.add(treeWalk.getPathString());
-			}
-			assertEquals(Sets.newHashSet("initial", "dev1", "main1", "main2"), files);
-			assertEquals("dev1", newCommit.getFullMessage());
-			assertEquals(1, newCommit.getParentCount());
-			
-			assertEquals(mainId, newCommit.getParent(0));
-		}
+	void checksReadOnlyTipsBeforeUpdatingAnyRefs() throws Exception {
+		var repository = git.getRepository();
+		var trunk = "refs/heads/main";
+		var source = "refs/heads/source";
+		var merge = "refs/pull/1/merge";
+		var base = ObjectId.fromString(addFileAndCommit("base", "base", "Base"));
+		var newTrunk = writeCommit(base, "New trunk", base);
+		updateRef(source, newTrunk.name(), null);
+		var updates = Map.of(trunk, newTrunk, merge, newTrunk);
+
+		assertFalse(GitUtils.updateRefsAtomically(repository, Map.of(trunk, base, merge, ObjectId.zeroId(), source, base), updates, false));
+		assertEquals(base, repository.resolve(trunk));
+		assertNull(repository.resolve(merge));
+		assertTrue(GitUtils.updateRefsAtomically(repository, Map.of(trunk, base, merge, ObjectId.zeroId(), source, newTrunk), updates, false));
+		assertEquals(newTrunk, repository.resolve(trunk));
+		assertEquals(newTrunk, repository.resolve(merge));
 	}
 
 	@Test
-	public void testRebaseWithoutChange() throws Exception {
-		addFileAndCommit("initial", "", "initial");
-		git.checkout().setCreateBranch(true).setName("dev").call();
-		String commitHash1 = addFileAndCommit("dev1", "", "dev1");
-		String commitHash2 = addFileAndCommit("dev2", "", "dev2");
-		ObjectId mainId = git.getRepository().resolve("main");
-		ObjectId newCommitId = GitUtils.rebase(git.getRepository(), git.getRepository().resolve("dev"), mainId, user);
-		try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-			assertEquals(commitHash2, newCommitId.name());
-			assertEquals(commitHash1, revWalk.parseCommit(newCommitId).getParent(0).name());
+	void busySurvivorReleasesTrunkForAnotherLanding() throws Exception {
+		var repository = git.getRepository();
+		var trunk = "refs/heads/main";
+		var survivor = "refs/heads/survivor";
+		var base = ObjectId.fromString(addFileAndCommit("base", "base", "Base"));
+		var next = writeCommit(base, "Next", base);
+		updateRef(survivor, base.name(), null);
+		var config = repository.getConfig();
+		config.load();
+		config.setInt("core", null, "filesRefLockTimeout", 8000);
+		config.save();
+		var expected = new LinkedHashMap<String, ObjectId>();
+		expected.put(trunk, base);
+		expected.put(survivor, base);
+		var updates = Map.of(survivor, next);
+		var lock = Files.createFile(repository.getDirectory().toPath().resolve(survivor + ".lock"));
+		try {
+			var busy = assertTimeout(Duration.ofSeconds(3), () -> assertThrows(ExplicitException.class,
+					() -> GitUtils.updateRefsAtomically(repository, expected, updates, true)));
+			assertEquals("A branch is busy", busy.getMessage());
+			assertEquals(base, repository.resolve(survivor));
+			assertTrue(GitUtils.updateRefsAtomically(repository, Map.of(trunk, base), Map.of(trunk, next), false));
+		} finally {
+			Files.delete(lock);
 		}
+		assertFalse(GitUtils.updateRefsAtomically(repository, expected, updates, true));
+		assertEquals(base, repository.resolve(survivor));
 	}
-	
-	@Test
-	public void testRebaseWithConflicts() throws Exception {
-		addFileAndCommit("initial", "", "initial");
-		git.checkout().setCreateBranch(true).setName("dev").call();
-		addFileAndCommit("dev1", "", "dev1");
-		addFileAndCommit("conflict", "1", "dev2");
-		git.checkout().setName("main").call();
-		addFileAndCommit("main1", "", "main1");
-		addFileAndCommit("conflict", "2", "main2");
-		assertNull(GitUtils.rebase(git.getRepository(), git.getRepository().resolve("dev"), 
-				git.getRepository().resolve("main"), user));
-	}
-	
-	@Test
-	public void testRebaseWithEmptyCommit() throws Exception {
-		addFileAndCommit("initial", "", "initial");
-		git.checkout().setCreateBranch(true).setName("dev").call();
-		addFileAndCommit("dev1", "", "dev1");
-		git.commit().setAllowEmpty(true).setMessage("empty").call();
-		addFileAndCommit("dev2", "", "dev2");
-		git.checkout().setName("main").call();
-		addFileAndCommit("main1", "", "main1");
-		addFileAndCommit("main2", "", "main2");
-		ObjectId mainId = git.getRepository().resolve("main");
-		ObjectId newCommitId = GitUtils.rebase(git.getRepository(), git.getRepository().resolve("dev"), mainId, user);
-		try (	RevWalk revWalk = new RevWalk(git.getRepository());
-				TreeWalk treeWalk = new TreeWalk(git.getRepository())) {
-			RevCommit newCommit = revWalk.parseCommit(newCommitId);
-			treeWalk.addTree(newCommit.getTree());
-			Set<String> files = new HashSet<>();
-			while (treeWalk.next()) {
-				files.add(treeWalk.getPathString());
-			}
-			assertEquals(Sets.newHashSet("initial", "dev1", "dev2", "main1", "main2"), files);
-			assertEquals("dev2", newCommit.getFullMessage());
-			assertEquals(1, newCommit.getParentCount());
-			
-			treeWalk.reset();
-			newCommit = revWalk.parseCommit(newCommit.getParent(0));
-			treeWalk.addTree(newCommit.getTree());
-			files = new HashSet<>();
-			while (treeWalk.next()) {
-				files.add(treeWalk.getPathString());
-			}
-			assertEquals(Sets.newHashSet("initial", "dev1", "main1", "main2"), files);
-			assertEquals("dev1", newCommit.getFullMessage());
-			assertEquals(1, newCommit.getParentCount());
-			
-			assertEquals(mainId, newCommit.getParent(0));
-		}
-	}
-	
+
 	@Test
 	public void testMergeWithoutConflicts() throws Exception {
 		addFileAndCommit("initial", "", "initial");
@@ -236,13 +194,14 @@ public class GitUtilsTest extends AbstractGitTest {
 		git.checkout().setName("main").call();
 		addFileAndCommit("main1", "", "main1");
 		addFileAndCommit("main2", "", "main2");
-		ObjectId mainId = git.getRepository().resolve("main");
-		ObjectId devId = git.getRepository().resolve("dev");
-		ObjectId mergeCommitId = GitUtils.merge(git.getRepository(), mainId, devId, false, 
-				user, user, "merge commit", false);
+		var repository = git.getRepository();
+		ObjectId mainId = repository.resolve("main");
+		ObjectId devId = repository.resolve("dev");
+		var merge = mergeBranches(repository, mainId, devId);
+		assertNull(merge.failure());
 		try (	RevWalk revWalk = new RevWalk(git.getRepository());
 				TreeWalk treeWalk = new TreeWalk(git.getRepository())) {
-			RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
+			RevCommit mergeCommit = revWalk.parseCommit(merge.commit());
 			treeWalk.addTree(mergeCommit.getTree());
 			Set<String> files = new HashSet<>();
 			while (treeWalk.next()) {
@@ -264,23 +223,13 @@ public class GitUtilsTest extends AbstractGitTest {
 		git.checkout().setName("main").call();
 		addFileAndCommit("main1", "", "main1");
 		addFileAndCommit("conflict", "2", "main2");
-		assertNull(GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", false));
-		
-		ObjectId mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", true);
-		assertNotNull(mergeCommitId);
-		
-		try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-			RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-			TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "conflict", mergeCommit.getTree());
-			BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), "conflict", FileMode.REGULAR_FILE.getBits());
-			Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-			assertEquals("1", blob.getText().getContent());
-		}
-		assertEquals(Set.of("conflict", "dev1"), GitUtils.getChangedFiles(
-				git.getRepository(), git.getRepository().resolve("main"), mergeCommitId));
-		
+
+		var repository = git.getRepository();
+		assertMergeConflict(repository);
+		var mergedTree = mergeTreePreferring(repository, "dev", "main");
+		assertEquals("1", readText(repository, mergedTree, "conflict"));
+		assertEquals(Set.of("conflict", "dev1"), GitUtils.getChangedFilesBetweenTrees(
+				repository, repository.resolve("main^{tree}"), mergedTree));
 	}
 	
 	@Test
@@ -291,16 +240,11 @@ public class GitUtilsTest extends AbstractGitTest {
 		git.checkout().setName("main").call();
 		addFileAndCommit("file", "1", "main");
 
-		assertNull(GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", false));
-		
-		ObjectId mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", true);
-		assertNotNull(mergeCommitId);
-		
-		try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-			RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-			assertNull(TreeWalk.forPath(git.getRepository(), "file", mergeCommit.getTree()));
+		var repository = git.getRepository();
+		assertMergeConflict(repository);
+		var mergedTree = mergeTreePreferring(repository, "dev", "main");
+		try (var treeWalk = TreeWalk.forPath(repository, "file", mergedTree)) {
+			assertNull(treeWalk);
 		}
 	}
 	
@@ -333,42 +277,15 @@ public class GitUtilsTest extends AbstractGitTest {
 		
 		addFileAndCommit("dir2/file", "111\n222\n333\n444\n555\naaa\n", "add dir2/file");
 		
-		assertNull(GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", false));
-		
-		ObjectId mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("dev"),
-				git.getRepository().resolve("main"), false, user, user, "merge commit", true);
-		assertNotNull(mergeCommitId);
-		
-		try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-			RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-			TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "dir1/file", mergeCommit.getTree());
-			BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), "dir1/file", FileMode.REGULAR_FILE.getBits());
-			Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-			assertEquals(2000, blob.getBytes().length);
-			
-			treeWalk = TreeWalk.forPath(git.getRepository(), "dir2/file", mergeCommit.getTree());
-			blobIdent = new BlobIdent(mergeCommit.name(), "dir2/file", FileMode.REGULAR_FILE.getBits());
-			blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-			assertEquals("111\n222\n333\n444\n555\naaa\n", blob.getText().getContent());
-		}
-		
-		mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"),
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", true);
-		assertNotNull(mergeCommitId);
-		
-		try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-			RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-			TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "dir1/file", mergeCommit.getTree());
-			BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), "dir1/file", FileMode.REGULAR_FILE.getBits());
-			Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-			assertEquals(1000, blob.getBytes().length);
-			
-			treeWalk = TreeWalk.forPath(git.getRepository(), "dir2/file", mergeCommit.getTree());
-			blobIdent = new BlobIdent(mergeCommit.name(), "dir2/file", FileMode.REGULAR_FILE.getBits());
-			blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-			assertEquals("111\n222\n333\n444\n555\n", blob.getText().getContent());
-		}
+		var repository = git.getRepository();
+		assertMergeConflict(repository);
+		var mainTree = mergeTreePreferring(repository, "main", "dev");
+		assertEquals(2000, readBlob(repository, mainTree, "dir1/file").getSize());
+		assertEquals("111\n222\n333\n444\n555\naaa\n", readText(repository, mainTree, "dir2/file"));
+
+		var devTree = mergeTreePreferring(repository, "dev", "main");
+		assertEquals(1000, readBlob(repository, devTree, "dir1/file").getSize());
+		assertEquals("111\n222\n333\n444\n555\n", readText(repository, devTree, "dir2/file"));
 	}
 	
 	@Test
@@ -383,39 +300,16 @@ public class GitUtilsTest extends AbstractGitTest {
 		git.checkout().setName("dev").call();
 		addFileAndCommit("newpath", "2", "new path");
 
-		ObjectId mergeCommitId;
-
-		mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", false);
-		
-		assertNull(mergeCommitId);
-		
-		mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("dev"),
-				git.getRepository().resolve("main"), false, user, user, "merge commit", true);
-		assertNotNull(mergeCommitId);
-		
-		try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-			RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-			TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "newpath", mergeCommit.getTree());
+		var repository = git.getRepository();
+		assertMergeConflict(repository);
+		var mainTree = mergeTreePreferring(repository, "main", "dev");
+		try (var treeWalk = TreeWalk.forPath(repository, "newpath", mainTree)) {
 			assertEquals(FileMode.TREE, treeWalk.getFileMode());
-			
-			treeWalk = TreeWalk.forPath(git.getRepository(), "newpath/file", mergeCommit.getTree());
-			BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), "newpath/file", FileMode.REGULAR_FILE.getBits());
-			Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-			assertEquals("1", blob.getText().getContent());
 		}
-		
-		mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"),
-				git.getRepository().resolve("dev"), false, user, user, "merge commit", true);
-		assertNotNull(mergeCommitId);
-		
-		try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-			RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-			TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "newpath", mergeCommit.getTree());
-			BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), "newpath", FileMode.REGULAR_FILE.getBits());
-			Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-			assertEquals("2", blob.getText().getContent());
-		}
+		assertEquals("1", readText(repository, mainTree, "newpath/file"));
+
+		var devTree = mergeTreePreferring(repository, "dev", "main");
+		assertEquals("2", readText(repository, devTree, "newpath"));
 	}	
 	
 	@Test
@@ -426,27 +320,11 @@ public class GitUtilsTest extends AbstractGitTest {
 		try (InputStream is = Resources.getResource(GitUtilsTest.class, "git-conflict-link-link.zip").openStream()) {
 			ZipUtils.unzip(is, tempDir);
 			try (Git git = Git.open(tempDir)) {
-				ObjectId mergeCommitId;
-
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-						git.getRepository().resolve("dev"), false, user, user, "merge commit", false);
-				
-				assertNull(mergeCommitId);
-
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("dev"),
-						git.getRepository().resolve("main"), false, user, user, "merge commit", true);
-				
-				assertNotNull(mergeCommitId);
-				
-				try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-					RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-					TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "lib", mergeCommit.getTree());
-					assertTrue(treeWalk != null && treeWalk.getFileMode(0) == FileMode.GITLINK);
-					treeWalk = TreeWalk.forPath(git.getRepository(), ".gitmodules", mergeCommit.getTree());
-					BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), ".gitmodules", FileMode.GITLINK.getBits());
-					Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-					assertTrue(blob.getText().getContent().trim().endsWith("/home/robin/temp/lib"));
-				}
+				var repository = git.getRepository();
+				assertMergeConflict(repository);
+				var mainTree = mergeTreePreferring(repository, "main", "dev");
+				assertGitLink(repository, mainTree);
+				assertTrue(readText(repository, mainTree, ".gitmodules").trim().endsWith("/home/robin/temp/lib"));
 			}
 		} finally {
 			FileUtils.deletePath(tempDir, 3);
@@ -461,40 +339,14 @@ public class GitUtilsTest extends AbstractGitTest {
 		try (InputStream is = Resources.getResource(GitUtilsTest.class, "git-conflict-link-file.zip").openStream()) {
 			ZipUtils.unzip(is, tempDir);
 			try (Git git = Git.open(tempDir)) {
-				ObjectId mergeCommitId;
+				var repository = git.getRepository();
+				assertMergeConflict(repository);
+				var mainTree = mergeTreePreferring(repository, "main", "dev");
+				assertGitLink(repository, mainTree);
+				assertTrue(readText(repository, mainTree, ".gitmodules").trim().endsWith("/home/robin/temp/lib"));
 
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-						git.getRepository().resolve("dev"), false, user, user, "merge commit", false);
-				
-				assertNull(mergeCommitId);
-				
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("dev"),
-						git.getRepository().resolve("main"), false, user, user, "merge commit", true);
-				
-				assertNotNull(mergeCommitId);
-				
-				try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-					RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-					TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "lib", mergeCommit.getTree());
-					assertTrue(treeWalk != null && treeWalk.getFileMode(0) == FileMode.GITLINK);
-					treeWalk = TreeWalk.forPath(git.getRepository(), ".gitmodules", mergeCommit.getTree());
-					BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), ".gitmodules", FileMode.GITLINK.getBits());
-					Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-					assertTrue(blob.getText().getContent().trim().endsWith("/home/robin/temp/lib"));
-				}
-				
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"),
-						git.getRepository().resolve("dev"), false, user, user, "merge commit", true);
-				
-				assertNotNull(mergeCommitId);
-				
-				try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-					RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-					TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "lib", mergeCommit.getTree());
-					BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), "lib", FileMode.REGULAR_FILE.getBits());
-					Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-					assertEquals("lib", blob.getText().getContent().trim());
-				}
+				var devTree = mergeTreePreferring(repository, "dev", "main");
+				assertEquals("lib", readText(repository, devTree, "lib").trim());
 			}
 		} finally {
 			FileUtils.deletePath(tempDir, 3);
@@ -510,46 +362,60 @@ public class GitUtilsTest extends AbstractGitTest {
 		try (InputStream is = Resources.getResource(GitUtilsTest.class, "git-conflict-link-dir.zip").openStream()) {
 			ZipUtils.unzip(is, tempDir);
 			try (Git git = Git.open(tempDir)) {
-				ObjectId mergeCommitId;
+				var repository = git.getRepository();
+				assertMergeConflict(repository);
+				var mainTree = mergeTreePreferring(repository, "main", "dev");
+				assertGitLink(repository, mainTree);
+				assertTrue(readText(repository, mainTree, ".gitmodules").trim().endsWith("/home/robin/temp/lib/"));
 
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"), 
-						git.getRepository().resolve("dev"), false, user, user, "merge commit", false);
-				
-				assertNull(mergeCommitId);
-				
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("dev"),
-						git.getRepository().resolve("main"), false, user, user, "merge commit", true);
-				
-				assertNotNull(mergeCommitId);
-				
-				try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-					RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-					TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "lib", mergeCommit.getTree());
-					assertTrue(treeWalk != null && treeWalk.getFileMode(0) == FileMode.GITLINK);
-					treeWalk = TreeWalk.forPath(git.getRepository(), ".gitmodules", mergeCommit.getTree());
-					BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), ".gitmodules", FileMode.GITLINK.getBits());
-					Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-					assertTrue(blob.getText().getContent().trim().endsWith("/home/robin/temp/lib/"));
-				}
-				
-				mergeCommitId = GitUtils.merge(git.getRepository(), git.getRepository().resolve("main"),
-						git.getRepository().resolve("dev"), false, user, user, "merge commit", true);
-				
-				assertNotNull(mergeCommitId);
-				
-				try (	RevWalk revWalk = new RevWalk(git.getRepository())) {
-					RevCommit mergeCommit = revWalk.parseCommit(mergeCommitId);
-					TreeWalk treeWalk = TreeWalk.forPath(git.getRepository(), "lib/file", mergeCommit.getTree());
-					BlobIdent blobIdent = new BlobIdent(mergeCommit.name(), "lib/file", FileMode.REGULAR_FILE.getBits());
-					Blob blob = new Blob(blobIdent, treeWalk.getObjectId(0), treeWalk.getObjectReader());
-					assertTrue(blob.getText().getContent().length() == 0);
-				}
+				var devTree = mergeTreePreferring(repository, "dev", "main");
+				assertEquals("", readText(repository, devTree, "lib/file"));
 			}
 		} finally {
 			deleteDir(tempDir, 3);
 		}			
 	}	
-		
+
+	private PullRequestMergeResult mergeBranches(Repository repository, ObjectId main, ObjectId dev) throws IOException {
+		var base = new ComparisonBase(GitUtils.getMergeBase(repository, main, dev), true);
+		return PullRequestGit.merge(repository, MergeStrategy.CREATE_MERGE_COMMIT, base,
+				dev, main, List.of(), user, user, "merge commit", null);
+	}
+
+	private void assertMergeConflict(Repository repository) throws IOException {
+		var result = mergeBranches(repository, repository.resolve("main"), repository.resolve("dev"));
+		assertNull(result.commit());
+		assertEquals(PullRequestMergeResult.Cause.MERGE_CONFLICT, result.failure().cause());
+	}
+
+	private static ObjectId mergeTreePreferring(Repository repository, String preferredBranch, String otherBranch)
+			throws IOException {
+		try (var walk = new RevWalk(repository); var inserter = repository.newObjectInserter()) {
+			var preferred = walk.parseCommit(repository.resolve(preferredBranch));
+			var tree = GitUtils.mergeTree(repository, inserter, null, preferred, repository.resolve(otherBranch),
+					preferred, new HashSet<>());
+			inserter.flush();
+			return tree;
+		}
+	}
+
+	private static void assertGitLink(Repository repository, ObjectId tree) throws IOException {
+		try (var walk = TreeWalk.forPath(repository, "lib", tree)) {
+			assertNotNull(walk);
+			assertEquals(FileMode.GITLINK, walk.getFileMode(0));
+		}
+	}
+
+	private static ObjectLoader readBlob(Repository repository, ObjectId tree, String path) throws IOException {
+		try (var walk = TreeWalk.forPath(repository, path, tree)) {
+			return repository.open(walk.getObjectId(0));
+		}
+	}
+
+	private static String readText(Repository repository, ObjectId tree, String path) throws IOException {
+		return new String(readBlob(repository, tree, path).getBytes(), StandardCharsets.UTF_8);
+	}
+
 	@Test
 	public void testNormalizeForBranch() {
 		assertNull(GitUtils.normalizeForBranch(""));

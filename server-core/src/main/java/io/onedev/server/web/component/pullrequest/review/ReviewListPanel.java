@@ -71,11 +71,11 @@ public abstract class ReviewListPanel extends Panel {
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
-		add(new Label("shortage", () -> getPullRequest().getCheckError()) {
+		add(new Label("shortage", () -> getPullRequest().getReconciliationError()) {
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(getPullRequest().isNew() && getPullRequest().getCheckError() != null);
+				setVisible(getPullRequest().isNew() && getPullRequest().getReconciliationError() != null);
 			}
 		});
 		

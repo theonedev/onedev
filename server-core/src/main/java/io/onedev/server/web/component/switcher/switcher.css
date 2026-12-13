@@ -1,0 +1,58 @@
+.switcher {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 2px;
+	padding: 2px;
+	border-radius: 0.42rem;
+	background-color: var(--light);
+	border: 1px solid var(--light-gray);
+}
+.dark-mode .switcher {
+	background-color: var(--dark-mode-darker);
+	border-color: var(--dark-mode-lighter-dark);
+}
+.switcher-item {
+	appearance: none;
+	border: 0;
+	background: transparent;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	padding: 0.25rem 0.65rem;
+	border-radius: 0.32rem;
+	font-size: 0.84rem;
+	font-weight: 500;
+	line-height: 1.35;
+	white-space: nowrap;
+	text-decoration: none;
+	color: var(--gray);
+	cursor: pointer;
+	transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.switcher-item:hover {
+	color: var(--dark);
+}
+.switcher-item.active {
+	background-color: white;
+	color: var(--primary);
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(24, 28, 50, 0.08);
+}
+.dark-mode .switcher-item {
+	color: var(--dark-mode-gray);
+}
+.dark-mode .switcher-item:hover {
+	color: var(--dark-mode-light-gray);
+}
+.dark-mode .switcher-item.active {
+	background-color: var(--dark-mode-light-dark);
+	color: var(--primary);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.switcher-item:focus-visible,
+.dark-mode .switcher-item:focus-visible {
+	box-shadow: 0 0 0 2px var(--primary);
+}

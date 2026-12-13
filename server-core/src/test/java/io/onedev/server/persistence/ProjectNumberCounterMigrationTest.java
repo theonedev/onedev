@@ -73,7 +73,9 @@ public class ProjectNumberCounterMigrationTest {
         if (file.startsWith("Workspaces.xml"))
             additionalFields = "<forTaskAutomation>false</forTaskAutomation><mergeIfAcceptable>false</mergeIfAcceptable>";
         else if (file.startsWith("PullRequests.xml"))
-            additionalFields = "<baseCommitHash>0123456789abcdef0123456789abcdef01234567</baseCommitHash>";
+            additionalFields = "<baseCommitHash>0123456789abcdef0123456789abcdef01234567</baseCommitHash>"
+                    + "<sourceBranch>feature</sourceBranch><targetBranch>main</targetBranch>"
+                    + "<submitter>1</submitter><autoMerge><enabled>false</enabled></autoMerge>";
         Files.writeString(directory.resolve(file), "<list><entity><id>" + project + "</id><project>" + project
                 + "</project><title>Example title</title><numberScope>" + scope + "</numberScope><number>" + number
                 + "</number>" + additionalFields + "</entity></list>");

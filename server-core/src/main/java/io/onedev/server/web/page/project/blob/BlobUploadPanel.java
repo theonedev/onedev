@@ -1,6 +1,7 @@
 package io.onedev.server.web.page.project.blob;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.git.exception.BlobEditException;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.model.Project;
 import io.onedev.server.web.behavior.ReferenceInputBehavior;
@@ -80,11 +81,16 @@ public abstract class BlobUploadPanel extends Panel {
 					commitMessage = _T("Add files via upload");
 				
 				var upload = getUploadService().getUpload(uploadId);
+				ObjectId commitId;
 				try {
-					onCommitted(target, uploadFiles(upload, directory, commitMessage));
-				} finally {
-					upload.clear();
+					commitId = uploadFiles(upload, directory, commitMessage);
+				} catch (BlobEditException e) {
+					form.error(e.getMessage());
+					target.add(feedback);
+					return;
 				}
+				upload.clear();
+				onCommitted(target, commitId);
 			}
 
 			@Override

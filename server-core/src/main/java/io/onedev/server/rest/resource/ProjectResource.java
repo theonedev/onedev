@@ -44,7 +44,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.data.migration.VersionedXmlDoc;
+import io.onedev.server.event.ListenerRegistry;
+import io.onedev.server.event.project.TrunkBranchesChanged;
 import io.onedev.server.git.GitContributor;
+import io.onedev.server.git.GitUtils;
 import io.onedev.server.model.BaseAuthorization;
 import io.onedev.server.model.GroupAuthorization;
 import io.onedev.server.model.Iteration;
@@ -64,6 +67,7 @@ import io.onedev.server.model.support.pack.ProjectPackSetting;
 import io.onedev.server.model.support.pullrequest.ProjectPullRequestSetting;
 import io.onedev.server.model.support.wiki.WikiSetting;
 import io.onedev.server.model.support.workspace.ProjectWorkspaceSetting;
+import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.persistence.dao.EntityCriteria;
 import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.rest.annotation.EntityCreate;
@@ -86,6 +90,12 @@ public class ProjectResource {
 
 	@Inject
 	private ProjectService projectService;
+
+	@Inject
+	private TransactionService transactionService;
+
+	@Inject
+	private ListenerRegistry listenerRegistry;
 	
 	@Inject
 	private IterationService iterationService;
@@ -381,9 +391,9 @@ public class ProjectResource {
 		Project project = projectService.load(projectId);
 		if (!SecurityUtils.canManageProject(project))
 			throw new UnauthorizedException();
-		var boardSpecs = setting.getIssueSetting().getBoardSpecs();
-		if (boardSpecs != null) {
-			for (var boardSpec: boardSpecs)
+		var issueSetting = setting.getIssueSetting();
+		if (issueSetting != null && issueSetting.getBoardSpecs() != null) {
+			for (var boardSpec: issueSetting.getBoardSpecs())
 				boardSpec.populateEditColumns();
 		}
 		var violations = validator.validate(setting);
@@ -392,10 +402,21 @@ public class ProjectResource {
 			throw new ExplicitException(violation.getPropertyPath() + ": " + violation.getMessage());
 		}
 
+		var currentTrunks = project.getPullRequestSetting().getTrunkBranches();
+		var newTrunks = setting.getPullRequestSetting().getTrunkBranches();
+		for (var branch : newTrunks) {
+			if (!currentTrunks.contains(branch))
+				project.getObjectId(GitUtils.branch2ref(branch), true);
+		}
 		var oldAuditContent = VersionedXmlDoc.fromBean(ProjectSetting.from(project)).toXML();
-		setting.populate(project);
-		projectService.update(project);
-		auditService.audit(project, "changed project settings via RESTful API", oldAuditContent, VersionedXmlDoc.fromBean(setting).toXML());
+		transactionService.run(() -> {
+			var previousTrunks = currentTrunks.equals(newTrunks) ? null : project.getPullRequestTrunkBranches();
+			setting.fill(project);
+			projectService.update(project);
+			if (previousTrunks != null)
+				listenerRegistry.post(new TrunkBranchesChanged(SecurityUtils.getUser(), project, previousTrunks));
+			auditService.audit(project, "changed project settings via RESTful API", oldAuditContent, VersionedXmlDoc.fromBean(setting).toXML());
+		});
 		
 		return Response.ok().build();
     }
@@ -721,6 +742,7 @@ public class ProjectResource {
 		
 		private ArrayList<ContributedProjectSetting> contributedSettings = new ArrayList<>();
 
+		@NotNull
 		public ArrayList<@Valid BranchProtection> getBranchProtections() {
 			return branchProtections;
 		}
@@ -729,6 +751,7 @@ public class ProjectResource {
 			this.branchProtections = branchProtections;
 		}
 
+		@NotNull
 		public ArrayList<@Valid TagProtection> getTagProtections() {
 			return tagProtections;
 		}
@@ -748,6 +771,7 @@ public class ProjectResource {
 		}
 
 		@Valid
+		@NotNull
 		public ProjectIssueSetting getIssueSetting() {
 			return issueSetting;
 		}
@@ -757,6 +781,7 @@ public class ProjectResource {
 		}
 
 		@Valid
+		@NotNull
 		public ProjectBuildSetting getBuildSetting() {
 			return buildSetting;
 		}
@@ -766,6 +791,7 @@ public class ProjectResource {
 		}
 
 		@Valid
+		@NotNull
 		public ProjectPackSetting getPackSetting() {
 			return packSetting;
 		}
@@ -775,6 +801,7 @@ public class ProjectResource {
 		}
 
 		@Valid
+		@NotNull
 		public ProjectPullRequestSetting getPullRequestSetting() {
 			return pullRequestSetting;
 		}
@@ -784,6 +811,7 @@ public class ProjectResource {
 		}
 
 		@Valid
+		@NotNull
 		public ProjectWorkspaceSetting getWorkspaceSetting() {
 			return workspaceSetting;
 		}
@@ -808,6 +836,7 @@ public class ProjectResource {
 			this.namedCodeCommentQueries = namedCodeCommentQueries;
 		}
 
+		@NotNull
 		public ArrayList<@Valid WebHook> getWebHooks() {
 			return webHooks;
 		}
@@ -816,6 +845,7 @@ public class ProjectResource {
 			this.webHooks = webHooks;
 		}
 
+		@NotNull
 		public ArrayList<@Valid ContributedProjectSetting> getContributedSettings() {
 			return contributedSettings;
 		}
@@ -824,7 +854,7 @@ public class ProjectResource {
 			this.contributedSettings = contributedSettings;
 		}
 		
-		public void populate(Project project) {
+		public void fill(Project project) {
 			project.setBranchProtections(getBranchProtections());
 			project.setTagProtections(getTagProtections());
 			project.setBuildSetting(getBuildSetting());
@@ -842,24 +872,20 @@ public class ProjectResource {
 			project.setContributedSettings(contributedSettings);
 		}
 
-		protected void populateFrom(Project project) {
-			setBranchProtections(project.getBranchProtections());
-			setTagProtections(project.getTagProtections());
-			setBuildSetting(project.getBuildSetting());
-			setPackSetting(project.getPackSetting());
-			setIssueSetting(project.getIssueSetting());
-			setWikiSetting(project.getWikiSetting());
-			setNamedCodeCommentQueries(project.getNamedCodeCommentQueries());
-			setNamedCommitQueries(project.getNamedCommitQueries());
-			setPullRequestSetting(project.getPullRequestSetting());
-			setWorkspaceSetting(project.getWorkspaceSetting());
-			setWebHooks(project.getWebHooks());
-			getContributedSettings().addAll(project.getContributedSettings().values());
-		}
-
 		public static ProjectSetting from(Project project) {
 			ProjectSetting setting = new ProjectSetting();
-			setting.populateFrom(project);
+			setting.setBranchProtections(project.getBranchProtections());
+			setting.setTagProtections(project.getTagProtections());
+			setting.setBuildSetting(project.getBuildSetting());
+			setting.setPackSetting(project.getPackSetting());
+			setting.setIssueSetting(project.getIssueSetting());
+			setting.setWikiSetting(project.getWikiSetting());
+			setting.setNamedCodeCommentQueries(project.getNamedCodeCommentQueries());
+			setting.setNamedCommitQueries(project.getNamedCommitQueries());
+			setting.setPullRequestSetting(project.getPullRequestSetting());
+			setting.setWorkspaceSetting(project.getWorkspaceSetting());
+			setting.setWebHooks(project.getWebHooks());
+			setting.getContributedSettings().addAll(project.getContributedSettings().values());
 			return setting;
 		}
 

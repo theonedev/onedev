@@ -1,0 +1,49 @@
+.step-list {
+	counter-reset: step-list;
+}
+.step-list > .step-list-item {
+	position: relative;
+	padding-left: 2.3rem;
+	line-height: 1.55;
+	color: var(--gray-dark);
+}
+.dark-mode .step-list > .step-list-item {
+	color: var(--dark-mode-light-gray);
+}
+.step-list > .step-list-item:not([data-wicket-placeholder]) {
+	counter-increment: step-list;
+}
+.step-list > .step-list-item:has(~ .step-list-item:not([data-wicket-placeholder])) {
+	padding-bottom: 1.35rem;
+}
+.step-list > .step-list-item:has(~ .step-list-item:not([data-wicket-placeholder]))::before {
+	content: "";
+	position: absolute;
+	left: 11px;
+	top: 28px;
+	bottom: 5px;
+	border-left: 1px solid var(--secondary);
+}
+.dark-mode .step-list > .step-list-item:has(~ .step-list-item:not([data-wicket-placeholder]))::before {
+	border-left-color: var(--dark-mode-lighter-dark);
+}
+.step-list > .step-list-item::after {
+	content: counter(step-list);
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 23px;
+	height: 23px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.8rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	background-color: var(--light-primary);
+	color: var(--primary);
+}
+.dark-mode .step-list > .step-list-item::after {
+	background-color: var(--dark-mode-light-primary);
+}

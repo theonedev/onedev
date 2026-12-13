@@ -2,7 +2,6 @@ package io.onedev.server.web.page.project.blob.render.commitoption;
 
 import static io.onedev.server.web.translation.Translation._T;
 
-import java.text.MessageFormat;
 
 import io.onedev.server.web.util.DefaultCommitMessage;
 import io.onedev.server.web.util.DefaultCommitMessage.Operation;
@@ -45,16 +44,15 @@ import io.onedev.server.git.BlobContent;
 import io.onedev.server.git.BlobEdits;
 import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.GitUtils;
+import io.onedev.server.git.exception.BlobEditException;
 import io.onedev.server.git.exception.NotTreeException;
 import io.onedev.server.git.exception.ObjectAlreadyExistsException;
 import io.onedev.server.git.exception.ObsoleteCommitException;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.git.service.PathChange;
 import io.onedev.server.model.Project;
-import io.onedev.server.model.User;
 import io.onedev.server.model.support.code.ConventionalCommitChecker;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.util.FileExtension;
 import io.onedev.server.util.Provider;
 import io.onedev.server.util.diff.WhitespaceOption;
 import io.onedev.server.web.ajaxlistener.ConfirmLeaveListener;
@@ -272,69 +270,28 @@ public class CommitOptionPanel extends Panel {
 			target.add(form);
 			return false;
 		} else {
-			User user = SecurityUtils.getAuthUser();
 			String commitMessage = commitMessageBean.getCommitMessage();
 			if (commitMessage == null)
 				commitMessage = getDefaultCommitMessage();
-			var branchProtection = context.getProject().getBranchProtection(context.getBlobIdent().revision, user);
-			var errorMessage = branchProtection.checkCommitMessage(commitMessage, false);
-			if (errorMessage != null) {
-				form.error(errorMessage);
-				target.add(form);
-				return false;
-			}
 			String revision = context.getBlobIdent().revision;
-			ObjectId prevCommitId;
-			if (revision != null)
-				prevCommitId = context.getProject().getObjectId(revision, true);
-			else
-				prevCommitId = ObjectId.zeroId();
+			ObjectId prevCommitId = revision != null ? context.getProject().getObjectId(revision, true) : ObjectId.zeroId();
+			String refName = GitUtils.branch2ref(revision != null ? revision : "main");
 
-			if (revision == null)
-				revision = "main";
-			
-			String refName = GitUtils.branch2ref(revision);
-			
+			Map<String, BlobContent> newBlobs = new HashMap<>();
+			if (newContentProvider != null) {
+				int mode = context.getBlobIdent().isFile() ? context.getBlobIdent().mode : FileMode.REGULAR_FILE.getBits();
+				newBlobs.put(context.getNewPath(), new BlobContent(newContentProvider.get(), mode));
+			}
+
 			ObjectId newCommitId = null;
-			while(newCommitId == null) {
+			while (newCommitId == null) {
 				try {
-					Map<String, BlobContent> newBlobs = new HashMap<>();
-					if (newContentProvider != null) {
-						String newPath = context.getNewPath();
-						var blobType = FileExtension.getExtension(newPath);
-
-						var disallowedFileTypes = context.getProject().getBranchProtection(revision, user).getDisallowedFileTypes();
-						if (disallowedFileTypes.stream().anyMatch(type -> type.equalsIgnoreCase(blobType))) {
-							form.error(MessageFormat.format(_T("Not allowed file type: {0}"), blobType));
-							target.add(form);
-							return false;
-						}
-			
-						if (context.getProject().isReviewRequiredForModification(user, revision, newPath)) {
-							form.error(_T("Review required for this change. Please submit pull request instead"));
-							target.add(form);
-							return false;
-						} else if (context.getProject().isBuildRequiredForModification(user, revision, newPath)) {
-							form.error(_T("Build required for this change. Please submit pull request instead"));
-							target.add(form);
-							return false;
-						} else if (context.getProject().isCommitSignatureRequiredButNoSigningKey(user, revision)) {
-							form.error(_T("Signature required for this change, but no signing key is specified"));
-							target.add(form);
-							return false;
-						}
-						
-						int mode;
-						if (context.getBlobIdent().isFile())
-							mode = context.getBlobIdent().mode;
-						else
-							mode = FileMode.REGULAR_FILE.getBits();
-						newBlobs.put(context.getNewPath(), new BlobContent(newContentProvider.get(), mode));
-					}
-
-					newCommitId = getGitService().commit(context.getProject(), 
-							new BlobEdits(oldPaths, newBlobs), refName, prevCommitId, prevCommitId, 
-							user.asPerson(), commitMessage, false);
+					newCommitId = getGitService().commit(SecurityUtils.getSubject(), context.getProject(),
+							new BlobEdits(oldPaths, newBlobs), refName, prevCommitId, commitMessage);
+				} catch (BlobEditException e) {
+					form.error(e.getMessage());
+					target.add(form);
+					return false;
 				} catch (Exception e) {
 					ObjectAlreadyExistsException objectAlreadyExistsException = 
 							ExceptionUtils.find(e, ObjectAlreadyExistsException.class);

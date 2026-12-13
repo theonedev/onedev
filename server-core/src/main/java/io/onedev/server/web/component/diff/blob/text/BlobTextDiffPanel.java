@@ -258,6 +258,7 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 
 	protected abstract void onMark(AjaxRequestTarget target, DiffPlanarRange mark);
 
+	@Nullable
 	protected abstract String getMarkUrl(DiffPlanarRange mark);
 	
 	@Override
@@ -348,12 +349,15 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 								params.getParameterValue("param1").toInt(), 
 								params.getParameterValue("param2").toInt());
 						DiffPlanarRange markRange = getRange(params, "param3", "param4", "param5", "param6", "param7");
-						boolean whitespaceMismatch = markRange.isLeftSide() && !change.displaysOriginalTextForOldRange(markRange);
-						String markUrl = whitespaceMismatch ? "null" : "'" + escapeJavaScript(getMarkUrl(markRange)) + "'";
-						String markedText = whitespaceMismatch ? "" : escapeJavaScript(getMarkedText(markRange));
+						String markUrl = getMarkUrl(markRange);
+						boolean whitespaceMismatch = markUrl != null && markRange.isLeftSide()
+								&& !change.displaysOriginalTextForOldRange(markRange);
+						String markedText = markUrl != null && !whitespaceMismatch
+								? escapeJavaScript(getMarkedText(markRange)) : "";
 
 						script = String.format("onedev.server.blobTextDiff.openSelectionPopover('%s', %s, %s, %s, '%s', %s, %s);",
-								getMarkupId(), jsonOfPosition, convertToJson(markRange), markUrl, markedText, whitespaceMismatch,
+								getMarkupId(), jsonOfPosition, convertToJson(markRange), convertToJson(markUrl),
+								markedText, whitespaceMismatch,
 								SecurityUtils.getAuthUser()!=null && SecurityUtils.canWorkOnProject(change.getProject()));
 						target.appendJavaScript(script);
 						break;
@@ -531,6 +535,7 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 		translations.put("selection-crosses-hidden-lines", _T("The selection crosses hidden lines."));
 		translations.put("selection-includes-expanded-lines", _T("The selection includes expanded lines."));
 		translations.put("selection-spans-revisions", _T("The selection starts and ends in different revisions."));
+		translations.put("unable-to-comment-on-synthetic-commit", _T("Unable to comment on synthetic commit"));
 		translations.put("perma-link", _T("Permanent link of this selection")); 
 		translations.put("copy-to-clipboard", _T("Copy selected text to clipboard")); 
 		translations.put("add-selection-comment", _T("Add comment on this selection")); 

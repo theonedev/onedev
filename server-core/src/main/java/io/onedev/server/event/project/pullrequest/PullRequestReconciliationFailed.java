@@ -5,12 +5,12 @@ import java.util.Date;
 
 import io.onedev.server.model.PullRequest;
 
-public class PullRequestCheckFailed extends PullRequestEvent {
+public class PullRequestReconciliationFailed extends PullRequestEvent {
 	
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	public PullRequestCheckFailed(PullRequest request) {
+	public PullRequestReconciliationFailed(PullRequest request) {
 		super(null, new Date(), request);
 	}
 
@@ -21,7 +21,7 @@ public class PullRequestCheckFailed extends PullRequestEvent {
 	
 	@Override
 	public String getActivity() {
-		return "check failed";
+		return "reconciliation failed";
 	}
 
 }

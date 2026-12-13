@@ -19,6 +19,10 @@ public class PullRequestTargetBranchChangeData extends PullRequestChangeData {
 		this.oldBranch = oldBranch;
 		this.newBranch = newBranch;
 	}
+
+	public String getOldBranch() {
+		return oldBranch;
+	}
 	
 	@Override
 	public String getActivity() {

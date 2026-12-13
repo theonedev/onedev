@@ -46,7 +46,6 @@ import io.onedev.commons.utils.match.StringMatcher;
 import io.onedev.server.OneDev;
 import io.onedev.server.buildspecmodel.inputspec.Input;
 import io.onedev.server.cluster.ClusterService;
-import io.onedev.server.entityreference.ReferenceChangeService;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.ListenerRegistry;
 import io.onedev.server.event.project.RefUpdated;
@@ -162,9 +161,6 @@ public class DefaultIssueChangeService extends BaseEntityService<IssueChange>
 
 	@Inject
 	private ClusterService clusterService;
-
-	@Inject
-	private ReferenceChangeService referenceChangeService;
 
 	@Inject
 	private BatchWorkExecutionService batchWorkExecutionService;
@@ -287,7 +283,6 @@ public class DefaultIssueChangeService extends BaseEntityService<IssueChange>
 				throw new ExplicitException("Description too long");
 			issue.setDescription(description);
 			issue.setDescriptionRevisionCount(issue.getDescriptionRevisionCount() + 1);
-			referenceChangeService.addReferenceChange(user, issue, description);
 
 			IssueChange change = new IssueChange();
 			change.setIssue(issue);

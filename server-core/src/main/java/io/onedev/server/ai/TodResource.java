@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -77,11 +78,11 @@ import io.onedev.server.model.PullRequestAssignment;
 import io.onedev.server.model.PullRequestComment;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.administration.SystemSetting;
+import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.model.support.code.ConventionalCommitChecker;
 import io.onedev.server.model.support.code.RegexpCommitChecker;
 import io.onedev.server.model.support.issue.field.FieldUtils;
 import io.onedev.server.model.support.issue.transitionspec.ManualSpec;
-import io.onedev.server.model.support.pullrequest.AutoMerge;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.rest.annotation.Api;
@@ -241,13 +242,12 @@ public class TodResource {
         if (!SecurityUtils.canWriteCode(project))
             throw new UnauthorizedException();
             
-        return getCommitMessageRequirement(user, project, branch);
+        return getCommitMessageRequirement(project.getBranchProtection(branch, user));
     }
 
     @Nullable
-    private String getCommitMessageRequirement(User user, Project project, String branch) {            
+    private String getCommitMessageRequirement(BranchProtection branchProtection) {
         var requirementBuilder = new StringBuilder();
-        var branchProtection = project.getBranchProtection(branch, user);
         if (branchProtection.getCommitMessageChecker() instanceof ConventionalCommitChecker checker) {
             requirementBuilder.append("Commit messages should use Conventional Commits format: ")
                     .append("<type>[optional (scope)][!]: <description>. Git revert messages are also allowed.");
@@ -1171,7 +1171,7 @@ public class TodResource {
 
         var patchInfo = new HashMap<String, String>();
         patchInfo.put("projectId", pullRequest.getProject().getId().toString());
-        patchInfo.put("oldCommitHash", pullRequest.getMergeBase().name());
+        patchInfo.put("oldCommitHash", pullRequest.getComparisonBase().commit().name());
         patchInfo.put("newCommitHash", pullRequest.getLatestUpdate().getHeadCommitHash());
         return patchInfo;
     }
@@ -1207,32 +1207,15 @@ public class TodResource {
             if (sourceBranch == null)
                 throw new NotAcceptableException("Source branch is required");
 
-            var createPullRequestEssentialInfo = getCreatePullRequestEssentialInfo(
+            var context = getPullRequestContext(
                 currentProjectPath, targetProjectPath, sourceProjectPath,
                 targetBranch, sourceBranch);
-
-            var currentProject = createPullRequestEssentialInfo.currentProject;
-            var target = createPullRequestEssentialInfo.target;
-            var source = createPullRequestEssentialInfo.source;
-            var submitter = createPullRequestEssentialInfo.submitter;
-            SecurityUtils.checkWorkOnProject(target.getProject());
+            var request = context.newRequest();
+            var targetProject = request.getTargetProject();
+            SecurityUtils.checkWorkOnProject(targetProject);
 
             var mergeStrategyName = (String) data.remove("mergeStrategy");
-            var mergeStrategy = getMergeStrategy(target.getProject(), mergeStrategyName);
-
-            var request = pullRequestService.findOpen(target, source);
-            if (request != null) {
-                var identity = new LinkedHashMap<>(PullRequestHelper.getIdentity(currentProject, request));
-                if (post.hasUploads())
-                    identity.put("warning", "Pull request already exists. Attachments were skipped.");
-                return identity;
-            }
-
-            request = new PullRequest();
-            request.setTarget(target);
-            request.setSource(source);
-            request.setSubmitter(submitter);
-            request.setMergeStrategy(mergeStrategy);
+            request.setMergeStrategy(getMergeStrategy(targetProject, mergeStrategyName));
 
             var title = (String) data.remove("title");
             if (title == null)
@@ -1247,7 +1230,7 @@ public class TodResource {
                     User reviewer = userService.findByName(reviewerName);
                     if (reviewer == null)
                         throw new NotFoundException("Reviewer not found: " + reviewerName);
-                    pullRequestReviewService.addReviewer(submitter, request, reviewer);
+                    pullRequestReviewService.addReviewer(request.getSubmitter(), request, reviewer);
                 }
             }
 
@@ -1268,7 +1251,7 @@ public class TodResource {
             request.setDescription(post.markdown(request, description, null, PullRequest.MAX_DESCRIPTION_LEN));
             pullRequestService.open(request);
 
-            return PullRequestHelper.getIdentity(currentProject, request);
+            return PullRequestHelper.getIdentity(context.currentProject(), request);
         });
     }
 
@@ -1282,14 +1265,8 @@ public class TodResource {
                 @QueryParam("sourceProject") String sourceProjectPath,
                 @QueryParam("targetBranch") String targetBranch,
                 @QueryParam("sourceBranch") @NotNull String sourceBranch) {
-        var createPullRequestEssentialInfo = getCreatePullRequestEssentialInfo(
-            currentProjectPath, targetProjectPath, sourceProjectPath, 
-            targetBranch, sourceBranch);
-        var target = createPullRequestEssentialInfo.target;
-        var submitter = createPullRequestEssentialInfo.submitter;
-
-        var commitMessageRequirement = getCommitMessageRequirement(
-                submitter, target.getProject(), target.getBranch());
+        var commitMessageRequirement = getPullRequestCommitMessageRequirement(
+                currentProjectPath, targetProjectPath, sourceProjectPath, targetBranch, sourceBranch);
         if (commitMessageRequirement != null) {
             return String.format("""
                     Source branch commits of this pull request may be squashed into a single commit. \
@@ -1318,16 +1295,15 @@ public class TodResource {
                 @QueryParam("sourceProject") String sourceProjectPath,
                 @QueryParam("targetBranch") String targetBranch,
                 @QueryParam("sourceBranch") @NotNull String sourceBranch) {
-        var createPullRequestEssentialInfo = getCreatePullRequestEssentialInfo(
-            currentProjectPath, targetProjectPath, sourceProjectPath, 
-            targetBranch, sourceBranch);
-        var target = createPullRequestEssentialInfo.target;
-        var submitter = createPullRequestEssentialInfo.submitter;
-
-        return getCommitMessageRequirement(submitter, target.getProject(), target.getBranch());
+        var context = getPullRequestContext(currentProjectPath, targetProjectPath, sourceProjectPath,
+                targetBranch, sourceBranch);
+        var request = pullRequestService.findOpen(context.target(), context.source());
+        if (request == null)
+            request = context.newRequest();
+        return getCommitMessageRequirement(request.getBranchProtection());
     }
 
-    private CreatePullRequestEssentialInfo getCreatePullRequestEssentialInfo(
+    private PullRequestContext getPullRequestContext(
                 @Nullable String currentProjectPath,
                 @Nullable String targetProjectPath, 
                 @Nullable String sourceProjectPath,
@@ -1371,14 +1347,8 @@ public class TodResource {
         var target = new ProjectAndBranch(targetProject, targetBranch);
         var source = new ProjectAndBranch(sourceProject, sourceBranch);
 
-        var info = new CreatePullRequestEssentialInfo();
-        info.currentProject = currentProject;
-        info.target = target;
-        info.source = source;
-        info.submitter = user;
-
-        return info;
-    }    
+        return new PullRequestContext(currentProject, target, source, user);
+    }
 
     private PullRequest getPullRequest(@Nullable Project currentProject, String referenceString) {
         var requestReference = PullRequestReference.of(referenceString, currentProject);
@@ -1413,7 +1383,8 @@ public class TodResource {
             if (!SecurityUtils.canModifyPullRequest(request))
                 throw new UnauthorizedException("No permission to edit pull request: " + pullRequestReference);
 
-            request.lockForUpdate(transactionService.getSession());
+            if (!Set.of("title", "description").containsAll(data.keySet()))
+                pullRequestService.lockForUpdate(request);
             var changeDescription = data.containsKey("description") || post.hasUploads();
             var previous = data.containsKey("description") ? null : request.getDescription();
             var submitted = post.removeDescription();
@@ -1499,17 +1470,8 @@ public class TodResource {
                 if (!request.isOpen())
                     throw new NotAcceptableException("Pull request is closed");
 
-                if (autoMergeEnabled && request.checkMergeCondition() == null)
-                    throw new NotAcceptableException("This pull request is not eligible for auto-merge, as it can be merged directly now");
-
-                var autoMerge = new AutoMerge();
-                autoMerge.setEnabled(autoMergeEnabled);
-                autoMerge.setCommitMessage(trimToNull((String) data.remove("autoMergeCommitMessage")));
-                var errorMessage = request.checkMergeCommitMessage(user, autoMerge.getCommitMessage());
-                if (errorMessage != null)
-                    throw new NotAcceptableException("Error validating param auto merge commit message: " + errorMessage);
-
-                pullRequestChangeService.changeAutoMerge(user, request, autoMerge);
+                var message = trimToNull((String) data.remove("autoMergeCommitMessage"));
+                pullRequestService.changeAutoMerge(SecurityUtils.getSubject(), request, autoMergeEnabled, message);
             }
 
             return PullRequestHelper.getIdentity(currentProject, request);
@@ -1559,21 +1521,20 @@ public class TodResource {
                 @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 String commitMessage) {
-        var user = SecurityUtils.getUser();
-        if (user == null)
+        var subject = SecurityUtils.getSubject();
+        if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
 
         var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
         var pullRequest = getPullRequest(currentProject, pullRequestReference);
 
-        if (!SecurityUtils.canWriteCode(user.asSubject(), pullRequest.getProject()))
-            throw new UnauthorizedException();
-
-        commitMessage = trimToNull(commitMessage);
-
-        pullRequestService.merge(user, pullRequest, commitMessage);
-
-        return PullRequestHelper.getIdentity(currentProject, pullRequest);
+        var rebaseErrors = pullRequestService.merge(subject, pullRequest, trimToNull(commitMessage));
+        var identity = PullRequestHelper.getIdentity(currentProject, pullRequest);
+        if (rebaseErrors.isEmpty())
+            return identity;
+        var result = new LinkedHashMap<>(identity);
+        result.put("rebaseErrors", rebaseErrors);
+        return result;
     }
 
     @Path("/discard-pull-request")
@@ -1924,17 +1885,15 @@ public class TodResource {
 
     }
 
-    private static class CreatePullRequestEssentialInfo {
-
-        @Nullable
-        Project currentProject;
-
-        ProjectAndBranch target;
-
-        ProjectAndBranch source;
-
-        User submitter;
-
+    private record PullRequestContext(@Nullable Project currentProject, ProjectAndBranch target,
+                                      ProjectAndBranch source, User submitter) {
+        PullRequest newRequest() {
+            var request = new PullRequest();
+            request.setTarget(target);
+            request.setSource(source);
+            request.setSubmitter(submitter);
+            return request;
+        }
     }
 
 }

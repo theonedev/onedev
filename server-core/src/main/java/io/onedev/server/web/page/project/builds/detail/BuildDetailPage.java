@@ -385,8 +385,7 @@ public abstract class BuildDetailPage extends ProjectPage
 
 					@Override
 					protected Component newContent(String id, FloatingPanel dropdown) {
-						return new JobListPanel(id, getBuild().getCommitId(),
-								getBuild().getRefName(), promotionsModel.getObject()) {
+						return new JobListPanel(id, getBuild(), promotionsModel.getObject()) {
 
 							@Override
 							protected Project getProject() {
@@ -396,11 +395,6 @@ public abstract class BuildDetailPage extends ProjectPage
 							@Override
 							protected void onRunJob(AjaxRequestTarget target) {
 								dropdown.close();
-							}
-
-							@Override
-							protected PullRequest getPullRequest() {
-								return getBuild().getRequest();
 							}
 
 							@Override
@@ -763,7 +757,7 @@ public abstract class BuildDetailPage extends ProjectPage
 
 	@Override
 	public JobAuthorizationContext getJobAuthorizationContext() {
-		return new JobAuthorizationContext(getProject(), getBuild().getCommitId(), getBuild().getRequest());
+		return getBuild().getJobAuthorizationContext();
 	}
 
 	@Override

@@ -35,12 +35,16 @@ import io.onedev.server.model.IssueChange;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestChange;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.issue.changedata.IssueDescriptionChangeData;
 import io.onedev.server.model.support.issue.changedata.IssueReferencedFromCodeCommentData;
 import io.onedev.server.model.support.issue.changedata.IssueReferencedFromIssueData;
 import io.onedev.server.model.support.issue.changedata.IssueReferencedFromPullRequestData;
+import io.onedev.server.model.support.issue.changedata.IssueTitleChangeData;
+import io.onedev.server.model.support.pullrequest.changedata.PullRequestDescriptionChangeData;
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestReferencedFromCodeCommentData;
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestReferencedFromIssueData;
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestReferencedFromPullRequestData;
+import io.onedev.server.model.support.pullrequest.changedata.PullRequestTitleChangeData;
 import io.onedev.server.persistence.annotation.Transactional;
 
 @Singleton
@@ -251,7 +255,13 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 	@Transactional
 	@Listen
 	public void on(IssueChanged event) {
-		addReferenceChange(event.getUser(), event.getIssue(), event.getComment());
+		var issue = event.getIssue();
+		addReferenceChange(event.getUser(), issue, event.getComment());
+		var data = event.getChange().getData();
+		if (data instanceof IssueDescriptionChangeData descriptionChange)
+			addReferenceChange(event.getUser(), issue, descriptionChange.getNewDescription());
+		else if (data instanceof IssueTitleChangeData titleChange)
+			addReferenceChange(event.getUser(), issue, titleChange.getNewTitle());
 	}
 	
 	@Transactional
@@ -269,7 +279,13 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 	@Transactional
 	@Listen
 	public void on(PullRequestChanged event) {
-		addReferenceChange(event.getUser(), event.getRequest(), event.getComment());
+		var request = event.getRequest();
+		addReferenceChange(event.getUser(), request, event.getComment());
+		var data = event.getChange().getData();
+		if (data instanceof PullRequestDescriptionChangeData descriptionChange)
+			addReferenceChange(event.getUser(), request, descriptionChange.getNewDescription());
+		else if (data instanceof PullRequestTitleChangeData titleChange)
+			addReferenceChange(event.getUser(), request, titleChange.getNewTitle());
 	}
 	
 	@Transactional

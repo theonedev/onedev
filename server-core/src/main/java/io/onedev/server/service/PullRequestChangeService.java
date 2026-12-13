@@ -8,7 +8,6 @@ import org.jspecify.annotations.Nullable;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestChange;
 import io.onedev.server.model.User;
-import io.onedev.server.model.support.pullrequest.AutoMerge;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 
 public interface PullRequestChangeService extends EntityService<PullRequestChange> {
@@ -17,8 +16,6 @@ public interface PullRequestChangeService extends EntityService<PullRequestChang
 	
 	void changeMergeStrategy(User user, PullRequest request, MergeStrategy mergeStrategy);
 	
-	void changeAutoMerge(User user, PullRequest request, AutoMerge autoMerge);
-	
 	void changeTitle(User user, PullRequest request, String title);
 
 	void changeWorkInProgress(User user, PullRequest request, boolean workInProgress);
@@ -26,7 +23,7 @@ public interface PullRequestChangeService extends EntityService<PullRequestChang
 	void changeDescription(User user, PullRequest request, @Nullable String description);
 	
 	void changeTargetBranch(User user, PullRequest request, String targetBranch);
-	
+
 	List<PullRequestChange> query(User submitter, Date fromDate, Date toDate);
 
 	List<PullRequestChange> queryAfter(Long projectId, Long afterChangeId, int count);

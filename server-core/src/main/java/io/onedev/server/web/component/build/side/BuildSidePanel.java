@@ -174,7 +174,7 @@ public abstract class BuildSidePanel extends Panel {
 		
 		CommitDetailPage.State commitState = new CommitDetailPage.State();
 		commitState.revision = getBuild().getCommitHash();
-		commitState.requestId = PullRequest.idOf(getBuild().getRequest());
+		commitState.buildId = getBuild().getId();
 		params = CommitDetailPage.paramsOf(getProject(), commitState);
 		
 		Link<Void> hashLink = new ViewStateAwarePageLink<Void>("commit", CommitDetailPage.class, params) {

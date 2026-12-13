@@ -18,7 +18,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import io.onedev.server.model.support.CompareContext;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityNotFoundException;
+
 import org.apache.wicket.Component;
 import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.Session;
@@ -76,11 +78,11 @@ import io.onedev.server.model.Build;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.BuildService;
 import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.PullRequestService;
-import io.onedev.server.service.SettingService;
 import io.onedev.server.util.diff.WhitespaceOption;
 import io.onedev.server.web.asset.emoji.Emojis;
 import io.onedev.server.web.component.AjaxLazyLoadPanel;
@@ -122,7 +124,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 	
 	private static final String PARAM_BLAME = "blame";
 
-	private static final String PARAM_PULL_REQUEST = "request";
+	private static final String PARAM_BUILD = "build";
 	
 	private static final String PARAM_WHITESPACE_OPTION = "whitespace-option";
 	
@@ -133,6 +135,9 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 	private static final String PARAM_MARK = "mark";
 	
 	private State state;
+
+	@Inject
+	private BuildService buildService;
 	
 	private ObjectId resolvedRevision;
 	
@@ -200,15 +205,15 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 		state.whitespaceOption = WhitespaceOption.ofName(params.get(PARAM_WHITESPACE_OPTION).toString());
 		state.pathFilter = params.get(PARAM_PATH_FILTER).toString();
 		state.commentId = params.get(PARAM_COMMENT).toOptionalLong();
-		state.requestId = params.get(PARAM_PULL_REQUEST).toOptionalLong();
+		state.buildId = params.get(PARAM_BUILD).toOptionalLong();
 		
-		resolvedRevision = getProject().getRevCommit(state.revision, true).copy();
+		resolvedRevision = getProject().getObjectId(state.revision, true);
 		if (state.compareWith != null)
-			resolvedCompareWith = getProject().getRevCommit(state.compareWith, true).copy();
+			resolvedCompareWith = getProject().getObjectId(state.compareWith, true);
 	}
 
 	private RevCommit getCommit() {
-		return getProject().getRevCommit(state.revision, true);
+		return getProject().getRevCommit(resolvedRevision, true);
 	}
 	
 	private List<RevCommit> getParents() {
@@ -234,7 +239,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 
 		BlobIdent blobIdent = new BlobIdent(getCommit().name(), null, FileMode.TYPE_TREE);
 		ProjectBlobPage.State browseState = new ProjectBlobPage.State(blobIdent);
-		browseState.requestId = state.requestId;
+		browseState.requestId = PullRequest.idOf(getPullRequest());
 		PageParameters params = ProjectBlobPage.paramsOf(projectModel.getObject(), browseState);
 		add(new ViewStateAwarePageLink<Void>("browseCode", ProjectBlobPage.class, params));
 		
@@ -731,6 +736,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 					markState.compareWith = compareWith.name();
 				markState.pathFilter = state.pathFilter;
 				markState.revision = resolvedRevision.name();
+				markState.buildId = state.buildId;
 				return urlFor(CommitDetailPage.class, paramsOf(getProject(), markState)).toString();
 			}
 
@@ -741,10 +747,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 
 			@Override
 			protected PullRequest getPullRequest() {
-				if (state.requestId != null)
-					return OneDev.getInstance(PullRequestService.class).load(state.requestId);
-				else
-					return null;
+				return CommitDetailPage.this.getPullRequest();
 			}
 
 		};
@@ -795,8 +798,8 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 			params.set(PARAM_COMMENT, state.commentId);
 		if (state.mark != null)
 			params.set(PARAM_MARK, state.mark.toString());
-		if (state.requestId != null)
-			params.set(PARAM_PULL_REQUEST, state.requestId);
+		if (state.buildId != null)
+			params.set(PARAM_BUILD, state.buildId);
 	}
 	
 	public static PageParameters paramsOf(Project project, String revision) {
@@ -852,7 +855,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 		public DiffPlanarRange mark;
 		
 		@Nullable
-		public Long requestId;
+		public Long buildId;
 	}
 
 	private Collection<ObjectId> getDescendants() {
@@ -1002,16 +1005,26 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 	}
 	
 	@Nullable
-	private PullRequest getPullRequest() {
-		if (state.requestId != null)
-			return OneDev.getInstance(PullRequestService.class).load(state.requestId);
-		else
+	private Build getBuild() {
+		if (state.buildId == null)
 			return null;
+		var build = buildService.get(state.buildId);
+		if (build == null || !getProject().equals(build.getProject()) || !build.getCommitId().equals(getCommit()))
+			throw new EntityNotFoundException("Build not found for this commit");
+		return build;
+	}
+
+	@Nullable
+	private PullRequest getPullRequest() {
+		var build = getBuild();
+		return build != null ? build.getRequest() : null;
 	}
 
 	@Override
 	public JobAuthorizationContext getJobAuthorizationContext() {
-		return new JobAuthorizationContext(getProject(), getCommit(), getPullRequest());
+		var build = getBuild();
+		return build != null ? build.getJobAuthorizationContext()
+				: new JobAuthorizationContext(getProject(), getCommit());
 	}
 
 	private GitService getGitService() {
@@ -1026,8 +1039,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 		var buildRequirement = protection.getBuildRequirement(project, oldCommitId, newCommitId, new HashMap<>());
 		if (!buildRequirement.getRequiredJobs().isEmpty())
 			return _T("This change needs to be verified by some jobs. Submit pull request instead");
-		if (protection.isCommitSignatureRequired()
-				&& OneDev.getInstance(SettingService.class).getGpgSetting().getSigningKey() == null) {
+		if (protection.isCommitSignatureRequiredButNoSigningKey()) {
 			return _T("Commit signature required but no GPG signing key specified");
 		}
 		return null;

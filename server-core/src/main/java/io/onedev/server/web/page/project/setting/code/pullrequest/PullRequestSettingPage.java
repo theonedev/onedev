@@ -9,9 +9,7 @@ import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
-import io.onedev.server.OneDev;
 import io.onedev.server.data.migration.VersionedXmlDoc;
-import io.onedev.server.service.ProjectService;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.support.pullrequest.ProjectPullRequestSetting;
 import io.onedev.server.security.SecurityUtils;
@@ -31,23 +29,24 @@ public class PullRequestSettingPage extends ProjectSettingPage {
 	protected void onInitialize() {
 		super.onInitialize();
 		
-		ProjectPullRequestSetting bean = getProject().getPullRequestSetting();
-		var oldAuditContent = VersionedXmlDoc.fromBean(bean).toXML();
+		var context = new BeanContext(ProjectPullRequestSetting.class);
+		var model = context.wrapAsSelfUpdating(() -> getProject().getPullRequestSetting());
+		var editor = context.renderForEdit("editor", model);
+		var oldAuditContent = VersionedXmlDoc.fromBean(editor.getPropertyValues()).toXML();
 		Form<?> form = new Form<Void>("form") {
 
 			@Override
 			protected void onSubmit() {
-				super.onSubmit();	
-				var newAuditContent = VersionedXmlDoc.fromBean(bean).toXML();
-				getProject().setPullRequestSetting(bean);
-				OneDev.getInstance(ProjectService.class).update(getProject());
+				super.onSubmit();
+				var newAuditContent = VersionedXmlDoc.fromBean(editor.getPropertyValues()).toXML();
+				projectService.update(getProject());
 				auditService.audit(getProject(), "changed pull request settings", oldAuditContent, newAuditContent);
 				setResponsePage(PullRequestSettingPage.class, PullRequestSettingPage.paramsOf(getProject()));
 				Session.get().success(_T("Pull request settings updated"));
 			}
 			
 		};
-		form.add(BeanContext.edit("editor", bean));
+		form.add(editor);
 		
 		add(form);
 	}

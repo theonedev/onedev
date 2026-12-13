@@ -1,0 +1,22 @@
+<wicket:panel>
+	<div class="card">
+		<div class="card-header flex-nowrap">
+			<div class="card-title">
+				<div wicket:id="title" class="text-nowrap"></div>
+			</div>
+			<wicket:enclosure child="switcher">
+			<div class="card-toolbar">
+				<div wicket:id="switcher"></div>
+			</div>
+			</wicket:enclosure>
+		</div>
+		<div class="card-body tab-content">
+			<div wicket:id="headPane" class="tab-pane active" role="tabpanel">
+				<div wicket:id="commands"></div>
+			</div>
+			<div wicket:id="mergePane" class="tab-pane" role="tabpanel">
+				<div wicket:id="commands"></div>
+			</div>
+		</div>
+	</div>
+</wicket:panel>

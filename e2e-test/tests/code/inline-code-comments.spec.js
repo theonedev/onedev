@@ -53,7 +53,7 @@ test('real diff comments stay inline and keep unsaved replies through diff optio
   await expect(thread(page)).toContainText('Please explain the updated calculation.');
   await checkDiffAnchor(page, 'new', 10);
   await thread(page).getByRole('link', { name: 'Set Resolved', exact: true }).click();
-  await thread(page).getByRole('button', { name: 'Ok', exact: true }).click();
+  await thread(page).getByRole('button', { name: 'OK', exact: true }).click();
   await expect.poll(async () => (await api.json('get', `~api/code-comments/${data.id}`)).resolved).toBe(true);
   await page.reload();
   await checkDiffAnchor(page, 'new', 10);

@@ -79,10 +79,11 @@ public abstract class BlobViewPanel extends Panel {
 			User user = SecurityUtils.getAuthUser();
 			String revision = context.getBlobIdent().revision;
 			String path = context.getBlobIdent().path;
-			boolean reviewRequired = project.isReviewRequiredForModification(user, revision, path);
-			boolean buildRequired = project.isBuildRequiredForModification(user, revision, path);
+			var protection = project.getBranchProtection(revision, user);
+			boolean reviewRequired = protection.isReviewRequiredForModification(path);
+			boolean buildRequired = protection.isBuildRequiredForModification(path);
 			boolean fileTooLarge = context.getProject().getBlob(context.getBlobIdent(), true).isPartial();
-			boolean signatureRequiredButNoSigningKey = project.isCommitSignatureRequiredButNoSigningKey(user, revision);
+			boolean signatureRequiredButNoSigningKey = protection.isCommitSignatureRequiredButNoSigningKey();
 
 			WebMarkupContainer edit = new WebMarkupContainer("edit");
 			changeActions.add(edit);
@@ -133,7 +134,9 @@ public abstract class BlobViewPanel extends Panel {
 				title = _T("Review required for this change. Submit pull request instead");
 			else if (buildRequired) 
 				title = _T("Build required for this change. Submit pull request instead");
-			else 
+			else if (signatureRequiredButNoSigningKey)
+				title = _T("Signature required for this change, please generate system GPG signing key first");
+			else
 				title = MessageFormat.format(_T("Delete from branch {0}"), context.getBlobIdent().revision);
 			
 			delete.add(AttributeAppender.append("data-tippy-content", title));
@@ -153,7 +156,7 @@ public abstract class BlobViewPanel extends Panel {
 
 			};
 
-			if (reviewRequired || buildRequired) {
+			if (reviewRequired || buildRequired || signatureRequiredButNoSigningKey) {
 				link.add(AttributeAppender.append("class", "disabled"));
 				link.setEnabled(false);
 			}

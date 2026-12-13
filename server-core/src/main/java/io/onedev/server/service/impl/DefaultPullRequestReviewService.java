@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 import com.google.common.base.Preconditions;
 
 import io.onedev.server.event.ListenerRegistry;
-import io.onedev.server.event.project.pullrequest.PullRequestCheckFailed;
+import io.onedev.server.event.project.pullrequest.PullRequestReconciliationFailed;
 import io.onedev.server.event.project.pullrequest.PullRequestReviewRequested;
 import io.onedev.server.event.project.pullrequest.PullRequestReviewerRemoved;
 import io.onedev.server.exception.NotAcceptableException;
@@ -42,20 +42,20 @@ import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.PullRequestChangeService;
 import io.onedev.server.service.PullRequestReviewService;
+import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.util.facade.EmailAddressFacade;
 import io.onedev.server.util.reviewrequirement.ReviewRequirement;
 import io.onedev.server.xodus.CommitInfoService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.Root;
 
 @Singleton
 public class DefaultPullRequestReviewService extends BaseEntityService<PullRequestReview>
 		implements PullRequestReviewService {
+
+	@Inject
+	private PullRequestService pullRequestService;
 
 	@Inject
 	private PullRequestChangeService changeService;
@@ -77,7 +77,7 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 
 	private void lockOpenRequest(PullRequest request) {
 		if (!request.isNew())
-			request.lockForUpdate(getSession());
+			pullRequestService.lockForUpdate(request);
 		if (!request.isOpen())
 			throw new NotAcceptableException("Pull request is closed");
 	}
@@ -141,18 +141,18 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 	@Override
 	public void reconcile(User actor, PullRequest request, Collection<User> proposedExclusions) {
 		if (request.isNew()) {
-			request.setCheckError(reconcileReviews(actor, request, proposedExclusions));
+			request.setReconciliationError(reconcileReviews(actor, request, proposedExclusions));
 			return;
 		}
 		transactionService.run(() -> {
 			lockOpenRequest(request);
 			var shortage = reconcileReviews(actor, request, proposedExclusions);
-			var previousError = request.getCheckError();
-			// Only a full reconciliation may clear a check error from an earlier failure.
+			var previousError = request.getReconciliationError();
+			// Only a full reconciliation may clear a previous reconciliation error.
 			if (proposedExclusions.isEmpty() || previousError == null) {
-				request.setCheckError(shortage);
+				request.setReconciliationError(shortage);
 				if (previousError == null && shortage != null)
-					listenerRegistry.post(new PullRequestCheckFailed(request));
+					listenerRegistry.post(new PullRequestReconciliationFailed(request));
 			}
 		});
 	}
@@ -161,11 +161,11 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 		var exclusions = new HashSet<>(proposedExclusions);
 		var shortages = new LinkedHashSet<String>();
 		var latestUpdate = request.getLatestUpdate();
-		var protection = request.getTargetProject().getBranchProtection(request.getTargetBranch(), request.getSubmitter());
+		var protection = request.getBranchProtection();
 		var branchRule = protection.getParsedReviewRequirement();
 		Collection<String> changedFiles = branchRule.getGroups().isEmpty() && protection.getFileProtections().isEmpty()
 				? Set.of()
-				: gitService.getChangedFiles(request.getTargetProject(), request.getMergeBase(), latestUpdate.getHeadCommitId(), null);
+				: request.getChangedFiles();
 		var branchReviewers = selectReviewers(request, branchRule, changedFiles, exclusions, Set.of(), shortages);
 		var requiredReviewers = new HashSet<>(branchReviewers);
 		var fileReviewers = new FileReviewers(request, protection, exclusions);
@@ -198,10 +198,8 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 			if (status == Status.PENDING || latestUpdate.equals(reviewedUpdate))
 				continue;
 			boolean needsReview;
-			if (branchReviewers.contains(reviewer))
-				needsReview = reviewedUpdate == null || !diffs.since(reviewedUpdate.getHeadCommitId()).isEmpty();
-			else if (reviewer.getType() == User.Type.AI)
-				needsReview = true;
+			if (branchReviewers.contains(reviewer) || reviewer.getType() == User.Type.AI)
+				needsReview = reviewedUpdate == null || !diffs.since(reviewedUpdate).isEmpty();
 			else if (reviewedUpdate == null)
 				needsReview = required;
 			else
@@ -246,7 +244,7 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 
 		boolean requiresReviewSince(User reviewer, PullRequestUpdate reviewedUpdate, ReviewDiffs diffs) {
 			if (!protection.getFileProtections().isEmpty()) {
-				for (var path : diffs.since(reviewedUpdate.getHeadCommitId())) {
+				for (var path : diffs.since(reviewedUpdate)) {
 					if (forPath(path, this::selectExisting).contains(reviewer))
 						return true;
 				}
@@ -266,10 +264,10 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 		}
 	}
 
-	/** One target snapshot and one diff per reviewed head for the duration of reconciliation. */
+	/** One target snapshot and one diff per reviewed update for the duration of reconciliation. */
 	private class ReviewDiffs {
 		private final PullRequestUpdate latestUpdate;
-		private final Map<ObjectId, Collection<String>> filesSince = new HashMap<>();
+		private final Map<PullRequestUpdate, Collection<String>> filesSince = new HashMap<>();
 		private ObjectId targetHead;
 
 		ReviewDiffs(PullRequestUpdate latestUpdate) {
@@ -282,10 +280,16 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 			return targetHead;
 		}
 
-		Collection<String> since(ObjectId fromCommitId) {
-			var headCommitId = latestUpdate.getHeadCommitId();
-			return filesSince.computeIfAbsent(fromCommitId, it -> gitService.getChangedFilesAfterMerge(
-					latestUpdate.getRequest().getTargetProject(), it, headCommitId, getTargetHead()));
+		Collection<String> since(PullRequestUpdate approved) {
+			return filesSince.computeIfAbsent(approved, it -> {
+				var target = getTargetHead();
+				var request = latestUpdate.getRequest();
+				var approvedBase = it.getComparisonBase(target);
+				var latestBase = latestUpdate.getComparisonBase(target);
+				return gitService.getChangedFilesAfterMerge(request.getProject(),
+						approvedBase != null ? approvedBase.commit() : null, it.getHeadCommitId(),
+						latestBase != null ? latestBase.commit() : null, latestUpdate.getHeadCommitId(), target);
+			});
 		}
 	}
 
@@ -389,24 +393,6 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 		change.setUser(reviewer);
 		change.setData(decision == Status.APPROVED ? new PullRequestApproveData() : new PullRequestRequestedForChangesData());
 		changeService.create(change, content);
-	}
-
-	@Sessional
-	@Override
-	public void populateReviews(Collection<PullRequest> requests) {
-		CriteriaBuilder builder = getSession().getCriteriaBuilder();
-		CriteriaQuery<PullRequestReview> query = builder.createQuery(PullRequestReview.class);
-		
-		Root<PullRequestReview> root = query.from(PullRequestReview.class);
-		query.select(root);
-		Join<PullRequestReview, PullRequest> join = root.join(PullRequestReview.PROP_REQUEST);
-		query.where(join.in(requests));
-		
-		for (PullRequest request: requests) 
-			request.setReviews(new ArrayList<>());
-		
-		for (PullRequestReview review: getSession().createQuery(query).getResultList())
-			review.getRequest().getReviews().add(review);
 	}
 
 }

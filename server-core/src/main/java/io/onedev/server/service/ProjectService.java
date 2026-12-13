@@ -67,6 +67,16 @@ public interface ProjectService extends EntityService<Project> {
 	void create(User user, Project project);
 	
 	void update(Project project);
+
+	void updatePullRequestTrunkBranch(Subject subject, Project project, String branch, boolean trunk);
+
+	/**
+	 * Return the reasons the subject cannot update a branch ref, or an empty list if allowed.
+	 * A zero old or new ID denotes creation or deletion. Pass the hook's Git environment
+	 * when checking quarantined objects, or an empty map for objects already in the repository.
+	 */
+	List<String> checkBranchUpdate(Subject subject, Project project, String refName, ObjectId oldObjectId,
+			ObjectId newObjectId, Map<String, String> gitEnvs);
 	
 	void onDeleteBranch(Project project, String branchName);
 	

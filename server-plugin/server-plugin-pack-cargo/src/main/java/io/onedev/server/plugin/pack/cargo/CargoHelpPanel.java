@@ -29,9 +29,9 @@ public class CargoHelpPanel extends Panel {
 				"index = \"sparse+" + registryUrl + "\"\n" +
 				"credential-provider = \"cargo:token\"")));
 
-		add(new CodeSnippetPanel("registryAuth", Model.of("$ cargo login --registry onedev <onedev_access_token>")));
+		add(CodeSnippetPanel.ofCommands("registryAuth", "cargo login --registry onedev <onedev_access_token>"));
 
-		add(new CodeSnippetPanel("publishCommand", Model.of("$ cargo publish --registry onedev")));
+		add(CodeSnippetPanel.ofCommands("publishCommand", "cargo publish --registry onedev"));
 
 		add(new CodeSnippetPanel("jobCommands", new LoadableDetachableModel<>() {
 			@Override

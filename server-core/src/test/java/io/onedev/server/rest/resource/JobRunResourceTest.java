@@ -25,10 +25,12 @@ class JobRunResourceTest {
         var jobs = mock(JobService.class);
         var resource = new JobRunResource(jobs, null, null, requests, null);
         var project = new Project();
+        project.setId(2L);
         var request = new PullRequest();
         request.setId(5L);
         request.setNumber(1);
         request.setTargetProject(project);
+        request.setSourceProject(project);
         request.setMergePreview(new MergePreview());
         var run = new JobRunOnPullRequest();
         run.setPullRequestId(request.getId());
@@ -44,10 +46,12 @@ class JobRunResourceTest {
             assertThrows(ValidationException.class, () -> resource.runBuild(run));
             verifyNoInteractions(jobs);
             var selected = ObjectId.fromString("a".repeat(40));
-            request.setBuildCommitHash(selected.name());
+            request.setSourceBranch("feature");
+            request.setTargetBranch("main");
+            request.setBuildCommit(selected.name(), request.getSourceAndTargetBranches());
             var build = mock(Build.class);
             when(build.getId()).thenReturn(7L);
-            when(jobs.submit(user, project, selected, "test", run.getParams(), request.getMergeRef(), request,
+            when(jobs.submit(user, project, selected, "test", run.getParams(), request.getBuildRef(), request,
                     null, "manual")).thenReturn(build);
             assertEquals(7L, resource.runBuild(run));
         }

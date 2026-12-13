@@ -42,9 +42,9 @@ public class GemPackPanel extends GenericPanel<Pack> {
 		var canAccessAnonymously = SecurityUtils.asAnonymous().isPermitted(
 				new ProjectPermission(pack.getProject(), new ReadPack()));
 		var authPart = canAccessAnonymously ? "" : "<onedev_account_name>:<onedev_password>@";
-		var installCommand = String.format("$ gem install %s --version \"%s\" --source \"%s://%s%s/%s/~rubygems\"", 
+		var installCommand = String.format("gem install %s --version \"%s\" --source \"%s://%s%s/%s/~rubygems\"",
 				pack.getName(), pack.getVersion(), protocol, authPart, UrlUtils.getServer(serverUrl), pack.getProject().getPath());
-		add(new CodeSnippetPanel("install", Model.of(installCommand)));
+		add(CodeSnippetPanel.ofCommands("install", installCommand));
 		add(new WebMarkupContainer("readPermissionNote").setVisible(!canAccessAnonymously));
 		
 		var gemfileContent = String.format("" +

@@ -34,12 +34,12 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 	@Inject
 	private CodeCommentStatusChangeService codeCommentStatusChangeService;
 
-	private final String comparisonBaseHash;
+	private final String viewedCommitHash;
 
 	public SuggestionApplyModalPanel(IPartialPageRequestHandler handler, SuggestionApplyBean bean,
-									 String comparisonBaseHash) {
+									 String viewedCommitHash) {
 		super(handler, bean);
-		this.comparisonBaseHash = comparisonBaseHash;
+		this.viewedCommitHash = viewedCommitHash;
 	}
 
 	@Override
@@ -83,10 +83,10 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 
 				if (request != null) {
 					PullRequestChangesPage.State state = new PullRequestChangesPage.State();
-					if (request.isRelatedCommit(ObjectId.fromString(comparisonBaseHash)))
-						state.oldCommitHash = comparisonBaseHash;
+					if (request.isRelatedCommit(ObjectId.fromString(viewedCommitHash)))
+						state.oldCommitHash = viewedCommitHash;
 					else
-						state.oldCommitHash = request.getMergeBase().name();
+						state.oldCommitHash = request.getComparisonBase().commit().name();
 					state.createdCommitHash = newCommitId.name();
 					state.commentId = comment.getId();
 					setResponsePage(

@@ -209,7 +209,7 @@ public class Import implements Serializable, Validatable {
 				try {
 					Validator validator = OneDev.getInstance(Validator.class);
 					BuildSpec buildSpec = getBuildSpec();
-					JobAuthorizationContext.push(new JobAuthorizationContext(getProject(), getCommit(), null));
+					JobAuthorizationContext.push(new JobAuthorizationContext(getProject(), getCommit()));
 					try {
 						for (int i = 0; i < buildSpec.getImports().size(); i++) {
 							Import aImport = buildSpec.getImports().get(i);

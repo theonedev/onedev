@@ -1950,6 +1950,7 @@ public abstract class RevisionDiffPanel extends Panel {
 
 	protected abstract void onChangeSelected(AjaxRequestTarget target, String blobPath);
 
+	@Nullable
 	protected abstract String getMarkUrl(String blobPath, DiffPlanarRange mark);
 
 	protected abstract void onMark(AjaxRequestTarget target, String blobPath, DiffPlanarRange mark);

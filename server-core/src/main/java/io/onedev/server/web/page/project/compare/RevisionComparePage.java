@@ -101,6 +101,8 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 	
 	private static final String PARAM_COMPARE_WITH_MERGE_BASE = "compare-with-merge-base";
 
+	private static final String PARAM_SOURCE_UPDATE_PREVIEW = "source-update-preview";
+
 	private static final String PARAM_PATH = "path";
 
 	private static final String PARAM_BLAME = "blame";
@@ -180,6 +182,8 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 		else
 			params.add(PARAM_RIGHT, state.rightSide.getProjectId());
 		params.add(PARAM_COMPARE_WITH_MERGE_BASE, state.compareWithMergeBase);
+		if (state.sourceUpdatePreview)
+			params.add(PARAM_SOURCE_UPDATE_PREVIEW, true);
 		if (state.blobPath != null)
 			params.add(PARAM_PATH, state.blobPath);
 		if (state.blame)
@@ -233,7 +237,9 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 		if (state.rightSide.getRevision() != null)
 			rightCommitId = state.rightSide.getCommit().copy();
 		
-		state.compareWithMergeBase = params.get(PARAM_COMPARE_WITH_MERGE_BASE).toBoolean(true);
+		state.sourceUpdatePreview = params.get(PARAM_SOURCE_UPDATE_PREVIEW).toBoolean(false);
+		state.compareWithMergeBase = !state.sourceUpdatePreview
+				&& params.get(PARAM_COMPARE_WITH_MERGE_BASE).toBoolean(true);
 		
 		/*
 		 * When compare across different projects, left revision and right revision might not 
@@ -258,7 +264,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 
 			@Override
 			protected PullRequest load() {
-				if (state.leftSide.getBranch() != null && state.rightSide.getBranch() != null) {
+				if (!state.sourceUpdatePreview && state.leftSide.getBranch() != null && state.rightSide.getBranch() != null) {
 					ProjectAndBranch left = new ProjectAndBranch(state.leftSide.toString());
 					ProjectAndBranch right = new ProjectAndBranch(state.rightSide.toString());
 					return pullRequestService.findEffective(left, right);
@@ -269,7 +275,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			
 		};
 
-		if (leftCommitId != null && rightCommitId != null) {
+		if (!state.sourceUpdatePreview && leftCommitId != null && rightCommitId != null) {
 			mergeBase = gitService.getMergeBase(
 					state.rightSide.getProject(), rightCommitId,
 					state.leftSide.getProject(), leftCommitId);
@@ -282,7 +288,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
-		
+
 		add(new AffinalRevisionPicker("leftRevSelector", state.leftSide.getProjectId(), state.leftSide.getRevision()) { 
 
 			@Override
@@ -320,7 +326,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(mergeBase != null && !mergeBase.equals(leftCommitId));
+				setVisible(!state.sourceUpdatePreview && mergeBase != null && !mergeBase.equals(leftCommitId));
 			}
 			
 		};
@@ -446,15 +452,11 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			protected void onConfigure() {
 				super.onConfigure();
 				
-				if (mergeBase != null 
-						&& getLoginUser() != null 
-						&& state.leftSide.getBranch()!=null 
-						&& state.rightSide.getBranch()!=null) {
-					PullRequest request = requestModel.getObject();
-					setVisible(request == null && !mergeBase.equals(rightCommitId));
-				} else {
-					setVisible(false);
-				}
+				setVisible(!state.sourceUpdatePreview && getLoginUser() != null
+						&& mergeBase != null && !mergeBase.equals(rightCommitId)
+						&& state.leftSide.getBranch() != null && state.rightSide.getBranch() != null
+						&& NewPullRequestPage.canCreatePullRequest(state.leftSide.getProject(), state.rightSide.getProject())
+						&& requestModel.getObject() == null);
 			}
 			
 		});
@@ -505,12 +507,12 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(leftCommitId != null && rightCommitId != null && mergeBase == null);
+				setVisible(leftCommitId != null && rightCommitId != null && !canCompare());
 			}
 			
 		});
 		
-		if (mergeBase != null) {
+		if (canCompare()) {
 			List<Tab> tabs = new ArrayList<>();
 			
 			tabs.add(new AjaxActionTab(Model.of(_T("Commits"))) {
@@ -558,6 +560,10 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 		setOutputMarkupId(true);
 	}
 	
+	private boolean canCompare() {
+		return mergeBase != null || (state.sourceUpdatePreview && leftCommitId != null && rightCommitId != null);
+	}
+
 	@Override
 	public void renderHead(IHeaderResponse response) {
 		super.renderHead(response);
@@ -654,7 +660,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			tabPanel = new RevisionDiffPanel(TAB_PANEL_ID, 
 					state.compareWithMergeBase?mergeBase.name():state.leftSide.getRevision(), 
 					state.rightSide.getRevision(), state.blobPath, state.mark, pathFilterModel,
-					whitespaceOptionModel, blameModel, this) {
+					whitespaceOptionModel, blameModel, state.sourceUpdatePreview ? null : this) {
 				
 				@Override
 				protected void onChangeSelected(AjaxRequestTarget target, String blobPath) {
@@ -673,6 +679,8 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 
 				@Override
 				protected String getMarkUrl(String blobPath, DiffPlanarRange mark) {
+					if (state.sourceUpdatePreview)
+						return null;
 					State markState = new State();
 					markState.leftSide = new ProjectAndRevision(state.rightSide.getProject(),
 							(state.compareWithMergeBase ? mergeBase : leftCommitId).name());
@@ -695,6 +703,8 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			};
 			break;
 		default:
+			var commitBase = state.sourceUpdatePreview ? leftCommitId : mergeBase;
+			boolean includeLeft = !state.compareWithMergeBase && !commitBase.equals(leftCommitId);
 			tabPanel = new CommitListPanel(TAB_PANEL_ID, new IModel<String>() {
 
 				@Override
@@ -718,15 +728,10 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 				protected CommitQuery getBaseQuery() {
 					List<Revision> revisions = new ArrayList<>();
 					
-					revisions.add(new Revision(COMMIT, mergeBase.name(), true));
+					revisions.add(new Revision(COMMIT, commitBase.name(), true));
 					revisions.add(new Revision(COMMIT, rightCommitId.name(), false));
-
-					Project rightProject = state.rightSide.getProject();
-					if (rightProject.equals(state.leftSide.getProject()) 
-							&& !state.compareWithMergeBase 
-							&& !mergeBase.equals(leftCommitId)) {
+					if (includeLeft)
 						revisions.add(new Revision(COMMIT, leftCommitId.name(), false));
-					} 
 					return new CommitQuery(Lists.newArrayList(new RevisionCriteria(revisions)));
 				}
 
@@ -737,7 +742,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 				
 			};
 			
-			if (!mergeBase.equals(leftCommitId) && !state.compareWithMergeBase) 
+			if (includeLeft)
 				tabPanel.add(AttributeAppender.append("class", "with-merge-base"));
 			
 			break;
@@ -790,6 +795,8 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 		
 		public boolean compareWithMergeBase = true;
 
+		public boolean sourceUpdatePreview;
+
 		@Nullable
 		public WhitespaceOption whitespaceOption;
 		
@@ -820,6 +827,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			leftSide = state.leftSide;
 			rightSide = state.rightSide;
 			compareWithMergeBase = state.compareWithMergeBase;
+			sourceUpdatePreview = state.sourceUpdatePreview;
 			whitespaceOption = state.whitespaceOption;
 			blobPath = state.blobPath;
 			blame = state.blame;
@@ -967,7 +975,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 	@Override
 	public List<ChatTool> getChatTools() {
 		var tools = super.getChatTools();
-		if (mergeBase != null) {
+		if (canCompare()) {
 			var projectId = getProject().getId();
 			var oldCommitId = state.compareWithMergeBase?mergeBase:state.leftSide.getCommit().copy();
 			var newCommitId = state.rightSide.getCommit().copy();

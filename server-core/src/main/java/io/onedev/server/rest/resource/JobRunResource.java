@@ -89,7 +89,7 @@ public class JobRunResource {
 		} else {
 			JobRunOnPullRequest jobRunOnPullRequest = (JobRunOnPullRequest) jobRun;
 			request = pullRequestService.load(jobRunOnPullRequest.getPullRequestId());
-			refName = request.getMergeRef();
+			refName = request.getBuildRef();
 			project = request.getProject();
 			
 			if (!SecurityUtils.canRunJob(subject, request.getProject(), jobRun.getJobName()))		

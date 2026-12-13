@@ -5,7 +5,6 @@ import io.onedev.server.service.SettingService;
 import io.onedev.server.web.component.codesnippet.CodeSnippetPanel;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.LoadableDetachableModel;
-import org.apache.wicket.model.Model;
 
 import static io.onedev.server.web.translation.Translation._T;
 import static org.apache.commons.lang3.StringUtils.substringAfter;
@@ -24,9 +23,9 @@ public class NpmHelpPanel extends Panel {
 		super.onInitialize();
 
 		var registryUrl = getServerUrl() + "/" + projectPath + "/~" + NpmPackHandler.HANDLER_ID + "/";
-		add(new CodeSnippetPanel("scopeRegistry", Model.of("$ npm config set @myscope:registry " + registryUrl)));
-		add(new CodeSnippetPanel("registryAuth", Model.of("$ npm config set -- '" + substringAfter(registryUrl, ":") + ":_authToken' \"onedev_access_token\"")));
-		add(new CodeSnippetPanel("publishCommand", Model.of("$ npm publish")));
+		add(CodeSnippetPanel.ofCommands("scopeRegistry", "npm config set @myscope:registry " + registryUrl));
+		add(CodeSnippetPanel.ofCommands("registryAuth", "npm config set -- '" + substringAfter(registryUrl, ":") + ":_authToken' \"onedev_access_token\""));
+		add(CodeSnippetPanel.ofCommands("publishCommand", "npm publish"));
 		
 		add(new CodeSnippetPanel("jobCommands", new LoadableDetachableModel<>() {
 

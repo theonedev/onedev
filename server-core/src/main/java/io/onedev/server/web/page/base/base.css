@@ -542,18 +542,38 @@ a.disabled:not(.btn), a[disabled]:not(.btn) {
 	min-width: 1px;
 }
 
+code {
+	color: color-mix(in srgb, var(--info) 85%, black);
+	background-color: var(--light);
+	padding: 0.15rem 0.25rem;
+	font-weight: 400;
+	border-radius: 0.42rem;
+}
+:where(.dark-mode) code {
+	color: color-mix(in srgb, var(--info) 60%, white);
+	background-color: var(--dark-mode-lighter-dark);
+}
+pre code {
+	padding: 0;
+}
+
 .code {
-	padding: 0.6rem;
-	border: 1px dashed var(--secondary);
+	padding: 0.65rem 0.85rem;
+	background-color: var(--light);
+	border: 1px solid var(--secondary);
 	position: relative;
 	border-radius: 0.42rem;
+	color: var(--dark);
 	font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
-	font-size: 0.9em;
+	font-size: 0.86rem;
+	line-height: 1.65;
 }
 .dark-mode .code {
+	background-color: var(--dark-mode-darker);
 	border-color: var(--dark-mode-lighter-dark);
 	color: var(--dark-mode-light-gray);
 }
+
 .pre-outer {
 	position: relative;
 }
@@ -665,6 +685,26 @@ pre>.actions>a {
 .card-body .card, .floating .card {
 	border-radius: 0;
 	box-shadow: none;
+}
+.floating:not(.draw) .card > .card-header {
+	min-height: 0;
+	padding: 0.9rem 1.35rem;
+	gap: 0.65rem 1.25rem;
+}
+.floating:not(.draw) .card > .card-header .card-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+}
+.floating:not(.draw) .card > .card-header .card-toolbar {
+	margin: 0;
+	font-size: 0.9rem;
+}
+.floating:not(.draw) .card > .card-body {
+	padding: 1.15rem 1.35rem 1.35rem;
+}
+.floating:not(.draw) .card-body .card > .card-body {
+	padding: 0;
 }
 
 .nav-tabs-line {
