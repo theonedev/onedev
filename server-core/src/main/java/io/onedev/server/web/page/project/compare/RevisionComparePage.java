@@ -223,9 +223,6 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 		else
 			state.leftSide = new ProjectAndRevision(getProject(), null);
 		
-		if (state.leftSide.getRevision() != null)
-			leftCommitId = state.leftSide.getCommit().copy();
-		
 		str = params.get(PARAM_RIGHT).toString();
 		if (str != null) 
 			state.rightSide = new ProjectAndRevision(str);
@@ -234,6 +231,11 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 		else
 			state.rightSide = new ProjectAndRevision(getProject(), null);
 		
+		if (!SecurityUtils.canReadCode(state.leftSide.getProject()) || !SecurityUtils.canReadCode(state.rightSide.getProject()))
+			unauthorized();
+
+		if (state.leftSide.getRevision() != null)
+			leftCommitId = state.leftSide.getCommit().copy();
 		if (state.rightSide.getRevision() != null)
 			rightCommitId = state.rightSide.getCommit().copy();
 		
