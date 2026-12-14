@@ -14,23 +14,15 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
-import io.onedev.server.exception.NotFoundException;
 import io.onedev.server.web.component.link.ViewStateAwarePageLink;
 
 public class ResourceDetailPage extends ApiHelpPage {
 
-	private static final String PARAM_RESOURCE = "resource";
-	
 	private final Class<?> resourceClass;
 	
 	public ResourceDetailPage(PageParameters params) {
 		super(params);
-		var className = params.get(PARAM_RESOURCE).toString();
-		try {
-			resourceClass = Class.forName(className);
-		} catch (ClassNotFoundException e) {
-			throw new NotFoundException("Resource class not found: " + className);
-		}
+		resourceClass = getResourceClass(params);
 	}
 
 	@Override

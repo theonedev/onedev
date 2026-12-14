@@ -12,13 +12,25 @@ import org.apache.wicket.markup.html.link.ExternalLink;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.jspecify.annotations.Nullable;
 
+import io.onedev.server.exception.NotFoundException;
 import io.onedev.server.rest.ApiHelpJson;
 import io.onedev.server.web.page.layout.LayoutPage;
 
 public abstract class ApiHelpPage extends LayoutPage {
 
+	protected static final String PARAM_RESOURCE = "resource";
+
 	public ApiHelpPage(PageParameters params) {
 		super(params);
+	}
+
+	protected static Class<?> getResourceClass(PageParameters params) {
+		var className = params.get(PARAM_RESOURCE).toString();
+		for (var resourceClass: ApiHelpUtils.getResourceClasses()) {
+			if (resourceClass.getName().equals(className))
+				return resourceClass;
+		}
+		throw new NotFoundException("Resource class not found: " + className);
 	}
 
 	@Override

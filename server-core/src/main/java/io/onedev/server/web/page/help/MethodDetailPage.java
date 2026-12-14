@@ -49,8 +49,6 @@ import io.onedev.server.web.util.TextUtils;
 
 public class MethodDetailPage extends ApiHelpPage {
 
-	private static final String PARAM_RESOURCE = "resource";
-	
 	private static final String PARAM_METHOD = "method";
 	
 	private final Class<?> resourceClass;
@@ -61,7 +59,7 @@ public class MethodDetailPage extends ApiHelpPage {
 
 		@Override
 		protected Method load() {
-			for (Method method: resourceClass.getMethods()) {
+			for (Method method: ApiHelpUtils.getResourceMethods(resourceClass)) {
 				if (method.getName().equals(methodName))
 					return method;
 			}
@@ -75,13 +73,7 @@ public class MethodDetailPage extends ApiHelpPage {
 	public MethodDetailPage(PageParameters params) {
 		super(params);
 
-		var className = params.get(PARAM_RESOURCE).toString();
-		try {
-			resourceClass = Class.forName(className);
-		} catch (ClassNotFoundException e) {
-			throw new NotFoundException("Resource class not found: " + className);
-		}
-		
+		resourceClass = getResourceClass(params);
 		methodName = params.get(PARAM_METHOD).toString();
 	}
 
