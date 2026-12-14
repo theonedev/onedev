@@ -4,15 +4,10 @@ import io.onedev.commons.utils.ExplicitException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.net.URLClassLoader;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.Properties;
 import java.util.concurrent.Callable;
 
@@ -23,9 +18,9 @@ public class PersistenceUtils {
 	
 	private static final Logger logger = LoggerFactory.getLogger(PersistenceUtils.class);
 	
-	public static Connection openConnection(HibernateConfig hibernateConfig, ClassLoader classLoader) {
+	public static Connection openConnection(HibernateConfig hibernateConfig) {
 		try {
-			Driver driver = (Driver) Class.forName(hibernateConfig.getDriver(), true, classLoader).getDeclaredConstructor().newInstance();
+			Driver driver = (Driver) Class.forName(hibernateConfig.getDriver()).getDeclaredConstructor().newInstance();
 			Properties connectProps = new Properties();
 			String user = hibernateConfig.getUser();
 			String password = hibernateConfig.getPassword();
@@ -62,21 +57,6 @@ public class PersistenceUtils {
 		} catch (SQLException e) {
 			throw new RuntimeException(e);
 		}
-	}
-	
-	public static ClassLoader newSiteLibClassLoader(File installDir) {
-		var siteLibs = new ArrayList<URL>();
-		for (var file: new File(installDir, "site/lib").listFiles()) {
-			if (file.getName().endsWith(".jar")) {
-				try {
-					siteLibs.add(file.toURI().toURL());
-				} catch (MalformedURLException e) {
-					throw new RuntimeException(e);
-				}
-			}
-		}
-		return new URLClassLoader(siteLibs.toArray(new URL[0]), 
-				PersistenceUtils.class.getClassLoader());
 	}
 	
 	public static boolean tableExists(Connection conn, String tableName) {

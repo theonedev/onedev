@@ -32,7 +32,7 @@ public abstract class CommandHandler extends AbstractPlugin {
 				waitForServerStop();
 				return callWithProbe(callable);
 			} else if (!hibernateConfig.isHSQLDialect()) {
-				try (var conn = openConnection(hibernateConfig, Thread.currentThread().getContextClassLoader())) {
+				try (var conn = openConnection(hibernateConfig)) {
 					return callWithLock(conn, () -> {
 						FileUtils.touchFile(maintenanceFile);
 						try {

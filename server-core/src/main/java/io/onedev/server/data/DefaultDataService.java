@@ -324,8 +324,7 @@ public class DefaultDataService implements DataService, Serializable {
 
 	@Override
 	public Connection openConnection() {
-		return PersistenceUtils.openConnection(hibernateConfig, 
-				Thread.currentThread().getContextClassLoader());
+		return PersistenceUtils.openConnection(hibernateConfig);
 	}
 	
 	@Override

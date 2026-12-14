@@ -1,3 +1,9 @@
+# 17.2.12
+
+### JDBC drivers
+
+OneDev now ships MySQL, MariaDB and PostgreSQL JDBC drivers in `lib` and updates them automatically during upgrades. These drivers take precedence over copies in `site/lib`. After a successful upgrade, you can remove the old driver JARs from `site/lib`. Reserve this directory for custom plugins.
+
 # 17.0.2
 
 ### Webhooks

@@ -2,7 +2,6 @@ package io.onedev.server.commandhandler;
 
 import static io.onedev.server.oem.OemUtils.interpolate;
 import static io.onedev.server.persistence.PersistenceUtils.callWithLock;
-import static io.onedev.server.persistence.PersistenceUtils.newSiteLibClassLoader;
 import static io.onedev.server.persistence.PersistenceUtils.openConnection;
 import static java.lang.Integer.parseInt;
 import static java.lang.String.valueOf;
@@ -275,21 +274,6 @@ public class Upgrade extends AbstractPlugin {
 					System.exit(1);
 				}
 
-				for (File file : new File(upgradeDir, "lib").listFiles()) {
-					if (file.getName().contains("mariadb") || file.getName().contains("mysql")
-							|| file.getName().contains("ojdbc") || file.getName().contains("postgresql")
-							|| file.getName().contains("sqljdbc")) {
-						try {
-							File destDir = new File(upgradeDir, "site/lib");
-							FileUtils.createDir(destDir);
-							FileUtils.copyFileToDirectory(file, destDir);
-							FileUtils.deletePath(file);
-						} catch (IOException e) {
-							throw new RuntimeException(e);
-						}
-					}
-				}
-
 				File statusDir = new File(upgradeDir, "status");
 				if (statusDir.exists())
 					FileUtils.cleanDir(statusDir);
@@ -545,8 +529,7 @@ public class Upgrade extends AbstractPlugin {
 					try {
 						var hibernateConfig = new HibernateConfig(upgradeDir);
 						if (!hibernateConfig.isHSQLDialect()) {
-							var classLoader = newSiteLibClassLoader(upgradeDir);
-							try (var conn = openConnection(hibernateConfig, classLoader)) {
+							try (var conn = openConnection(hibernateConfig)) {
 								callWithLock(conn, () -> callable.call());
 							}
 						} else {
@@ -626,8 +609,7 @@ public class Upgrade extends AbstractPlugin {
 
 		logger.info("Upgrading project repositories...");
 		var config = new HibernateConfig(upgradeDir);
-		var classLoader = config.isHSQLDialect() ? getClass().getClassLoader() : newSiteLibClassLoader(upgradeDir);
-		try (var connection = openConnection(config, classLoader)) {
+		try (var connection = openConnection(config)) {
 			for (var projectDir : projectsDir.listFiles()) {
 				var gitDir = new File(projectDir, "git");
 				if (!NumberUtils.isDigits(projectDir.getName()) || !GitUtils.isValid(gitDir))
