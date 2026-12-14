@@ -873,6 +873,9 @@ public class DefaultDataService implements DataService, Serializable {
 		setting = settingService.findSetting(Key.JOB_EXECUTORS);
 		if (setting == null) 
 			settingService.saveJobExecutors(new ArrayList<>());
+		setting = settingService.findSetting(Key.JOB_SECRETS);
+		if (setting == null)
+			settingService.saveJobSecrets(new ArrayList<>());
 		setting = settingService.findSetting(Key.WORKSPACE_PROVISIONERS);
 		if (setting == null) 
 			settingService.saveWorkspaceProvisioners(new ArrayList<>());

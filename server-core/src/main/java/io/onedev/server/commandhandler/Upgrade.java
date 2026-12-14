@@ -18,8 +18,12 @@ import java.io.StringReader;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.Callable;
@@ -31,6 +35,10 @@ import jakarta.inject.Singleton;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.commons.lang3.math.NumberUtils;
+import org.eclipse.jgit.internal.storage.file.FileRepository;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.RefUpdate;
+import org.eclipse.jgit.lib.Repository;
 import org.joda.time.DateTime;
 import org.joda.time.format.DateTimeFormat;
 import org.slf4j.Logger;
@@ -50,10 +58,14 @@ import io.onedev.server.OneDev;
 import io.onedev.server.data.migration.DataMigrator;
 import io.onedev.server.data.migration.MigrationHelper;
 import io.onedev.server.exception.ExceptionUtils;
+import io.onedev.server.git.GitUtils;
 import io.onedev.server.jetty.MaintenanceProbeServer;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.persistence.HibernateConfig;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.util.SemanticVersion;
 import io.onedev.server.util.SiteSyncUtils;
 
 @Singleton
@@ -301,6 +313,7 @@ public class Upgrade extends AbstractPlugin {
 				}
 				
 				try {
+					var repositoryUpgrades = getRepositoryUpgrades(oldReleaseProps);
 					var callable = new Callable<Void>() {
 						@Override
 						public Void call() {
@@ -424,6 +437,9 @@ public class Upgrade extends AbstractPlugin {
 									logger.info("Copying new program files into {}...", upgradeDir.getAbsolutePath());
 									updateProgramFiles(upgradeDir, oldAppDataVersion);
 								}
+								// Each node upgrades its local repositories against the upgraded database.
+								if (!failed && !repositoryUpgrades.isEmpty())
+									upgradeRepositories(upgradeDir, repositoryUpgrades);
 							} catch (Exception e) {
 								logger.error("Error upgrading " + upgradeDir.getAbsolutePath(), e);
 								failed = true;
@@ -588,6 +604,130 @@ public class Upgrade extends AbstractPlugin {
 		}
 	}
 	
+	@FunctionalInterface
+	private interface RepositoryUpgrade {
+		// Return true if the repository changed and needs to be synced to other nodes.
+		boolean apply(Connection connection, long projectId, Repository repository) throws SQLException, IOException;
+	}
+
+	private List<RepositoryUpgrade> getRepositoryUpgrades(Properties oldReleaseProps) throws ParseException {
+		var oldVersion = new SemanticVersion(oldReleaseProps.getProperty("version", "0.0.0"));
+		var upgrades = new ArrayList<RepositoryUpgrade>();
+		// Register upgrades in release order. Each step must be safe to retry.
+		if (new SemanticVersion("17.2.12").isUpdateFor(oldVersion))
+			upgrades.add(this::upgradePullRequestUpdateRefs);
+		return upgrades;
+	}
+
+	private void upgradeRepositories(File upgradeDir, List<RepositoryUpgrade> upgrades) throws SQLException, IOException {
+		var projectsDir = new File(upgradeDir, "site/projects");
+		if (!projectsDir.exists())
+			return;
+
+		logger.info("Upgrading project repositories...");
+		var config = new HibernateConfig(upgradeDir);
+		var classLoader = config.isHSQLDialect() ? getClass().getClassLoader() : newSiteLibClassLoader(upgradeDir);
+		try (var connection = openConnection(config, classLoader)) {
+			for (var projectDir : projectsDir.listFiles()) {
+				var gitDir = new File(projectDir, "git");
+				if (!NumberUtils.isDigits(projectDir.getName()) || !GitUtils.isValid(gitDir))
+					continue;
+				var projectId = Long.parseLong(projectDir.getName());
+				try (var repository = new FileRepository(gitDir)) {
+					var changed = false;
+					for (var upgrade : upgrades)
+						changed |= upgrade.apply(connection, projectId, repository);
+					if (changed)
+						SiteSyncUtils.bumpVersions(projectDir, gitDir);
+				}
+			}
+		}
+	}
+
+	private boolean upgradePullRequestUpdateRefs(Connection connection, long projectId, Repository repository)
+			throws SQLException, IOException {
+		resolvePullRequestUpdateTargets(connection, projectId, repository);
+		var sql = """
+				select u.o_id, u.o_headCommitHash, u.o_targetHeadCommitHash
+				from o_PullRequestUpdate u join o_PullRequest p on u.o_request_id = p.o_id
+				where p.o_targetProject_id = ?
+				""";
+		var changed = false;
+		try (var statement = connection.prepareStatement(sql)) {
+			statement.setLong(1, projectId);
+			try (var rows = statement.executeQuery()) {
+				while (rows.next()) {
+					var prefix = PullRequestUpdate.REFS_PREFIX + rows.getLong(1);
+					if (repository.exactRef(prefix) != null) {
+						var result = repository.renameRef(prefix, prefix + "/head").rename();
+						if (result != RefUpdate.Result.RENAMED)
+							throw new IOException("Unable to rename " + prefix + " in " + repository.getDirectory() + ": " + result);
+						changed = true;
+					} else {
+						changed |= addMissingRef(repository, prefix + "/head", rows.getString(2));
+					}
+					changed |= addMissingRef(repository, prefix + "/target", rows.getString(3));
+				}
+			}
+		}
+		return changed;
+	}
+
+	private void resolvePullRequestUpdateTargets(Connection connection, long projectId, Repository repository)
+			throws SQLException, IOException {
+		// Keep the pre-merge target for merged PRs and only replace migration defaults.
+		// Another node may already have resolved the target in the shared database.
+		var sql = """
+				select u.o_id, p.o_targetBranch, u.o_targetHeadCommitHash
+				from o_PullRequestUpdate u join o_PullRequest p on u.o_request_id = p.o_id
+				where p.o_targetProject_id = ?
+				  and (p.o_status <> ? or p.o_PREVIEW_LANDING_COMMIT is null)
+				  and u.o_targetHeadCommitHash = coalesce(p.o_PREVIEW_LANDING_COMMIT, u.o_headCommitHash)
+				""";
+		var tips = new HashMap<String, String>();
+		try (var select = connection.prepareStatement(sql);
+			 var update = connection.prepareStatement("update o_PullRequestUpdate set o_targetHeadCommitHash = ? where o_id = ?")) {
+			select.setLong(1, projectId);
+			select.setInt(2, PullRequest.Status.MERGED.ordinal());
+			int pending = 0;
+			try (var rows = select.executeQuery()) {
+				while (rows.next()) {
+					var branch = rows.getString(2);
+					if (!tips.containsKey(branch)) {
+						var ref = repository.exactRef(GitUtils.branch2ref(branch));
+						tips.put(branch, ref != null ? ref.getObjectId().name() : null);
+					}
+					var tip = tips.get(branch);
+					if (tip != null && !tip.equals(rows.getString(3))) {
+						update.setString(1, tip);
+						update.setLong(2, rows.getLong(1));
+						update.addBatch();
+						if (++pending == 1000) {
+							update.executeBatch();
+							pending = 0;
+						}
+					}
+				}
+			}
+			if (pending != 0)
+				update.executeBatch();
+		}
+	}
+
+	private boolean addMissingRef(Repository repository, String name, String hash) throws IOException {
+		if (repository.exactRef(name) != null)
+			return false;
+		var id = ObjectId.fromString(hash);
+		if (!repository.getObjectDatabase().has(id)) {
+			logger.warn("Unable to create {} in {} as commit {} is missing", name, repository.getDirectory(), hash);
+			return false;
+		}
+		var update = repository.updateRef(name);
+		update.setNewObjectId(id);
+		GitUtils.updateRef(update);
+		return true;
+	}
+
 	private void restoreProgramFiles(File srcFile, File destFile) {
 		if (srcFile.isDirectory()) {
 			if (destFile.isDirectory()) {

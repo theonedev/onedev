@@ -35,6 +35,8 @@ public class BuildParam extends AbstractEntity {
 	public static final String PROP_BUILD = "build";
 	
 	public static final String PROP_NAME = "name";
+
+	public static final String PROP_TYPE = "type";
 	
 	public static final String PROP_VALUE = "value";
 	

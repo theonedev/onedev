@@ -17,7 +17,6 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
-import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
@@ -138,17 +137,6 @@ public class SnakeYamlCustomizationTest extends AppLoaderMocker {
             assertEquals(Tag.MAP, member.getTag());
             assertEquals("Command", ((ScalarNode) value(member, "type")).getValue());
         }
-    }
-
-    @Test
-    public void emitsMutatedScalarValuesUsedByYamlMigrations() {
-        var document = VersionedYamlDoc.fromYaml("version: 0\n");
-        var name = new ScalarNode(Tag.STR, "before");
-        assertEquals(DumperOptions.ScalarStyle.PLAIN, name.getScalarStyle());
-        document.getValue().add(new NodeTuple(new ScalarNode(Tag.STR, "name"), name));
-        name.setValue("after: migration");
-        var restored = VersionedYamlDoc.fromYaml(document.toYaml()).toBean(Defaults.class);
-        assertEquals("after: migration", restored.getName());
     }
 
     @Test

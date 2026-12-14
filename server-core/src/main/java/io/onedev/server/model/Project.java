@@ -1239,9 +1239,10 @@ public class Project extends AbstractEntity implements LabelSupport<ProjectLabel
 	}
 
 	public List<JobSecret> getHierarchyJobSecrets() {
-		List<JobSecret> jobSecrets = new ArrayList<>(getBuildSetting().getJobSecrets());
-		if (getParent() != null)
-			jobSecrets.addAll(getParent().getHierarchyJobSecrets());
+		List<JobSecret> jobSecrets = new ArrayList<>();
+		for (Project project = this; project != null; project = project.getParent())
+			jobSecrets.addAll(project.getBuildSetting().getJobSecrets());
+		jobSecrets.addAll(getSettingService().getJobSecrets());
 		return jobSecrets;
 	}
 

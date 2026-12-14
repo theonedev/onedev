@@ -3,6 +3,7 @@ package io.onedev.server.workspace;
 import java.io.File;
 import java.util.*;
 
+import io.onedev.server.model.support.workspace.spec.ShortcutConfig;
 import org.apache.shiro.subject.Subject;
 import org.apache.wicket.protocol.ws.api.IWebSocketConnection;
 import org.eclipse.jgit.lib.ObjectId;
@@ -58,8 +59,7 @@ public interface WorkspaceService extends EntityService<Workspace> {
 	 */
 	File getLogFile(Long projectId, Long workspaceNumber);
 
-	String openShell(Workspace workspace, String label, @Nullable String command, 
-		@Nullable ShellOutputCallback outputCallback);
+	String openShell(Workspace workspace, String label, @Nullable String command);
 
 	Map<String, String> getShellLabels(Workspace workspace);	
 

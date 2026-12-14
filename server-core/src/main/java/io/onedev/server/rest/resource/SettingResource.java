@@ -42,6 +42,7 @@ import io.onedev.server.model.support.administration.authenticator.Authenticator
 import io.onedev.server.model.support.administration.emailtemplates.EmailTemplates;
 import io.onedev.server.model.support.administration.jobexecutor.JobExecutor;
 import io.onedev.server.model.support.administration.mailservice.MailConnector;
+import io.onedev.server.model.support.build.JobSecret;
 import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.web.page.layout.ContributedAdministrationSetting;
@@ -123,6 +124,15 @@ public class SettingResource {
 			throw new UnauthorizedException();
     	return settingService.getJobExecutors();
     }
+
+	@Api(order=750)
+	@Path("/job-secrets")
+	@GET
+	public List<JobSecret> getJobSecrets() {
+		if (!SecurityUtils.isAdministrator())
+			throw new UnauthorizedException();
+		return settingService.getJobSecrets();
+	}
 
 	@Api(order=800)
 	@Path("/mail-service")
@@ -311,6 +321,17 @@ public class SettingResource {
 				oldAuditContent, VersionedXmlDoc.fromBean(jobExecutors).toXML());
     	return Response.ok().build();
     }
+
+	@Api(order=2150)
+	@Path("/job-secrets")
+	@POST
+	public Response setJobSecrets(@NotNull List<@NotNull @Valid JobSecret> jobSecrets) {
+		if (!SecurityUtils.isAdministrator())
+			throw new UnauthorizedException();
+		settingService.saveJobSecrets(jobSecrets);
+		auditService.audit(null, "changed job secrets via RESTful API", null, null);
+		return Response.ok().build();
+	}
 
 	@Api(order=2200)
 	@Path("/mail-service")

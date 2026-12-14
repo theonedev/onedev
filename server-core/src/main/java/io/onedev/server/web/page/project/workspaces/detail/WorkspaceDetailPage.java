@@ -187,7 +187,7 @@ public abstract class WorkspaceDetailPage extends ProjectPage {
 							return new Link<Void>(id) {
 								@Override
 								public void onClick() {
-									var shellId = workspaceService.openShell(getWorkspace(), name, command, null);
+									var shellId = workspaceService.openShell(getWorkspace(), name, command);
 									setResponsePage(WorkspaceTerminalPage.class, WorkspaceTerminalPage.paramsOf(getWorkspace(), shellId));
 								}
 							};
@@ -213,7 +213,7 @@ public abstract class WorkspaceDetailPage extends ProjectPage {
 
 			@Override
 			public void onClick() {
-				var shellId = workspaceService.openShell(getWorkspace(), _T("Terminal"), null, null);
+				var shellId = workspaceService.openShell(getWorkspace(), _T("Terminal"), null);
 				setResponsePage(WorkspaceTerminalPage.class, WorkspaceTerminalPage.paramsOf(getWorkspace(), shellId));
 			}
 

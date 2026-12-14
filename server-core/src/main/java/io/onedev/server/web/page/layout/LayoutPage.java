@@ -110,6 +110,7 @@ import io.onedev.server.web.page.admin.brandingsetting.BrandingSettingPage;
 import io.onedev.server.web.page.admin.buildsetting.agent.AgentDetailPage;
 import io.onedev.server.web.page.admin.buildsetting.agent.AgentListPage;
 import io.onedev.server.web.page.admin.buildsetting.jobexecutor.JobExecutorsPage;
+import io.onedev.server.web.page.admin.buildsetting.jobsecret.GlobalJobSecretsPage;
 import io.onedev.server.web.page.admin.databasebackup.DatabaseBackupPage;
 import io.onedev.server.web.page.admin.emailtemplates.AlertTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.BuildNotificationTemplatePage;
@@ -308,6 +309,8 @@ public abstract class LayoutPage extends BasePage {
 
 				administrationMenuItems.add(new SidebarMenuItem.Page(null, _T("Job Executors"),
 						JobExecutorsPage.class, new PageParameters()));
+				administrationMenuItems.add(new SidebarMenuItem.Page(null, _T("Job Secrets"),
+						GlobalJobSecretsPage.class, new PageParameters()));
 				administrationMenuItems.add(new SidebarMenuItem.Page(null, _T("Workspace Provisioners"),
 						WorkspaceProvisionersPage.class, new PageParameters()));
 					administrationMenuItems.add(new SidebarMenuItem.Page(null, _T("Agents"),

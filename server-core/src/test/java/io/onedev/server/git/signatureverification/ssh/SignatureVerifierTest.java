@@ -20,6 +20,7 @@ import io.onedev.server.util.GpgUtils;
 import io.onedev.server.util.ReflectionUtils;
 import org.bouncycastle.openpgp.PGPPublicKey;
 import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.lib.CommitBuilder;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevObject;
 import org.eclipse.jgit.revwalk.RevWalk;
@@ -29,6 +30,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collection;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
@@ -98,10 +100,17 @@ public class SignatureVerifierTest {
 				var commitSignatureManager = new DefaultSignatureVerificationService();
 				ReflectionUtils.setFieldValue(commitSignatureManager, "signatureVerifiers", signatureVerifiers);
 				
-				RevObject revObject = git.getRepository().parseCommit(ObjectId.fromString("2c968a0c073b0d1887aae917abea3a56629b3e0a"));
-				assert(commitSignatureManager.verifySignature(revObject) instanceof VerificationSuccessful);
+				var signedCommit = git.getRepository().parseCommit(ObjectId.fromString("2c968a0c073b0d1887aae917abea3a56629b3e0a"));
+				assert(commitSignatureManager.verifySignature(signedCommit) instanceof VerificationSuccessful);
+
+				var unsignedCommit = new CommitBuilder();
+				unsignedCommit.setTreeId(signedCommit.getTree());
+				unsignedCommit.setAuthor(signedCommit.getAuthorIdent());
+				unsignedCommit.setCommitter(signedCommit.getCommitterIdent());
+				unsignedCommit.setMessage("Example Git signature header\ngpgsig -----BEGIN PGP SIGNATURE-----\n");
+				assertNull(commitSignatureManager.verifyCommitSignature(unsignedCommit.build()));
 				
-				revObject = git.getRepository().parseCommit(ObjectId.fromString("adb9fa57a4a139d2326075424322a866a7c7b115"));
+				RevObject revObject = git.getRepository().parseCommit(ObjectId.fromString("adb9fa57a4a139d2326075424322a866a7c7b115"));
 				assert(commitSignatureManager.verifySignature(revObject) instanceof VerificationSuccessful);
 				
 				revObject = git.getRepository().parseCommit(ObjectId.fromString("cd0af2811fc837f68d001b06cbce1e1101f73942"));

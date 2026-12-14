@@ -8,6 +8,7 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
+import io.onedev.server.buildspec.param.spec.ParamSpec;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.BuildParam;
 
@@ -31,8 +32,9 @@ public class ParamCriteria extends BuildMetricCriteria {
 	@Override
 	public Predicate getPredicate(Root<?> metricRoot, Join<?, ?> buildJoin, CriteriaBuilder builder) {
 		Join<?, ?> paramJoin = buildJoin.join(Build.PROP_PARAMS, JoinType.LEFT);
-		paramJoin.on(builder.and(
-				builder.equal(paramJoin.get(BuildParam.PROP_NAME), name)),
+		paramJoin.on(
+				builder.equal(paramJoin.get(BuildParam.PROP_NAME), name),
+				builder.notEqual(paramJoin.get(BuildParam.PROP_TYPE), ParamSpec.SECRET),
 				builder.equal(paramJoin.get(BuildParam.PROP_VALUE), value));
 		var predicate = paramJoin.isNotNull();
 		if (operator == BuildMetricQueryLexer.IsNot)

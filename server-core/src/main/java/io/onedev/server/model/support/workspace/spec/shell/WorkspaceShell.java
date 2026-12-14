@@ -1,16 +1,15 @@
 package io.onedev.server.model.support.workspace.spec.shell;
 
-import static io.onedev.k8shelper.WorkspaceHelper.TASK_SCRIPT_NAME;
-import static io.onedev.server.web.translation.Translation._T;
+import io.onedev.commons.codeassist.InputSuggestion;
+import io.onedev.k8shelper.ShellFacility;
+import io.onedev.server.annotation.Editable;
+import io.onedev.server.web.util.SuggestionUtils;
 
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 
-import io.onedev.commons.codeassist.InputSuggestion;
-import io.onedev.k8shelper.ShellFacility;
-import io.onedev.server.annotation.Editable;
-import io.onedev.server.web.util.SuggestionUtils;
+import static io.onedev.server.web.translation.Translation._T;
 
 @Editable
 public abstract class WorkspaceShell implements Serializable {
@@ -43,14 +42,7 @@ public abstract class WorkspaceShell implements Serializable {
 
 	public abstract ShellFacility getFacility();
 
-	protected String getTaskScriptName() {
-		return TASK_SCRIPT_NAME + getFacility().getScriptExtension();
-	}
-
-	public abstract String createTaskCommands(String command, String systemPrompt, String userPrompt,
-											  String successMarker, String failureMarker);
-
-	public abstract String getRunPromptLauncher(String failureMarker);
+	public abstract String createTaskCommands(String command, String systemPrompt, String userPrompt);
 
 	protected String getCombinedTaskPrompt(String systemPrompt, String userPrompt) {
 		return ("### Rules\n" + systemPrompt + "\n\n### User\n" + userPrompt).trim();

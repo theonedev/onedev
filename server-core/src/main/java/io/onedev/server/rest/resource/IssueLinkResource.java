@@ -41,7 +41,7 @@ public class IssueLinkResource {
 	@GET
 	public IssueLink getLink(@PathParam("linkId") Long linkId) {
 		var link = linkService.load(linkId);
-		if (!canAccessIssue(link.getTarget()) && !canAccessIssue(link.getSource()))
+		if (!canAccessIssue(link.getSource()) || !canAccessIssue(link.getTarget()))
 			throw new UnauthorizedException();
 		return link;
 	}
@@ -54,7 +54,6 @@ public class IssueLinkResource {
 		if (!canEditIssueLink(link.getSource().getProject(), link.getSpec())
 				|| !canEditIssueLink(link.getTarget().getProject(), link.getSpec())) {
 			throw new UnauthorizedException("No permission to add specified link for specified issues");
-
 		}
 		link.validate();
 						

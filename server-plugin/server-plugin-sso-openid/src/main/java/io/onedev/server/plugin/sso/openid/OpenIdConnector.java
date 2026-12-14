@@ -247,7 +247,7 @@ public class OpenIdConnector extends SsoConnector {
 			Boolean emailVerified = claims.getBooleanClaim("email_verified");
 			if (emailVerified == null)
 				emailVerified = claims.getBooleanClaim("emailVerified");
-			if (emailVerified != null && !emailVerified)
+			if (!Boolean.TRUE.equals(emailVerified))
 				email = null;
 
 			String userName = StringUtils.trimToNull(claims.getStringClaim("preferred_username"));
@@ -283,7 +283,7 @@ public class OpenIdConnector extends SsoConnector {
 						emailVerified = getBooleanValue(json.get("email_verified"));
 						if (emailVerified == null)
 							emailVerified = getBooleanValue(json.get("emailVerified"));
-						if (emailVerified != null && !emailVerified)
+						if (!Boolean.TRUE.equals(emailVerified))
 							email = null;
 					}
 						

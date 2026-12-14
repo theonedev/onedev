@@ -165,7 +165,9 @@ public class MavenPackHandler implements PackHandler {
 					return packs.stream().map(it -> new Pair<>(it.getVersion(), it.getPublishDate())).collect(toList());
 				});
 				if (!versionInfos.isEmpty()) {
-					if (isGet) {
+					if (isGet || isHead) {
+						if (!getBlobName(fileName).equals(FILE_METADATA))
+							throw new HttpResponseAwareException(SC_NOT_FOUND, "Unknown file");
 						var latestVersionInfo = versionInfos.get(versionInfos.size()-1);
 						Document metadata = DocumentHelper.createDocument();
 						var metadataElement = metadata.addElement("metadata");
@@ -190,16 +192,19 @@ public class MavenPackHandler implements PackHandler {
 							versionsElement.addElement("version").setText(version.getLeft());
 						
 						var bytes = metadata.asXML().getBytes(UTF_8);
-						if (getBlobName(fileName).equals(fileName)) {
+						response.setDateHeader(LAST_MODIFIED, latestVersionInfo.getRight().getTime());
+						if (fileName.equals(FILE_METADATA)) {
+							response.setStatus(SC_OK);
 							response.setContentType(MediaType.APPLICATION_XML);
 							response.setContentLength(bytes.length);
-							try {
-								response.getOutputStream().write(bytes);
-							} catch (IOException e) {
-								throw new RuntimeException(e);
+							if (isGet) {
+								try {
+									response.getOutputStream().write(bytes);
+								} catch (IOException e) {
+									throw new RuntimeException(e);
+								}
 							}
 						} else {
-							response.setContentType(MediaType.TEXT_PLAIN);
 							String checksum;
 							if (fileName.endsWith(EXT_SHA256))
 								checksum = Digest.sha256Of(bytes).getHash();
@@ -209,17 +214,18 @@ public class MavenPackHandler implements PackHandler {
 								checksum = Digest.sha1Of(bytes).getHash();
 							else
 								checksum = Digest.sha512Of(bytes).getHash();
-							try {
-								response.getOutputStream().write(checksum.getBytes(UTF_8));
-							} catch (IOException e) {
-								throw new RuntimeException(e);
+							var checksumBytes = checksum.getBytes(UTF_8);
+							response.setStatus(SC_OK);
+							response.setContentType(MediaType.TEXT_PLAIN);
+							response.setContentLength(checksumBytes.length);
+							if (isGet) {
+								try {
+									response.getOutputStream().write(checksumBytes);
+								} catch (IOException e) {
+									throw new RuntimeException(e);
+								}
 							}
 						}
-						response.setStatus(SC_OK);
-					} else if (isHead) {
-						var latestVersion = versionInfos.get(versionInfos.size()-1);							
-						response.setStatus(SC_OK);
-						response.setDateHeader(LAST_MODIFIED, latestVersion.getRight().getTime());
 					} else {
 						// Ignore as we will generate metadata from existing versions
 						response.setStatus(SC_OK);
@@ -276,54 +282,56 @@ public class MavenPackHandler implements PackHandler {
 				return null;
 		});
 		if (packInfo != null) {
-			if (isGet) {
-				var blobName = getBlobName(fileName);
-				MavenData data = packInfo.getLeft();
-				var sha256BlobHash = data.getSha256BlobHashes().get(blobName);
-				if (sha256BlobHash != null) {
-					try {
-						if (!blobName.equals(fileName)) { // serve checksum
-							String blobHash;
-							if (fileName.endsWith(EXT_SHA256)) {
-								blobHash = sha256BlobHash;
-							} else {
-								blobHash = sessionService.call(() -> {
-									PackBlob packBlob;
-									if ((packBlob = packBlobService.checkPackBlob(projectId, sha256BlobHash)) != null) 
-										return getNonSha256Hash(packBlob, fileName);
-									else 
-										throw new HttpResponseAwareException(SC_NOT_FOUND);
-								});
-							}
-							response.setStatus(SC_OK);
-							response.setContentType(MediaType.TEXT_PLAIN);
-							response.getOutputStream().write(blobHash.getBytes(UTF_8));
+			var blobName = getBlobName(fileName);
+			MavenData data = packInfo.getLeft();
+			var sha256BlobHash = data.getSha256BlobHashes().get(blobName);
+			if (sha256BlobHash != null) {
+				try {
+					if (!blobName.equals(fileName)) { // serve checksum
+						String blobHash;
+						if (fileName.endsWith(EXT_SHA256)) {
+							blobHash = sha256BlobHash;
 						} else {
-							var packBlobInfo = sessionService.call(() -> {
+							blobHash = sessionService.call(() -> {
 								PackBlob packBlob;
 								if ((packBlob = packBlobService.checkPackBlob(projectId, sha256BlobHash)) != null) 
-									return new Pair<>(packBlob.getProject().getId(), packBlob.getSize());
-								else
+									return getNonSha256Hash(packBlob, fileName);
+								else 
 									throw new HttpResponseAwareException(SC_NOT_FOUND);
 							});
-							response.setContentLengthLong(packBlobInfo.getRight());
-							if (fileName.endsWith(EXT_XML))
-								response.setContentType(MediaType.APPLICATION_XML);
-							else if (fileName.endsWith(EXT_JAR))
-								response.setContentType(CONTENT_TYPE_JAR);
+						}
+						var bytes = blobHash.getBytes(UTF_8);
+						response.setStatus(SC_OK);
+						response.setContentType(MediaType.TEXT_PLAIN);
+						response.setContentLength(bytes.length);
+						response.setDateHeader(LAST_MODIFIED, packInfo.getRight().getTime());
+						if (isGet)
+							response.getOutputStream().write(bytes);
+					} else {
+						var packBlobInfo = sessionService.call(() -> {
+							PackBlob packBlob;
+							if ((packBlob = packBlobService.checkPackBlob(projectId, sha256BlobHash)) != null) 
+								return new Pair<>(packBlob.getProject().getId(), packBlob.getSize());
+							else
+								throw new HttpResponseAwareException(SC_NOT_FOUND);
+						});
+						response.setStatus(SC_OK);
+						response.setContentLengthLong(packBlobInfo.getRight());
+						response.setDateHeader(LAST_MODIFIED, packInfo.getRight().getTime());
+						if (fileName.endsWith(EXT_XML))
+							response.setContentType(MediaType.APPLICATION_XML);
+						else if (fileName.endsWith(EXT_JAR))
+							response.setContentType(CONTENT_TYPE_JAR);
+						if (isGet) {
 							packBlobService.downloadBlob(packBlobInfo.getLeft(), sha256BlobHash, 
 									response.getOutputStream());
-							response.setStatus(SC_OK);
 						}
-					} catch (IOException e) {
-						throw new RuntimeException(e);
 					}
-				} else {
-					throw new HttpResponseAwareException(SC_NOT_FOUND, "Unknown file");
+				} catch (IOException e) {
+					throw new RuntimeException(e);
 				}
 			} else {
-				response.setStatus(SC_OK);
-				response.setDateHeader(LAST_MODIFIED, packInfo.getRight().getTime());
+				throw new HttpResponseAwareException(SC_NOT_FOUND, "Unknown file");
 			}
 		} else {
 			throw new HttpResponseAwareException(SC_NOT_FOUND, "Unknown GAV");

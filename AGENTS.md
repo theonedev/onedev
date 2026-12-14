@@ -30,6 +30,9 @@ contracts rule out. Validate untrusted input at the boundary, handle expected
 failures, and let unexpected failures surface. In migrations, access properties
 directly when the source format guarantees their presence.
 
+When adding a field to an existing class, place it with the other fields.
+Place any getter or setter for that field with the existing getters and setters.
+
 Prefer field injection over constructor injection wherever possible for
 `@Singleton` services and Wicket components/pages.
 

@@ -32,21 +32,15 @@ public class PullRequestUpdate extends AbstractEntity {
 	@Column(nullable=false)
 	private String targetHeadCommitHash;
 
-	public String getTargetHeadCommitHash() {
-		return targetHeadCommitHash;
-	}
+	@Column(nullable=false)
+	private Date date = new Date();
 
 	private transient ObjectId comparisonTarget;
+
 	private transient ComparisonBase comparisonBase;
 
-	public @Nullable ComparisonBase getComparisonBase(ObjectId target) {
-		if (!target.equals(comparisonTarget)) {
-			var project = request.getProject();
-			comparisonBase = OneDev.getInstance(GitService.class).getComparisonBase(project,
-					request.isNew() ? request.getSourceProject() : project, getHeadCommitId(), target, request.getTargetTips(this, target));
-			comparisonTarget = target;
-		}
-		return comparisonBase;
+	public String getTargetHeadCommitHash() {
+		return targetHeadCommitHash;
 	}
 
 	public void recordTarget(ObjectId tip) {
@@ -57,9 +51,6 @@ public class PullRequestUpdate extends AbstractEntity {
 	public String getTargetHeadRef() {
 		return REFS_PREFIX + Objects.requireNonNull(getId()) + "/target";
 	}
-
-	@Column(nullable=false)
-	private Date date = new Date();
 
 	public PullRequest getRequest() {
 		return request;
@@ -104,6 +95,16 @@ public class PullRequestUpdate extends AbstractEntity {
 	
 	public RevCommit getHeadCommit() {
 		return request.getTargetProject().getRevCommit(ObjectId.fromString(getHeadCommitHash()), true);
+	}
+
+	public @Nullable ComparisonBase getComparisonBase(ObjectId target) {
+		if (!target.equals(comparisonTarget)) {
+			var project = request.getProject();
+			comparisonBase = OneDev.getInstance(GitService.class).getComparisonBase(project,
+					request.isNew() ? request.getSourceProject() : project, getHeadCommitId(), target, request.getTargetTips(this, target));
+			comparisonTarget = target;
+		}
+		return comparisonBase;
 	}
 
 }

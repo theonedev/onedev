@@ -16,7 +16,7 @@ import com.google.inject.Guice;
 import io.onedev.commons.loader.AppLoader;
 import io.onedev.server.persistence.HibernateOrmUpgradeTest.Item;
 
-public class IdentifierMigrationTest {
+public class IdentifierPersistenceTest {
     @Test
     public void generatedImportedAndReservedIdsKeepTheirSemantics() {
         var previousInjector = AppLoader.injector;

@@ -1,5 +1,6 @@
 package io.onedev.server.util;
 
+import io.onedev.commons.utils.ExplicitException;
 import io.onedev.commons.utils.StringUtils;
 import io.onedev.commons.utils.WordUtils;
 import org.apache.http.client.utils.URIBuilder;
@@ -12,6 +13,7 @@ import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class UrlUtils {
@@ -56,6 +58,19 @@ public class UrlUtils {
 	
 	public static String decodeQuery(String query) {
 		return UrlDecoder.QUERY_INSTANCE.decode(query, StandardCharsets.UTF_8.name());
+	}
+
+	public static URIBuilder newHttpUrlBuilder(String url) {
+		URIBuilder builder;
+		try {
+			builder = new URIBuilder(url);
+		} catch (URISyntaxException e) {
+			throw new ExplicitException("Invalid URL syntax");
+		}
+		String scheme = builder.getScheme();
+		if (builder.getHost() == null || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)))
+			throw new ExplicitException("A valid HTTP or HTTPS URL is required");
+		return builder.setScheme(scheme.toLowerCase(Locale.ROOT));
 	}
 	
 	public static String makeRelative(String url) {

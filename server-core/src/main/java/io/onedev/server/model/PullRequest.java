@@ -38,20 +38,7 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.AttributeOverrides;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Index;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jgit.lib.ObjectId;
@@ -329,7 +316,6 @@ public class PullRequest extends ProjectBelonging
 	@Column
 	private String buildCommitHash;
 
-	@JsonIgnore
 	@Lob
 	private HashSet<ProjectScopedBranch> buildCommitContributingBranches;
 		
@@ -441,17 +427,7 @@ public class PullRequest extends ProjectBelonging
 	@OneToMany(mappedBy="request", cascade=CascadeType.REMOVE)
 	private Collection<PullRequestDescriptionRevision> descriptionRevisions = new ArrayList<>();
 
-	@jakarta.persistence.Transient
-	@JsonIgnore
-	private boolean draftPrepared;
-
-	public boolean isDraftPrepared() {
-		return draftPrepared;
-	}
-
-	public void setDraftPrepared(boolean draftPrepared) {
-		this.draftPrepared = draftPrepared;
-	}
+	private transient boolean draftPrepared;
 
 	private transient Boolean mergedIntoTarget;
 
@@ -477,7 +453,7 @@ public class PullRequest extends ProjectBelonging
 
 	private transient Collection<String> violatedFileTypes;
 
-	@jakarta.persistence.PostLoad
+	@PostLoad
 	private void clearCachedChecks() {
 		prefetchedLatestUpdate = null;
 		mergedIntoTarget = null;
@@ -1009,6 +985,14 @@ public class PullRequest extends ProjectBelonging
 					getTarget().getObjectId());
 		}
 		return mergedIntoTarget;
+	}
+
+	public boolean isDraftPrepared() {
+		return draftPrepared;
+	}
+
+	public void setDraftPrepared(boolean draftPrepared) {
+		this.draftPrepared = draftPrepared;
 	}
 
 	public boolean isSourceOutdated() {

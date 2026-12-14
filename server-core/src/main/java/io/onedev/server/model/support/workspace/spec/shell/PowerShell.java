@@ -61,34 +61,20 @@ public class PowerShell extends WorkspaceShell {
 	}
 
 	@Override
-	public String createTaskCommands(String command, String systemPrompt, String userPrompt,
-									 String successMarker, String failureMarker) {
+	public String createTaskCommands(String command, String systemPrompt, String userPrompt) {
 		return "$env:TASK_SYSTEM_PROMPT = " + quote(systemPrompt) + "\n"
 				+ "$env:TASK_USER_PROMPT = " + quote(userPrompt) + "\n"
 				+ "$env:TASK_PROMPT = " + quote(getCombinedTaskPrompt(systemPrompt, userPrompt)) + "\n"
 				+ CHECK_TOD_VERSION_COMMAND + "\n"
 				+ "if (!$?) { throw 'tod version check failed' }\n"
 				+ command + "\n"
-				+ "if ($?) { " + printMarker(successMarker)
-				+ " } else { " + printMarker(failureMarker) + " }";
-	}
-
-	@Override
-	public String getRunPromptLauncher(String failureMarker) {
-		return "& { $script = Join-Path $env:ONEDEV_WORKDIR " + quote("../" + getTaskScriptName())
-				+ "; try { & ([scriptblock]::Create([IO.File]::ReadAllText($script))) } catch { "
-				+ "[Console]::Error.WriteLine($_.Exception.Message); " + printMarker(failureMarker)
-				+ " } }";
+				+ "if ($?) { exit 0 }\n"
+				+ "if ($LASTEXITCODE) { exit $LASTEXITCODE }\n"
+				+ "exit 1";
 	}
 
 	private static String quote(String value) {
 		return "'" + value.replace("'", "''") + "'";
-	}
-
-	private static String printMarker(String marker) {
-		var splitIndex = marker.lastIndexOf('_', marker.length() - 3) + 1;
-		return "Write-Output (" + quote(marker.substring(0, splitIndex))
-				+ " + " + quote(marker.substring(splitIndex)) + ")";
 	}
 
 }

@@ -61,6 +61,7 @@ public class PullRequestHelper {
         summary.remove("id");
         summary.remove("uuid");
         summary.remove("buildCommitHash");
+        summary.remove("buildCommitContributingBranches");
         summary.remove("submitTimeGroups");
         summary.remove("closeTimeGroups");
         summary.remove("reconciliationError");

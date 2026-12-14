@@ -4,10 +4,6 @@
 	display: block;
 }
 
-.job-secret-edit textarea {
-    font-family: monospace;
-}
-
 .project-setting .web-hooks .bean-list td.property-eventTypes {
 	width: 25%;
 }

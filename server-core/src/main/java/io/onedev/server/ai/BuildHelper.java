@@ -39,7 +39,8 @@ public class BuildHelper {
         summary.remove("workDirPath");
         summary.remove("checkoutPaths");
         summary.remove("submitSequence");
-        summary.remove("finishTimeGroups");        
+        summary.remove("finishTimeGroups");
+        summary.remove("contributingBranches");
         summary.put("reference", build.getReference().toString(currentProject));
         summary.remove("submitterId");
         summary.put("submitter", build.getSubmitter().getName());

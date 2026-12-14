@@ -37,9 +37,7 @@ import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.tuple.Triple;
 import org.apache.sshd.common.config.keys.KeyUtils;
 import org.apache.sshd.common.digest.BuiltinDigests;
-import org.eclipse.jgit.internal.storage.file.FileRepository;
 import org.eclipse.jgit.lib.ObjectId;
-import org.eclipse.jgit.lib.Repository;
 import org.dom4j.Element;
 import org.dom4j.Node;
 import org.jspecify.annotations.Nullable;
@@ -62,7 +60,6 @@ import io.onedev.server.buildspecmodel.inputspec.InputSpec;
 import io.onedev.server.buildspecmodel.inputspec.choiceinput.choiceprovider.Choice;
 import io.onedev.server.buildspecmodel.inputspec.showcondition.ShowCondition;
 import io.onedev.server.buildspecmodel.inputspec.showcondition.ValueIsOneOf;
-import io.onedev.server.git.GitUtils;
 import io.onedev.server.markdown.MarkdownService;
 import io.onedev.server.markdown.MentionParser;
 import io.onedev.server.model.AbstractEntity;
@@ -84,6 +81,7 @@ import io.onedev.server.util.DateUtils;
 import io.onedev.server.util.GpgUtils;
 import io.onedev.server.util.Pair;
 import io.onedev.server.util.ParsedEmailAddress;
+import io.onedev.server.util.ProjectScopedBranch;
 import io.onedev.server.util.SiteSyncUtils;
 import io.onedev.server.util.patternset.PatternSet;
 
@@ -9800,8 +9798,36 @@ public class DataMigrator {
 	}
 
 	private void migrate261(File dataDir, Stack<Integer> versions) {
+		// Recreate the schema so the Setting.Key check constraint includes JOB_SECRETS.
+	}
+
+	private void migrate262(File dataDir, Stack<Integer> versions) {
+		// An empty migrate to accomdoate schame change of OAuthApplicaton
+	}
+
+	private void migrate263(File dataDir, Stack<Integer> versions) {
+		record Update(long id, String headCommitHash) {
+		}
+
 		var files = Objects.requireNonNull(dataDir.listFiles());
-		var contributingBranchesByRequest = new HashMap<String, List<String>>();
+		var latestUpdates = new HashMap<String, Update>();
+		for (var file : files) {
+			if (file.getName().startsWith("PullRequestUpdates.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var update : dom.getRootElement().elements()) {
+					var id = Long.parseLong(update.elementTextTrim("id"));
+					latestUpdates.merge(update.elementTextTrim("request"), new Update(id, update.elementTextTrim("headCommitHash")),
+							(first, second) -> first.id() > second.id() ? first : second);
+				}
+			} else if (file.getName().startsWith("Projects.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var project : dom.getRootElement().elements())
+					project.element("pullRequestSetting").addElement("trunkBranches").addAttribute("class", "linked-hash-set");
+				dom.writeToFile(file, false);
+			}
+		}
+		var contributingBranchesByRequest = new HashMap<String, List<ProjectScopedBranch>>();
+		var previewTargets = new HashMap<String, String>();
 		for (var file : files) {
 			if (file.getName().startsWith("PullRequests.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);
@@ -9809,21 +9835,43 @@ public class DataMigrator {
 					var checkError = request.element("checkError");
 					if (checkError != null)
 						checkError.setName("reconciliationError");
-					request.element("autoMerge").addElement("user").setText(request.elementTextTrim("submitter"));
-					var source = request.elementText("sourceBranch");
-					var contributingBranches = List.of(source, request.elementText("targetBranch"));
-					contributingBranchesByRequest.put(request.elementTextTrim("id"), contributingBranches);
-					var preview = request.element("mergePreview");
-					var buildCommit = request.elementText("buildCommitHash");
-					var buildCommitContributingBranches = contributingBranches;
-					if (preview != null) {
-						var previewContributingBranches = List.of(source, preview.elementText("targetBranch"));
-						writeContributingBranches(preview.addElement("contributingBranches"), previewContributingBranches);
-						if (buildCommit != null && buildCommit.equals(preview.elementText("mergeCommitHash")))
-							buildCommitContributingBranches = previewContributingBranches;
+					var requestId = request.elementTextTrim("id");
+					var latestUpdate = latestUpdates.get(requestId);
+					var target = request.elementText("targetBranch");
+					var autoMerge = request.element("autoMerge");
+					if (Boolean.parseBoolean(autoMerge.elementTextTrim("enabled"))) {
+						autoMerge.addElement("user").setText(request.elementTextTrim("submitter"));
+						var layer = autoMerge.addElement("mergePlan").addElement("layers")
+								.addElement("io.onedev.server.model.support.pullrequest.PullRequestMergePlan_-Layer");
+						layer.addElement("requestId").setText(requestId);
+						layer.addElement("targetBranch").setText(target);
+						layer.addElement("headCommitHash").setText(latestUpdate.headCommitHash());
+						layer.addElement("strategy").setText(request.elementTextTrim("mergeStrategy"));
 					}
-					if (buildCommit != null)
-						writeContributingBranches(request.addElement("buildCommitContributingBranches"), buildCommitContributingBranches);
+					var sourceProject = request.elementTextTrim("sourceProject");
+					// A deleted fork has lost its project ID. Keep its contribution with an
+					// unallocated ID so job authorization still checks commit reachability.
+					var sourceProjectId = sourceProject != null ? Long.parseLong(sourceProject) : -1L;
+					var contributingBranches = List.of(
+							new ProjectScopedBranch(sourceProjectId, request.elementText("sourceBranch")),
+							new ProjectScopedBranch(Long.valueOf(request.elementTextTrim("targetProject")), target));
+					contributingBranchesByRequest.put(requestId, contributingBranches);
+					var preview = request.element("mergePreview");
+					if (preview != null) {
+						previewTargets.put(requestId, preview.elementTextTrim("targetHeadCommitHash"));
+						writeContributingBranches(preview.addElement("contributingBranches"), contributingBranches);
+						preview.element("targetHeadCommitHash").setName("landingCommitHash");
+						// Ordinary pull requests have null stackInputs, omitted by XStream.
+						preview.addElement("updateId").setText(Long.toString(latestUpdate.id()));
+						if (preview.element("mergeCommitHash") == null) {
+							var failure = preview.addElement("failure");
+							failure.addElement("cause").setText("MERGE_CONFLICT");
+							failure.addElement("fileCount").setText("0");
+							failure.addElement("paths");
+						}
+					}
+					if (request.element("buildCommitHash") != null)
+						writeContributingBranches(request.addElement("buildCommitContributingBranches"), contributingBranches);
 				}
 				dom.writeToFile(file, false);
 			}
@@ -9837,12 +9885,20 @@ public class DataMigrator {
 						writeContributingBranches(build.addElement("contributingBranches"), contributingBranchesByRequest.get(requestId));
 				}
 				dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("PullRequestUpdates.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var update : dom.getRootElement().elements()) {
+					// Upgrade resolves branch tips on nodes hosting the target repositories.
+					var targetHead = previewTargets.getOrDefault(update.elementTextTrim("request"), update.elementTextTrim("headCommitHash"));
+					update.addElement("targetHeadCommitHash").setText(targetHead);
+				}
+				dom.writeToFile(file, false);
 			}
 		}
-		migrate261_reviewedFiles(dataDir, files);
+		migrate263_reviewedFiles(dataDir, files);
 	}
 
-	private void migrate261_reviewedFiles(File dataDir, File[] files) {
+	private void migrate263_reviewedFiles(File dataDir, File[] files) {
 		record ReviewKey(String user, String commitHash, String blobPath) {
 			ReviewKey(Element review) {
 				this(review.elementTextTrim("user"), review.elementTextTrim("newCommitHash"), review.elementText("blobPath"));
@@ -9899,9 +9955,12 @@ public class DataMigrator {
 		}
 	}
 
-	private void writeContributingBranches(Element element, List<String> contributingBranches) {
-		for (var branch : contributingBranches)
-			element.addElement("string").setText(branch);
+	private void writeContributingBranches(Element element, List<ProjectScopedBranch> contributingBranches) {
+		for (var branch : contributingBranches) {
+			var branchElement = element.addElement("io.onedev.server.util.ProjectScopedBranch");
+			branchElement.addElement("projectId").setText(branch.getProjectId().toString());
+			branchElement.addElement("branchName").setText(branch.getBranchName());
+		}
 	}
 
 }

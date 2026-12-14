@@ -394,6 +394,7 @@ import io.onedev.server.util.xstream.HibernateProxyConverter;
 import io.onedev.server.util.xstream.HibernateProxyMapper;
 import io.onedev.server.util.xstream.MapConverter;
 import io.onedev.server.util.xstream.ObjectMapperConverter;
+import io.onedev.server.util.xstream.RecordConverter;
 import io.onedev.server.util.xstream.ReflectionConverter;
 import io.onedev.server.util.xstream.StringConverter;
 import io.onedev.server.util.xstream.VersionedDocumentConverter;
@@ -934,6 +935,7 @@ public class CoreModule extends AbstractPluginModule {
 				xstream.registerConverter(new CollectionConverter(xstream.getMapper()), XStream.PRIORITY_VERY_HIGH);
 				xstream.registerConverter(new MapConverter(xstream.getMapper()), XStream.PRIORITY_VERY_HIGH);
 				xstream.registerConverter(new ObjectMapperConverter(), XStream.PRIORITY_VERY_HIGH);
+				xstream.registerConverter(new RecordConverter(xstream.getMapper(), reflectionProvider));
 				xstream.registerConverter(new ISO8601DateConverter(), XStream.PRIORITY_VERY_HIGH);
 				xstream.registerConverter(new ISO8601SqlTimestampConverter(), XStream.PRIORITY_VERY_HIGH); 
 				xstream.registerConverter(new ReflectionConverter(xstream.getMapper(), xstream.getReflectionProvider()), 

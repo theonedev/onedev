@@ -40,6 +40,7 @@ import io.onedev.server.persistence.PrefixedNamingStrategy;
 import io.onedev.server.persistence.SessionFactoryService;
 import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.service.BuildService;
+import io.onedev.server.service.SettingService;
 
 class BuildLogPersistenceTest {
 	@Test
@@ -109,9 +110,12 @@ class BuildLogPersistenceTest {
 				});
 				var cluster = mock(ClusterService.class);
 				when(cluster.getCredential()).thenReturn("cluster-secret");
+				var settings = mock(SettingService.class);
+				when(settings.getJobSecrets()).thenReturn(List.of());
 				services.when(() -> OneDev.getInstance(ClusterService.class)).thenReturn(cluster);
 				services.when(() -> OneDev.getInstance(TransactionService.class)).thenReturn(transactions);
 				services.when(() -> OneDev.getInstance(BuildService.class)).thenReturn(builds);
+				services.when(() -> OneDev.getInstance(SettingService.class)).thenReturn(settings);
 				services.when(() -> OneDev.getInstance(JobService.class)).thenReturn(mock(JobService.class));
 				services.when(() -> OneDev.getInstance(ListenerRegistry.class)).thenReturn(mock(ListenerRegistry.class));
 				services.when(() -> OneDev.getInstance(SubscriptionService.class)).thenReturn(mock(SubscriptionService.class));

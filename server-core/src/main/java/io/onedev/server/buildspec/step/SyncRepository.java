@@ -10,7 +10,6 @@ import jakarta.validation.constraints.Pattern;
 
 import org.jspecify.annotations.Nullable;
 
-import com.google.common.base.Preconditions;
 import com.google.common.net.PercentEscaper;
 
 import io.onedev.commons.codeassist.InputSuggestion;
@@ -25,6 +24,7 @@ import io.onedev.server.annotation.Multiline;
 import io.onedev.server.buildspec.BuildSpec;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.Project;
+import io.onedev.server.util.UrlUtils;
 
 @Editable
 public abstract class SyncRepository extends ServerSideStep {
@@ -139,19 +139,17 @@ public abstract class SyncRepository extends ServerSideStep {
 	}
 	
 	public String getRemoteUrlWithCredential(Build build) {
-		String protocol = StringUtils.substringBefore(getRemoteUrl(), "//");
-
-		// Fix OD-2221 and OD-2224
-		Preconditions.checkState(protocol.equals("http:") || protocol.equals("https:"));
-
+		// Validate the resolved URL before passing it to Git (OD-2221 and OD-2224).
+		var builder = UrlUtils.newHttpUrlBuilder(getRemoteUrl());
 		if (isWithCredential()) {
+			// Encode the fields separately to preserve colons in usernames.
 			String encodedUserName = CREDENTIAL_ESCAPER.escape(getUserName());
 			String password = build.getJobAuthorizationContext().getSecretValue(getPasswordSecret());
 			String encodedPassword = CREDENTIAL_ESCAPER.escape(password);
-			String hostAndPath = StringUtils.substringAfter(getRemoteUrl(), "//");
-			return protocol + "//" + encodedUserName + ":" + encodedPassword + "@" + hostAndPath;
+			String hostAndPath = StringUtils.substringAfter(builder.setUserInfo(null).toString(), "://");
+			return builder.getScheme() + "://" + encodedUserName + ":" + encodedPassword + "@" + hostAndPath;
 		} else {
-			return getRemoteUrl();
+			return builder.toString();
 		}
 	}
 	

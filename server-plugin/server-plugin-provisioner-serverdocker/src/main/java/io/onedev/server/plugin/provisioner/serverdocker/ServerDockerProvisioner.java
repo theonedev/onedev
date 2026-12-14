@@ -468,6 +468,14 @@ public class ServerDockerProvisioner extends WorkspaceProvisioner implements Doc
 				return new WorkspaceRuntime() {
 
 					@Override
+					public String executeTmux(String shellId, List<String> args) {
+						var docker = newDocker()
+								.addArgs("exec", containerName, "tmux", "-L", "onedev-" + shellId)
+								.addArgs(args);
+						return docker.executeAndGetOutput();
+					}
+
+					@Override
 					public GitExecutionResult executeGitCommand(String[] gitArgs) {
 						return WorkspaceUtils.executeGit(getDockerExecutable(), getDockerSockPath(),
 								containerName, containerWorkDirPath, gitArgs);
@@ -480,13 +488,14 @@ public class ServerDockerProvisioner extends WorkspaceProvisioner implements Doc
 					}
 
 					@Override
-					public Shell doOpenShell(String shellId, Terminal terminal) {
+					public Shell doOpenShell(String shellId, Terminal terminal, List<String> shellArgs) {
 						var docker = newDocker();
 						var tmuxSocket = "onedev-" + shellId;
 						var shellExecutable = context.getSpec().getShell().getFacility().getExecutable();
 						docker.addArgs("exec", "-it", "--detach-keys=ctrl-z,z", 
 								"-w", containerWorkDirPath, containerName,
-								"tmux", "-L", tmuxSocket, "new-session", shellExecutable);
+								"tmux");
+						docker.addArgs(WorkspaceUtils.buildTmuxSessionArgs(shellId, shellExecutable, shellArgs, Map.of()));
 						return new CommandlineShell(terminal, docker, () -> {
 							WorkspaceUtils.killTmuxServer(docker, containerName, tmuxSocket);
 						});

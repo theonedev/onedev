@@ -16,6 +16,8 @@ import java.util.Set;
 @Singleton
 public class DefaultSignatureVerificationService implements SignatureVerificationService {
 
+	private static final byte[] COMMIT_SIGNATURE_HEADER = Constants.encodeASCII("gpgsig ");
+
 	@Inject
 	private Set<SignatureVerifier> signatureVerifiers;
 
@@ -33,15 +35,16 @@ public class DefaultSignatureVerificationService implements SignatureVerificatio
 	@Nullable
 	@Override
 	public VerificationResult verifyCommitSignature(byte[] rawCommit) {
-		byte[] header = {'g', 'p', 'g', 's', 'i', 'g'};
-		int start = RawParseUtils.headerStart(header, rawCommit, 0);
-		if (start < 0)
-			return null;
-		int end = RawParseUtils.nextLfSkippingSplitLines(rawCommit, start);
-		byte[] signatureData = Arrays.copyOfRange(rawCommit, start, end);
+		int start = 0;
+		while (RawParseUtils.match(rawCommit, start, COMMIT_SIGNATURE_HEADER) == -1) {
+			if (start == rawCommit.length || rawCommit[start] == '\n')
+				return null;
+			start = RawParseUtils.nextLF(rawCommit, start);
+		}
+		int valueStart = start + COMMIT_SIGNATURE_HEADER.length;
+		int end = RawParseUtils.nextLfSkippingSplitLines(rawCommit, valueStart);
+		byte[] signatureData = Arrays.copyOfRange(rawCommit, valueStart, end);
 
-		// start is at the beginning of the header's content
-		start -= header.length + 1;
 		// end is on the terminating LF; we need to skip that, too
 		if (end < rawCommit.length) {
 			end++;

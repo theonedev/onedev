@@ -55,8 +55,6 @@ import io.onedev.server.cluster.ClusterAtomicLong;
 import io.onedev.server.cluster.ClusterService;
 import io.onedev.server.data.DataService;
 import io.onedev.server.data.DefaultDataService;
-import io.onedev.server.data.migration.DataMigrator;
-import io.onedev.server.data.migration.MigrationHelper;
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.model.EntityIdCounter;
 import io.onedev.server.model.ModelVersion;
@@ -161,20 +159,10 @@ public class EntityIdCounterTest {
             for (var sql : new SchemaCreatorImpl(registry).generateCreationCommands(metadata, false))
                 stmt.execute(sql);
             stmt.executeUpdate("insert into o_ModelVersion values (7, 'existing')");
-        }
-        Files.writeString(dataDir.resolve("ModelVersions.xml"),
-                "<list><io.onedev.server.model.ModelVersion><id>7</id></io.onedev.server.model.ModelVersion></list>");
-        MigrationHelper.migrate("244", new DataMigrator(), dataDir.toFile());
-        var counters = VersionedXmlDoc.fromFile(dataDir.resolve("EntityIdCounters.xml").toFile());
-        initialCounterRows = counters.getRootElement().elements().size();
-        try (var insert = connection.prepareStatement("insert into o_EntityIdCounter (o_id, o_entityName, o_maxId) values (?, ?, ?)")) {
-            for (var counter : counters.getRootElement().elements()) {
-                insert.setLong(1, Long.parseLong(counter.elementTextTrim("id")));
-                insert.setString(2, counter.elementTextTrim("entityName"));
-                insert.setLong(3, Long.parseLong(counter.elementTextTrim("maxId")));
-                insert.addBatch();
-            }
-            insert.executeBatch();
+            initialCounterRows = stmt.executeUpdate("""
+                    insert into o_EntityIdCounter (o_id, o_entityName, o_maxId)
+                    values (1, '%s', 2), (2, '%s', 7)
+                    """.formatted(EntityIdCounter.class.getName(), ModelVersion.class.getName()));
         }
         factory = metadata.getSessionFactoryBuilder()
                 .applyInterceptor(new HibernateInterceptor(Set.of())).build();
