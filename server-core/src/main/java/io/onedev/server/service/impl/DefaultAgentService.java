@@ -22,7 +22,6 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 
-import org.apache.commons.lang3.SerializationUtils;
 import org.apache.commons.lang3.Strings;
 import org.eclipse.jetty.websocket.api.Session;
 import io.onedev.server.persistence.dao.Restrictions;
@@ -211,7 +210,13 @@ public class DefaultAgentService extends BaseEntityService<Agent> implements Age
 			agent.setIpAddress(data.getIpAddress());
 			agent.setCpuCount(data.getCpus());
 			dao.persist(agent);
-			attributeManager.syncAttributes(agent, data.getAttributes());
+
+			// A recreated container may have lost attributes configured on the server.
+			var attributes = agent.getAttributeMap();
+			attributes.putAll(data.getAttributes());
+			attributeManager.syncAttributes(agent, attributes);
+			if (!attributes.equals(data.getAttributes()))
+				sendAttributes(session, attributes);
 		}
 
 		agentServers.put(agent.getId(), clusterService.getLocalServerAddress());
@@ -420,6 +425,10 @@ public class DefaultAgentService extends BaseEntityService<Agent> implements Age
 		dao.persist(agent);
 	}
 
+	private static void sendAttributes(Session session, Map<String, String> attributes) {
+		new Message(MessageTypes.UPDATE_ATTRIBUTES, (Serializable) attributes).sendBy(session);
+	}
+
 	@Override
 	public void attributesUpdated(Agent agent) {
 		Long agentId = agent.getId();
@@ -429,11 +438,9 @@ public class DefaultAgentService extends BaseEntityService<Agent> implements Age
 		if (server != null) {
 			clusterService.submitToServer(server, () -> {
 				try {
-					Session session = agentSessions.get(agent.getId());
-					if (session != null) {
-						byte[] attributeBytes = SerializationUtils.serialize((Serializable) attributes);
-						new Message(MessageTypes.UPDATE_ATTRIBUTES, attributeBytes).sendBy(session);
-					}
+					Session session = agentSessions.get(agentId);
+					if (session != null)
+						sendAttributes(session, attributes);
 				} catch (Throwable e) {
 					logger.error("Error updating attributes of agent '" + agentName + "'", e);
 				}
