@@ -171,7 +171,7 @@ public class NewPullRequestPage extends ProjectPage implements RevisionAnnotatio
 	
 	private ProjectAndBranch source;
 	
-	private final IModel<PullRequest> requestModel;
+	private final IModel<PullRequest> requestModel = new DraftModel();
 
 	private Reason redundancyReason;
 
@@ -244,42 +244,16 @@ public class NewPullRequestPage extends ProjectPage implements RevisionAnnotatio
 	public NewPullRequestPage(PageParameters params) {
 		super(params);
 		
-		User currentUser = getLoginUser();
-		if (currentUser == null)
+		if (getLoginUser() == null)
 			throw new RestartResponseAtInterceptPageException(LoginPage.class);
 
 		blame = params.get(PARAM_BLAME).toBoolean(false);
 		String targetParam = params.get("target").toString();
-		String sourceParam = params.get("source").toString();
-		String suggestedSourceBranch = null;
-		if (targetParam != null) {
+		if (targetParam != null)
 			target = new ProjectAndBranch(targetParam);
-		} else {
-			suggestedSourceBranch = suggestSourceBranch();
-			if (suggestedSourceBranch != null) {
-				if (!suggestedSourceBranch.equals(getProject().getDefaultBranch())) {
-					target = new ProjectAndBranch(getProject(), getProject().getDefaultBranch());
-	 			} else if (getProject().getForkedFrom() != null && SecurityUtils.canReadCode(getProject().getForkedFrom())) {
-					target = new ProjectAndBranch(getProject().getForkedFrom(), 
-							getProject().getForkedFrom().getDefaultBranch());
-				} else {
-					target = new ProjectAndBranch(getProject(), getProject().getDefaultBranch());
-				}
-			} else {
-				target = new ProjectAndBranch(getProject(), null);
-			}
-		}
-		
-		if (sourceParam != null) {
+		String sourceParam = params.get("source").toString();
+		if (sourceParam != null)
 			source = new ProjectAndBranch(sourceParam);
-		} else {
-			if (suggestedSourceBranch == null) 
-				suggestedSourceBranch = suggestSourceBranch();
-			source = new ProjectAndBranch(getProject(), suggestedSourceBranch);
-		}
-
-		requestModel = new DraftModel();
-		requestModel.setObject(getInitialRequest(currentUser));
 	}
 
 	@Nullable
@@ -403,6 +377,23 @@ public class NewPullRequestPage extends ProjectPage implements RevisionAnnotatio
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
+
+		if (target == null || source == null) {
+			var suggestedSourceBranch = suggestSourceBranch();
+			if (target == null) {
+				var targetProject = getProject();
+				if (suggestedSourceBranch != null && suggestedSourceBranch.equals(getProject().getDefaultBranch())) {
+					var forkedFrom = getProject().getForkedFrom();
+					if (forkedFrom != null && SecurityUtils.canReadCode(forkedFrom))
+						targetProject = forkedFrom;
+				}
+				target = new ProjectAndBranch(targetProject, targetProject.getDefaultBranch());
+			}
+			if (source == null)
+				source = new ProjectAndBranch(getProject(), suggestedSourceBranch);
+		}
+		SecurityUtils.checkWorkOnProject(target.getProject());
+		requestModel.setObject(getInitialRequest(getLoginUser()));
 
 		add(new AffinalBranchPicker("target", target.getProjectId(), target.getBranch()) {
 
@@ -1227,11 +1218,9 @@ public class NewPullRequestPage extends ProjectPage implements RevisionAnnotatio
 
 	@Override
 	protected boolean isPermitted() {
-		return canCreatePullRequest(target.getProject(), source.getProject());
-	}
-
-	public static boolean canCreatePullRequest(Project target, Project source) {
-		return SecurityUtils.canWorkOnProject(target) && SecurityUtils.canReadCode(target) && SecurityUtils.canReadCode(source);
+		return SecurityUtils.canReadCode(getProject())
+				&& (target == null || SecurityUtils.canReadCode(target.getProject()))
+				&& (source == null || SecurityUtils.canReadCode(source.getProject()));
 	}
 
 	@Override
