@@ -231,27 +231,9 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 		else
 			state.rightSide = new ProjectAndRevision(getProject(), null);
 		
-		if (!SecurityUtils.canReadCode(state.leftSide.getProject()) || !SecurityUtils.canReadCode(state.rightSide.getProject()))
-			unauthorized();
-
-		if (state.leftSide.getRevision() != null)
-			leftCommitId = state.leftSide.getCommit().copy();
-		if (state.rightSide.getRevision() != null)
-			rightCommitId = state.rightSide.getCommit().copy();
-		
 		state.sourceUpdatePreview = params.get(PARAM_SOURCE_UPDATE_PREVIEW).toBoolean(false);
 		state.compareWithMergeBase = !state.sourceUpdatePreview
 				&& params.get(PARAM_COMPARE_WITH_MERGE_BASE).toBoolean(true);
-		
-		/*
-		 * When compare across different projects, left revision and right revision might not 
-		 * exist in same project and this cause many difficulties such as calculating changes, 
-		 * recording comment revisions, or get permanent mark urls. So we add below constraint as
-		 * merge base commit and right side revision are guaranteed to be both in right side 
-		 * project  
-		 */
-		if (!state.compareWithMergeBase && !state.leftSide.getProject().equals(state.rightSide.getProject())) 
-			throw new IllegalArgumentException(_T("Can only compare with common ancestor when different projects are involved"));
 		
 		state.pathFilter = params.get(PARAM_PATH_FILTER).toString();
 		state.blobPath = params.get(PARAM_PATH).toString();
@@ -277,11 +259,6 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 			
 		};
 
-		if (!state.sourceUpdatePreview && leftCommitId != null && rightCommitId != null) {
-			mergeBase = gitService.getMergeBase(
-					state.rightSide.getProject(), rightCommitId,
-					state.leftSide.getProject(), leftCommitId);
-		}
 		String tab = params.get(PARAM_TAB).toString();
 		state.tabPanel = tab == null && (state.blobPath != null || state.commentId != null)
 				? TabPanel.FILE_CHANGES : TabPanel.of(tab);
@@ -290,6 +267,22 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
+
+		if (state.leftSide.getRevision() != null)
+			leftCommitId = state.leftSide.getCommit().copy();
+		if (state.rightSide.getRevision() != null)
+			rightCommitId = state.rightSide.getCommit().copy();
+
+		// Cross-project diffs, comments and permanent links need both commits in the right
+		// project. The merge base is guaranteed to exist there even if the left commit does not.
+		if (!state.compareWithMergeBase && !state.leftSide.getProject().equals(state.rightSide.getProject()))
+			throw new IllegalArgumentException(_T("Can only compare with common ancestor when different projects are involved"));
+
+		if (!state.sourceUpdatePreview && leftCommitId != null && rightCommitId != null) {
+			mergeBase = gitService.getMergeBase(
+					state.rightSide.getProject(), rightCommitId,
+					state.leftSide.getProject(), leftCommitId);
+		}
 
 		add(new AffinalRevisionPicker("leftRevSelector", state.leftSide.getProjectId(), state.leftSide.getRevision()) { 
 
@@ -457,7 +450,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 				setVisible(!state.sourceUpdatePreview && getLoginUser() != null
 						&& mergeBase != null && !mergeBase.equals(rightCommitId)
 						&& state.leftSide.getBranch() != null && state.rightSide.getBranch() != null
-						&& NewPullRequestPage.canCreatePullRequest(state.leftSide.getProject(), state.rightSide.getProject())
+						&& SecurityUtils.canWorkOnProject(state.leftSide.getProject())
 						&& requestModel.getObject() == null);
 			}
 			
@@ -783,7 +776,9 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 
 	@Override
 	protected boolean isPermitted() {
-		return SecurityUtils.canReadCode(getProject());
+		return SecurityUtils.canReadCode(getProject())
+				&& SecurityUtils.canReadCode(state.leftSide.getProject())
+				&& SecurityUtils.canReadCode(state.rightSide.getProject());
 	}
 	
 	public static class State implements Serializable {
