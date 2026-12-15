@@ -1,14 +1,20 @@
 package io.onedev.server.markdown;
 
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import org.jsoup.nodes.Element;
 import org.jspecify.annotations.Nullable;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.YAMLException;
+import org.yaml.snakeyaml.nodes.MappingNode;
+import org.yaml.snakeyaml.nodes.Node;
 
 import com.vladsch.flexmark.ext.anchorlink.AnchorLinkExtension;
 import com.vladsch.flexmark.ext.autolink.AutolinkExtension;
@@ -23,6 +29,7 @@ import com.vladsch.flexmark.util.ast.Document;
 import com.vladsch.flexmark.util.data.MutableDataHolder;
 import com.vladsch.flexmark.util.data.MutableDataSet;
 import com.vladsch.flexmark.util.misc.Extension;
+import com.vladsch.flexmark.util.sequence.BasedSequence;
 
 import io.onedev.server.model.Project;
 import io.onedev.server.service.UrlService;
@@ -32,6 +39,10 @@ import io.onedev.server.web.page.project.blob.render.BlobRenderContext;
 
 @Singleton
 public class DefaultMarkdownService implements MarkdownService {
+
+	private static final Pattern FRONT_MATTER = Pattern.compile(
+			"\uFEFF?---[ \t]*\\r?\\n(.*?)^(---|\\.\\.\\.)[ \t]*(?:\\r?\\n|\\z)",
+			Pattern.MULTILINE | Pattern.DOTALL);
 	
 	private final UrlService urlService;
 	
@@ -75,14 +86,36 @@ public class DefaultMarkdownService implements MarkdownService {
 	
 	@Override
 	public Document parse(String markdown) {
-		return Parser.builder(setupOptions()).build().parse(markdown);
+		var parser = Parser.builder(setupOptions()).build();
+		var matcher = FRONT_MATTER.matcher(markdown);
+		if (matcher.lookingAt() && parseYaml(matcher.group(1)) instanceof MappingNode mapping) {
+			// Keep source offsets intact for editor previews and link replacements.
+			var source = BasedSequence.of(markdown);
+			var document = parser.parse(source.subSequence(matcher.end()));
+			document.setChars(source);
+			document.prependChild(new FrontMatterBlock(source.subSequence(0, matcher.end(2)), mapping));
+			return document;
+		}
+		return parser.parse(markdown);
+	}
+
+	@Nullable
+	private static Node parseYaml(String text) {
+		// A pair of thematic breaks can also surround ordinary Markdown.
+		try {
+			return new Yaml().compose(new StringReader(text));
+		} catch (YAMLException | NumberFormatException e) {
+			return null;
+		}
 	}
 
 	@Override
 	public String renderRawHtml(String markdown) {
-		var options = setupOptions();
-		Parser parser = Parser.builder(options).build();
-		return HtmlRenderer.builder(options).build().render(parser.parse(markdown));
+		var document = parse(markdown);
+		var builder = HtmlRenderer.builder(document);
+		if (document.getFirstChild() instanceof FrontMatterBlock)
+			builder.nodeRendererFactory(FrontMatterBlock::newRenderer);
+		return builder.build().render(document);
 	}
 	
 	@Override

@@ -289,11 +289,36 @@ body.markdown-editor-expanded {
 .dark-mode .markdown-rendered table.table td {
 	border-color: var(--dark-mode-lighter-dark);
 }
-.markdown-rendered table.table tr:nth-child(odd) td {
+.markdown-rendered table.table tr:nth-child(odd) td,
+.markdown-rendered table.front-matter tr:nth-child(odd) > th {
 	background: var(--light);
 }
-.dark-mode .markdown-rendered table.table tr:nth-child(odd) td {
+.dark-mode .markdown-rendered table.table tr:nth-child(odd) td,
+.dark-mode .markdown-rendered table.front-matter tr:nth-child(odd) > th {
 	background: #1b1b29;
+}
+.markdown-rendered table.front-matter,
+.markdown-rendered table.front-matter table {
+	width: 100%;
+}
+.markdown-rendered table.front-matter table tr:nth-child(even) > * {
+	background: var(--white);
+}
+.dark-mode .markdown-rendered table.front-matter table tr:nth-child(even) > * {
+	background: var(--dark-mode-dark);
+}
+.markdown-rendered table.front-matter th {
+	font-size: 1.1em;
+}
+.markdown-rendered table.front-matter code {
+	font: inherit;
+	color: inherit;
+	background: none;
+	padding: 0;
+	white-space: pre-wrap;
+}
+.markdown-rendered table.front-matter li:last-child {
+	margin-bottom: 0;
 }
 .markdown-rendered h1, .markdown-rendered h2, .markdown-rendered h3, 
 .markdown-rendered h4, .markdown-rendered h5, .markdown-rendered h6 {

@@ -45,7 +45,7 @@ onedev.server.copyToClipboard = {
 	initCodeSpans: function($container, tooltip, copiedTooltip) {
 		$container.find("code").addBack("code").each(function() {
 			var $code = $(this);
-			if ($code.closest("pre").length != 0 || $code.hasClass("code-span"))
+			if ($code.closest("pre, table.front-matter").length != 0 || $code.hasClass("code-span"))
 				return;
 
 			$code.addClass("code-span");
