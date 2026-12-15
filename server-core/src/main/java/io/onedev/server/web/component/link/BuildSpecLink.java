@@ -49,8 +49,6 @@ public abstract class BuildSpecLink extends BookmarkablePageLink<Void> {
 		ProjectBlobPage.State state = new ProjectBlobPage.State();
 		state.blobIdent = new BlobIdent(commitId.name(), BuildSpec.BLOB_PATH, FileMode.REGULAR_FILE.getBits()); 
 		state.requestId = PullRequest.idOf(getPullRequest());
-		if (getProject().getBlob(state.blobIdent, false) == null)
-			state.blobIdent = new BlobIdent(commitId.name(), ".onedev-buildspec", FileMode.REGULAR_FILE.getBits());
 		return ProjectBlobPage.paramsOf(getProject(), state);
 	}
 

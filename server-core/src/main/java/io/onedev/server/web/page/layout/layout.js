@@ -45,18 +45,31 @@ onedev.server.layout = {
 			if (window.innerWidth < sidebarHideBreakpoint || !$(".sidebar").hasClass("sidebar-minimized")) {
 				var $this = $(this);
 				$this.toggleClass("open");
-				$this.next().slideToggle(300, function() {
+				$this.siblings(".menu-body").slideToggle(300, function() {
 					$sidebarBody.trigger("resized");
 					$this.parent()[0].scrollIntoViewIfNeeded();
 				});
 			}
 		});
 		
-		$sidebar.find(".menu-link:not('.menu-toggle')").click(function() {
+		$sidebar.find(".menu-link:not('.menu-toggle'), .menu-action").click(function() {
 			window.sessionStorage.setItem("onedev.sidebar.scrollTop", $sidebarBody.scrollTop());	
 		});		
 
-		var processTimer;		
+		// Keep the fixed action outside the scrollable sidebar, aligned with its row.
+		var $actionItems = $sidebar.find(".sidebar-menu > .menu-body > .menu-item > .menu-action").parent();
+		function positionMenuActions() {
+			if (window.innerWidth >= sidebarHideBreakpoint && $sidebar.hasClass("sidebar-minimized")) {
+				$actionItems.each(function() {
+					$(this).children(".menu-action").css("top", this.getBoundingClientRect().top);
+				});
+			}
+		}
+		$actionItems.on("mouseenter focusin", positionMenuActions);
+		$sidebarBody.on("scroll", positionMenuActions);
+		$(window).on("resize", positionMenuActions);
+
+		var processTimer;
 		function processSubMenus($rightmost) {
 			if (window.innerWidth >= sidebarHideBreakpoint && $(".sidebar").hasClass("sidebar-minimized")) {
 				clearTimeout(processTimer);
@@ -64,7 +77,7 @@ onedev.server.layout = {
 					$(".sidebar-menu .menu-body .menu-body").each(function() {
 						if ($rightmost.closest(this).length == 0) {
 							var $this = $(this);
-							$this.removeAttr("style").removeClass("ps ps-scroll sidebar-dropdown").hide().prev(".menu-toggle").removeClass("open");	
+							$this.removeAttr("style").removeClass("ps ps-scroll sidebar-dropdown").hide().siblings(".menu-toggle").removeClass("open");
 							var ps = $this.data("ps");
 							if (ps) {
 								ps.destroy();
@@ -82,7 +95,7 @@ onedev.server.layout = {
 							"padding": "0.5rem 0"
 						}).addClass("sidebar-dropdown");
 						var $parent = $rightmost.parent().closest(".menu-body");
-						var $toggler = $rightmost.prev(".menu-toggle");
+						var $toggler = $rightmost.siblings(".menu-toggle");
 						$toggler.addClass("open");
 						var left = $parent.offset().left + $parent.outerWidth(); 
 						var top = $toggler.offset().top - $(window).scrollTop();
@@ -99,7 +112,7 @@ onedev.server.layout = {
 		}
 
 		$(".sidebar-menu .menu-toggle").mouseover(function() {
-			processSubMenus($(this).next());
+			processSubMenus($(this).siblings(".menu-body"));
 			return false;
 		});
 		$(".sidebar-menu .menu-body").mouseover(function() {

@@ -942,15 +942,10 @@ public class Project extends AbstractEntity implements LabelSupport<ProjectLabel
 		if (buildSpecBytes == null) {
 			Blob blob = getBlob(new BlobIdent(commitId.name(), BuildSpec.BLOB_PATH, FileMode.TYPE_FILE), false);
 			BuildSpec buildSpec;
-			if (blob != null) {  
+			if (blob != null)
 				buildSpec = BuildSpec.parse(blob.getBytes());
-			} else { 
-				Blob oldBlob = getBlob(new BlobIdent(commitId.name(), ".onedev-buildspec", FileMode.TYPE_FILE), false);
-				if (oldBlob != null)
-					buildSpec = BuildSpec.parse(oldBlob.getBytes());
-				else
-					buildSpec = null;
-			}
+			else
+				buildSpec = null;
 			if (buildSpec != null) {
 				buildSpecBytes = SerializationUtils.serialize(buildSpec);
 				synchronized (buildSpecBytesCache) {

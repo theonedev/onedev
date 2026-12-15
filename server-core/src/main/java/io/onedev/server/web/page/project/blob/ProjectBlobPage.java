@@ -996,33 +996,15 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 			protected void onInitialize() {
 				super.onInitialize();
 				
-				String branch;
-				if (state.blobIdent.revision != null)
-					branch = state.blobIdent.revision;
-				else
-					branch = "main";
 				add(new ViewStateAwareAjaxLink<Void>("addFile") {
 
 					@Override
 					public void onClick(AjaxRequestTarget target) {
-						User user = SecurityUtils.getAuthUser();
-						Project project = getProject();
-						if (user == null) {
-							Session.get().warn(_T("Please login to perform this operation"));
-							return;
-						}
-						if (!SecurityUtils.canWriteCode(project)) {
-							Session.get().warn(_T("Code write permission is required for this operation"));
-							return;
-						}
-						var protection = project.getBranchProtection(branch, user);
-						if (protection.isReviewRequiredForModification(BuildSpec.BLOB_PATH)
-								|| protection.isBuildRequiredForModification(BuildSpec.BLOB_PATH)
-								|| protection.isCommitSignatureRequiredButNoSigningKey()) {
-							Session.get().warn(_T("This operation is disallowed by branch protection rule"));
-						} else {
+						var disabledReason = getAddBuildSpecDisabledReason(state.blobIdent.revision);
+						if (disabledReason != null)
+							Session.get().warn(disabledReason);
+						else
 							onModeChange(target, Mode.ADD, BuildSpec.BLOB_PATH);
-						}
 					}
 
 					@Override
@@ -1038,10 +1020,8 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 			protected void onConfigure() {
 				super.onConfigure();
 				if (resolvedRevision != null && isOnBranch() && state.blobIdent.path == null && state.mode == Mode.VIEW) {
-					BlobIdent oldBlobIdent = new BlobIdent(resolvedRevision.name(), ".onedev-buildspec", FileMode.TYPE_FILE);
 					BlobIdent blobIdent = new BlobIdent(resolvedRevision.name(), BuildSpec.BLOB_PATH, FileMode.TYPE_FILE);
-					setVisible(getProject().getBlob(blobIdent, false) == null 
-							&& getProject().getBlob(oldBlobIdent, false) == null);
+					setVisible(getProject().getBlob(blobIdent, false) == null);
 				} else {
 					setVisible(false);
 				}

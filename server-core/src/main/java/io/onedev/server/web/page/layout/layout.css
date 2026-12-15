@@ -104,9 +104,25 @@
 	flex-grow: 1;
 }
 
+.sidebar-menu .menu-item:has(> .menu-action) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+.sidebar-menu .menu-item > .menu-body {
+	grid-column: 1 / -1;
+}
+.sidebar-menu .menu-action {
+	display: flex;
+	align-items: center;
+	padding: 0 25px 0 12px;
+	color: #9899ac;
+}
+.sidebar-menu .menu-action .icon,
 .sidebar-menu .menu-arrow {
 	width: 16px;
 	height: 16px;
+}
+.sidebar-menu .menu-arrow {
 	transition: all 0.3s ease;
 }
 .sidebar-menu .menu-toggle.open .menu-arrow {
@@ -152,11 +168,10 @@
 	color: white;
 }
 
-.sidebar-menu .menu-body .menu-link:hover, 
-.sidebar-menu .menu-body .menu-link:focus,
-.sidebar-menu .menu-body .menu-link.open, 
-.sidebar-menu .menu-body .menu-link.active {
-    background-color: #1b1b28;
+.sidebar-menu .menu-action:focus-visible,
+.sidebar-menu .menu-link:is(:hover, :focus, .open, .active),
+.sidebar-menu .menu-link:is(:hover, :focus, .open, .active) + .menu-action {
+	background-color: var(--menu-highlight, #1b1b28);
 }
 
 .sidebar>.sidebar-body>.sidebar-menu+.sidebar-menu {
@@ -354,6 +369,28 @@
 		flex-wrap: wrap;
 	}
 
+	.sidebar-minimized .sidebar-menu > .menu-body > .menu-item > .menu-action {
+		position: fixed;
+		left: calc(var(--sidebar-mini-width) - 1px);
+		z-index: 1;
+		width: 44px;
+		height: 44px;
+		justify-content: center;
+		padding: 0;
+		background: #1b1b28;
+		border-radius: 0 0.42rem 0.42rem 0;
+		box-shadow: 3px 2px 8px rgba(0, 0, 0, 0.15);
+		visibility: hidden;
+		transition: visibility 0s 0.15s;
+	}
+	.sidebar-minimized .sidebar-menu > .menu-body > .menu-item:is(:hover, :focus-within) > .menu-action {
+		visibility: visible;
+		transition-delay: 0s;
+	}
+	.sidebar-minimized .sidebar-menu > .menu-body > .menu-item > .menu-link:has(+ .menu-action:is(:hover, :focus)) {
+		background-color: #1b1b28;
+	}
+
 	.sidebar-minimized .sidebar-brand, .sidebar-minimized .menu-header-text, .sidebar-minimized .menu-header-badge,
 	.sidebar-minimized .menu-body .menu-body, .sidebar-minimized .menu-bullet,
 	.sidebar-minimized .sidebar-menu>.menu-body>.menu-item>.menu-link>.menu-text, 
@@ -402,18 +439,12 @@
 		left: var(--sidebar-mini-width);
 	}
 	
-	.sidebar-minimized .menu-body .menu-body .menu-link:hover, 
-	.sidebar-minimized .menu-body .menu-body .menu-link:focus,
-	.sidebar-minimized .menu-body .menu-body .menu-link.open, 
-	.sidebar-minimized .menu-body .menu-body .menu-link.active {
-	    background-color: var(--light);
+	.sidebar-minimized .menu-body .menu-body {
+		--menu-highlight: var(--light);
 	}
 	
-	.dark-mode .sidebar-minimized .menu-body .menu-body .menu-link:hover, 
-	.dark-mode .sidebar-minimized .menu-body .menu-body .menu-link:focus,
-	.dark-mode .sidebar-minimized .menu-body .menu-body .menu-link.open, 
-	.dark-mode .sidebar-minimized .menu-body .menu-body .menu-link.active {
-	    background-color: #1b1b28;
+	.dark-mode .sidebar-minimized .menu-body .menu-body {
+		--menu-highlight: #1b1b28;
 	}
 
 	.sidebar-minimized .menu-body .menu-body .menu-link .menu-text {

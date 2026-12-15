@@ -1,15 +1,19 @@
 package io.onedev.server.web.page.layout;
 
+import java.io.Serial;
+import java.io.Serializable;
+import java.util.List;
+
+import org.apache.wicket.Component;
+import org.apache.wicket.markup.html.WebMarkupContainer;
+import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.jspecify.annotations.Nullable;
+
 import com.google.common.collect.Lists;
+
 import io.onedev.server.web.page.admin.pluginsettings.ContributedAdministrationSettingPage;
 import io.onedev.server.web.page.project.setting.pluginsettings.ContributedProjectSettingPage;
 import io.onedev.server.web.util.WicketUtils;
-import java.io.Serial;
-import org.apache.wicket.request.mapper.parameter.PageParameters;
-
-import org.jspecify.annotations.Nullable;
-import java.io.Serializable;
-import java.util.List;
 
 public abstract class SidebarMenuItem implements Serializable {
 
@@ -35,6 +39,11 @@ public abstract class SidebarMenuItem implements Serializable {
 	}
 
 	public abstract boolean isActive();
+
+	/** Override to supply a trailing link with a sprite named "icon". */
+	protected Component newActionLink(String componentId) {
+		return new WebMarkupContainer(componentId).setVisible(false);
+	}
 	
 	public static class Page extends SidebarMenuItem {
 

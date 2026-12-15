@@ -556,6 +556,7 @@ public abstract class LayoutPage extends BasePage {
 								if (menuItem.isActive())
 									menuLink.add(AttributeAppender.append("class", "active open"));
 								item.add(menuLink);
+								item.add(menuItem.newActionLink("action"));
 							}
 
 						});

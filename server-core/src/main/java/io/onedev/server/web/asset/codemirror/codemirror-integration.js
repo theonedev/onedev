@@ -67,9 +67,7 @@ onedev.server.codemirror = {
 			return CodeMirror.findModeByName("gas");			
 		else if (fileName.endsWith(".gdshader"))
 			return {name: "GDShader", mime: "x-shader/x-fragment", mode: "clike"};
-		else if (fileName == ".onedev-buildspec") 
-			return CodeMirror.findModeByName("xml");			
-		else 
+		else
 		    return CodeMirror.findModeByFileName(fileName);
 	},
 	scrollIntoView: function(cm, range) {
