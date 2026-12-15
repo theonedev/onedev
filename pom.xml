@@ -534,11 +534,6 @@
 				<version>2.7.4</version>
 			</dependency>
 			<dependency>
-				<groupId>com.mysql</groupId>
-				<artifactId>mysql-connector-j</artifactId>
-				<version>8.4.0</version>
-			</dependency>
-			<dependency>
 				<groupId>org.mariadb.jdbc</groupId>
 				<artifactId>mariadb-java-client</artifactId>
 				<version>3.5.10</version>

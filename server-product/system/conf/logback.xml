@@ -30,6 +30,7 @@
 	<logger name="org.apache.wicket" level="ERROR"/>
 	<logger name="org.eclipse" level="WARN"/>
 	<logger name="org.hibernate" level="WARN"/>
+	<logger name="org.hibernate.orm.deprecation" level="ERROR"/>
 	<logger name="java.sql.DatabaseMetaData" level="WARN"/>
 	<logger name="org.hibernate.cache.ehcache.AbstractEhcacheRegionFactory" level="ERROR"/>
 	<logger name="org.hibernate.engine.jdbc.spi.SqlExceptionHelper" level="ERROR"/>

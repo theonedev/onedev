@@ -109,7 +109,7 @@ Generate URL string based on the database type
 {{- define "getConnectionURL" -}}
 {{- $connectionURL := "" -}}
 {{- if eq $.Values.database.type "mysql" }}
-{{- $connectionURL = printf "jdbc:mysql://%s:%s/%s?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false" $.Values.database.host ($.Values.database.port|toString) $.Values.database.name -}}
+{{- $connectionURL = printf "jdbc:mysql://%s:%s/%s?permitMysqlScheme=true&preserveInstants=true&connectionTimeZone=UTC&allowPublicKeyRetrieval=true" $.Values.database.host ($.Values.database.port|toString) $.Values.database.name -}}
 {{- else if eq $.Values.database.type "postgresql" }}
 {{- $connectionURL = printf "jdbc:postgresql://%s:%s/%s" $.Values.database.host ($.Values.database.port|toString) $.Values.database.name -}}
 {{- else if eq $.Values.database.type "mariadb" }}
@@ -125,7 +125,7 @@ Set dilect and driver env variables based database type
  */}}
 {{- define "setDatabaseEnvVars" -}}
 {{- $dbType := .Values.database.type -}}
-{{- $dbTypeMap := dict "mysql" (dict "dialect" "org.hibernate.dialect.MySQLDialect" "driver" "com.mysql.cj.jdbc.Driver")
+{{- $dbTypeMap := dict "mysql" (dict "dialect" "org.hibernate.dialect.MySQLDialect" "driver" "org.mariadb.jdbc.Driver")
                      "postgresql" (dict "dialect" "io.onedev.server.persistence.PostgreSQLDialect" "driver" "org.postgresql.Driver")
                      "mariadb" (dict "dialect" "org.hibernate.dialect.MariaDBDialect" "driver" "org.mariadb.jdbc.Driver")
    -}}

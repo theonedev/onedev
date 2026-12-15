@@ -56,11 +56,10 @@ public class DefaultSessionFactoryService implements SessionFactoryService {
 		hibernateSettings.put(QUERY_PLAN_CACHE_MAX_SIZE, "0");
 		// We use the runtime JPA metamodel, but do not generate static metamodel classes.
 		hibernateSettings.putIfAbsent(STATIC_METAMODEL_POPULATION, "disabled");
-		// Keep the configured dialect for OneDev's upgrade/maintenance decisions,
-		// but let Hibernate detect standard dialects from JDBC metadata.
+		// Keep MySQLDialect explicit. Hibernate infers MariaDBDialect from the
+		// MariaDB driver name even when the server reports MySQL.
 		if (!"false".equalsIgnoreCase(hibernateSettings.getProperty("hibernate.boot.allow_jdbc_metadata_access"))
-				&& Set.of("org.hibernate.dialect.HSQLDialect", "org.hibernate.dialect.MySQLDialect",
-						"org.hibernate.dialect.MariaDBDialect")
+				&& Set.of("org.hibernate.dialect.HSQLDialect", "org.hibernate.dialect.MariaDBDialect")
 						.contains(hibernateSettings.getProperty(DIALECT, ""))) {
 			hibernateSettings.remove(DIALECT);
 		}

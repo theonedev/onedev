@@ -143,6 +143,13 @@ public class Upgrade extends AbstractPlugin {
 			}
 		}
 		Commandline cmdline= new Commandline(System.getProperty("java.home") + "/bin/java");
+		// Older servers discard the fully qualified MySQL dialect and infer MariaDB
+		// from the driver name when they inherit the new environment settings.
+		// Use Hibernate's short name to keep MySQL explicit during the upgrade.
+		if ("org.hibernate.dialect.MySQLDialect".equals(getDialect(upgradeDir))
+				&& (HibernateConfig.MARIADB_DRIVER.equals(System.getenv("hibernate_connection_driver_class"))
+						|| HibernateConfig.MARIADB_DRIVER.equals(System.getenv("jakarta_persistence_jdbc_driver"))))
+			cmdline.envs().put("hibernate_dialect", "MySQL");
 		cmdline.addArgs(
 				"-Xmx" + Runtime.getRuntime().maxMemory()/1024/1024 + "m",
 				"--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
@@ -1185,6 +1192,7 @@ public class Upgrade extends AbstractPlugin {
 			File hibernatePropsFile = new File(upgradeDir, "conf/hibernate.properties");
 			String hibernateProps = FileUtils.readFileToString(hibernatePropsFile, UTF_8);
 			hibernateProps = migrateHibernateDialects(hibernateProps);
+			hibernateProps = migrateMySQLDriver(hibernateProps);
 			hibernateProps = Strings.CS.replace(hibernateProps, "hibernate.hikari.autoCommit=false", 
 					"hibernate.hikari.autoCommit=true");
 			hibernateProps = Strings.CS.replace(hibernateProps, "javax.persistence.validation.mode",
@@ -1285,6 +1293,11 @@ public class Upgrade extends AbstractPlugin {
 						"<logger name=\"com.hazelcast\" level=\"ERROR\"/>\n\t<logger name=\"io.onedev.server.persistence.HazelcastLocalCacheRegionFactory\" level=\"WARN\"/>");
 			}
 
+			if (!logbackConfig.contains("org.hibernate.orm.deprecation")) {
+				logbackConfig = Strings.CS.replace(logbackConfig, "</configuration>",
+						"\t<logger name=\"org.hibernate.orm.deprecation\" level=\"ERROR\"/>\n</configuration>");
+			}
+
 			writeStringToFile(logbackConfigFile, logbackConfig, UTF_8);
 			
 			FileUtils.copyFile(new File(Bootstrap.installDir, "readme.txt"), new File(upgradeDir, "readme.txt"));
@@ -1359,6 +1372,16 @@ public class Upgrade extends AbstractPlugin {
 			dialectMatcher.appendReplacement(migrated, Matcher.quoteReplacement(dialectMatcher.group(1) + dialect));
 		}
 		return dialectMatcher.appendTail(migrated).toString();
+	}
+
+	static String migrateMySQLDriver(String hibernateProps) {
+		// Update active settings and commented examples without persisting environment overrides.
+		hibernateProps = hibernateProps.replaceAll(
+				"(?m)^(\\h*[#!]?\\h*(?:hibernate\\.connection\\.driver_class|jakarta\\.persistence\\.jdbc\\.driver)"
+						+ "\\h*[=:]\\h*)com\\.mysql\\.(?:cj\\.)?jdbc\\.Driver(?=\\h*$)", "$1" + HibernateConfig.MARIADB_DRIVER);
+		return Pattern.compile("(?m)^(\\h*[#!]?\\h*(?:hibernate\\.connection|jakarta\\.persistence\\.jdbc)"
+				+ "\\.url\\h*[=:]\\h*)(jdbc:mysql:.*?)(?=\\h*$)").matcher(hibernateProps)
+				.replaceAll(match -> Matcher.quoteReplacement(match.group(1) + HibernateConfig.migrateMySQLUrl(match.group(2))));
 	}
 
 	static String migrateWrapperConf(String wrapperConf) {

@@ -2,7 +2,19 @@
 
 ### JDBC drivers
 
-OneDev now ships MySQL, MariaDB and PostgreSQL JDBC drivers in `lib` and updates them automatically during upgrades. These drivers take precedence over copies in `site/lib`. After a successful upgrade, you can remove the old driver JARs from `site/lib`. Reserve this directory for custom plugins.
+OneDev now uses MariaDB Connector/J for both MySQL and MariaDB. The upgrader rewrites the MySQL driver and URL in `conf/hibernate.properties` automatically. Review any custom MySQL Connector/J options for compatibility with MariaDB Connector/J.
+
+OneDev automatically converts existing MySQL driver and URL settings from environment variables at runtime. You don't need to change those variables when upgrading.
+
+For new deployments, we recommend the following environment variables. Replace the host, port and database name with your own values.
+
+```properties
+hibernate_dialect=org.hibernate.dialect.MySQLDialect
+hibernate_connection_driver_class=org.mariadb.jdbc.Driver
+hibernate_connection_url=jdbc:mysql://localhost:3306/onedev?permitMysqlScheme=true&preserveInstants=true&connectionTimeZone=UTC&allowPublicKeyRetrieval=true
+```
+
+OneDev ships the MariaDB and PostgreSQL JDBC drivers in `lib` and updates them automatically during upgrades. These drivers take precedence over copies in `site/lib`. After a successful upgrade, you can remove the old MySQL, MariaDB and PostgreSQL driver JARs from `site/lib`. Reserve this directory for custom plugins.
 
 # 17.0.2
 
