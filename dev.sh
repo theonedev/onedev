@@ -77,13 +77,12 @@ ensure_artifact() {
 build_classpath() {
 	deps_classpath_file=server-product/target/deps-classpath.txt
 	if [ ! -s "$deps_classpath_file" ]; then
-		# Sibling modules are only resolvable from the reactor, so include them with
-		# -am and let the compile phase run. Compilation itself is skipped as classes
-		# are built separately, but Maven still needs the phase to map module
-		# dependencies to their target/classes directories instead of looking for
-		# jars in a repository.
-		run_maven -pl server-product -am compile dependency:build-classpath \
-			-Dmaven.main.skip=true -Dmdep.outputFile=target/deps-classpath.txt || return 1
+		# build-classpath resolves test dependencies too. Reach test-compile so
+		# Maven can resolve server-core's test JAR for server-ee from the reactor.
+		# Main classes are built separately and the server doesn't need test classes.
+		run_maven -pl server-product -am test-compile dependency:build-classpath \
+			-Dmaven.main.skip=true -Dmaven.test.skip=true \
+			-Dmdep.outputFile=target/deps-classpath.txt || return 1
 	fi
 
 	module_cp=$(find . -path '*/target/classes' -type d ! -path '*/bin/*' \
