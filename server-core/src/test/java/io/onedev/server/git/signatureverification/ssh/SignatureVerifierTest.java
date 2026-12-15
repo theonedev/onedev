@@ -25,11 +25,15 @@ import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevObject;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collection;
 
+import static java.nio.charset.StandardCharsets.US_ASCII;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -37,6 +41,30 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class SignatureVerifierTest {
+
+	@ParameterizedTest
+	@ValueSource(strings = {"ecdsa-256", "ecdsa-384", "ecdsa-521", "sk-ecdsa", "sk-ed25519"})
+	void verifySshSignature(String keyType) throws IOException {
+		var owner = new User();
+		var key = new SshKey();
+		key.setOwner(owner);
+		var sshKeyService = mock(SshKeyService.class);
+		when(sshKeyService.findByFingerprint(any())).thenReturn(key);
+
+		var email = new EmailAddress();
+		email.setOwner(owner);
+		email.setVerificationCode(null);
+		var emailAddressService = mock(EmailAddressService.class);
+		when(emailAddressService.findByValue("foo@example.com")).thenReturn(email);
+
+		// The security key fixtures set both the user presence and user verification flags.
+		var signature = Resources.toByteArray(Resources.getResource(SignatureVerifierTest.class, keyType + ".sig"));
+		var verifier = new SshSignatureVerifier(sshKeyService, emailAddressService);
+		assertInstanceOf(SshVerificationSuccessful.class,
+				verifier.verify("OneDev".getBytes(US_ASCII), signature, "foo@example.com"));
+		assertInstanceOf(SshVerificationFailed.class,
+				verifier.verify("modified".getBytes(US_ASCII), signature, "foo@example.com"));
+	}
 
     @Test
     public void verify() {
