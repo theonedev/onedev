@@ -17,46 +17,129 @@
 	font-size: 1.1rem;
 }
 
+.project-branches .body>table td.behind-ahead {
+	vertical-align: middle;
+	width: 20%;
+	font-size: 13px;
+}
 .project-branches .body>table td.behind {
 	padding-right: 0;
 }
 .project-branches .body>table td.ahead {
 	padding-left: 0;
 }
-.project-branches .body>table td.behind>div {
-	border-right: 2px solid var(--light-dark);
+.project-branches .body>table .ahead-behind {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 4px 0;
 }
-.dark-mode .project-branches .body>table td.behind>div {
+.project-branches .body>table td.behind .ahead-behind {
+	align-items: flex-end;
+	border-right: 1px solid var(--light-dark);
+}
+.dark-mode .project-branches .body>table td.behind .ahead-behind {
 	border-right-color: var(--dark-mode-lighter-dark);
 }
-.project-branches .body>table td.behind-ahead div.text {
-	margin: 0 8px;
+.project-branches .body>table td.ahead .ahead-behind {
+	align-items: flex-start;
 }
-.project-branches .body>table td.behind-ahead {
-	font-size: 13px;
-	padding-top: 12px;
-	width: 20%;
+.project-branches .body>table .ahead-behind>.text {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0 10px;
+	line-height: 18px;
+	white-space: nowrap;
 }
-.project-branches .body>table td.behind-ahead.behind>div {
-	text-align: right;
+.project-branches .body>table td.behind .ahead-behind>.text {
+	flex-direction: row-reverse;
 }
-.project-branches .body>table .bar {
+.project-branches .body>table .ahead-behind .count {
+	color: var(--gray);
+}
+.dark-mode .project-branches .body>table .ahead-behind .count {
+	color: var(--dark-mode-gray);
+}
+.project-branches .body>table .ahead-behind a.count:hover {
+	color: var(--primary);
+}
+.project-branches .body>table .ahead-behind .count .number {
+	font-weight: 600;
+	color: var(--gray-dark);
+}
+.dark-mode .project-branches .body>table .ahead-behind .count .number {
+	color: var(--dark-mode-light-gray);
+}
+.project-branches .body>table .ahead-behind a.count:hover .number {
+	color: inherit;
+}
+.project-branches .body>table .ahead-behind>.track {
+	display: flex;
+	width: 100%;
 	height: 6px;
-	display: inline-block;
+	background: var(--light);
 }
-.project-branches .body>table .ahead .bar {
-	background: var(--light-dark);
-	border-radius: 0 4px 4px 0;
+.dark-mode .project-branches .body>table .ahead-behind>.track {
+	background: var(--dark-mode-light-dark);
 }
-.dark-mode .project-branches .body>table .ahead .bar {
-	background: var(--dark-mode-lighter-dark);
+.project-branches .body>table td.behind .track {
+	justify-content: flex-end;
+	border-radius: 3px 0 0 3px;
 }
-.project-branches .body>table .behind .bar {
-	background: var(--light-dark);
-	border-radius: 2px 0 0 2px;
+.project-branches .body>table td.ahead .track {
+	border-radius: 0 3px 3px 0;
 }
-.dark-mode .project-branches .body>table .behind .bar {
-	background: var(--dark-mode-lighter-dark);
+.project-branches .body>table .track>.bar {
+	height: 100%;
+	transition: width 0.3s ease;
+}
+.project-branches .body>table td.behind .bar {
+	background: var(--muted);
+	border-radius: 3px 0 0 3px;
+}
+.dark-mode .project-branches .body>table td.behind .bar {
+	background: var(--dark-mode-dark-gray);
+}
+.project-branches .body>table td.ahead .bar {
+	background: var(--primary);
+	border-radius: 0 3px 3px 0;
+}
+.project-branches .body>table td.behind :is(.request, .create-request) .icon:not(.plus) {
+	transform: scale(1, -1);
+}
+.project-branches .body>table .ahead-behind .request {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	font-weight: 500;
+}
+.project-branches .body>table .ahead-behind .request.open {
+	color: var(--warning);
+}
+.project-branches .body>table .ahead-behind .request.merged {
+	color: var(--success);
+}
+.project-branches .body>table .ahead-behind .request:hover {
+	opacity: 0.75;
+}
+.project-branches .body>table .ahead-behind .create-request {
+	display: inline-flex;
+	align-items: center;
+	color: var(--muted);
+	transition: color 0.15s ease, opacity 0.15s ease;
+}
+.dark-mode .project-branches .body>table .ahead-behind .create-request {
+	color: var(--dark-mode-gray);
+}
+.project-branches .body>table .ahead-behind .create-request:hover,
+.project-branches .body>table .ahead-behind .create-request:focus {
+	color: var(--primary);
+}
+.project-branches .body>table .ahead-behind .create-request .icon.plus {
+	width: 9px;
+	height: 9px;
+	margin-right: 1px;
 }
 @media(max-width: 991px) {
 	.project-branches .body>table td {
@@ -76,7 +159,7 @@
 }
 
 @media (hover: hover) {
-	.project-branches .body>table tr:not(:hover):not(:focus-within) :is(.make-default, .toggle-trunk) {
+	.project-branches .body>table tr:not(:hover):not(:focus-within) :is(.make-default, .toggle-trunk, .create-request) {
 		opacity: 0;
 		pointer-events: none;
 	}

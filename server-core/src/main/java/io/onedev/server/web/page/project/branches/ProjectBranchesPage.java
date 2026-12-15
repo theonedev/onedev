@@ -6,7 +6,6 @@ import static io.onedev.server.web.translation.Translation._T;
 import java.io.Serializable;
 import java.text.MessageFormat;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -15,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
 
@@ -73,6 +73,7 @@ import io.onedev.server.search.entity.pullrequest.PullRequestQueryLexer;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.BuildService;
 import io.onedev.server.service.PullRequestService;
+import io.onedev.server.service.PullRequestService.BranchPair;
 import io.onedev.server.util.Path;
 import io.onedev.server.util.PathNode;
 import io.onedev.server.util.ProjectAndBranch;
@@ -97,6 +98,7 @@ import io.onedev.server.web.page.project.commits.CommitDetailPage;
 import io.onedev.server.web.page.project.compare.RevisionComparePage;
 import io.onedev.server.web.page.project.overview.ProjectOverviewPage;
 import io.onedev.server.web.page.project.pullrequests.ProjectPullRequestsPage;
+import io.onedev.server.web.page.project.pullrequests.create.NewPullRequestPage;
 import io.onedev.server.web.page.project.pullrequests.detail.activities.PullRequestActivitiesPage;
 import io.onedev.server.web.util.LoadableDetachableDataProvider;
 import io.onedev.server.web.util.paginghistory.PagingHistorySupport;
@@ -143,28 +145,24 @@ public class ProjectBranchesPage extends ProjectPage {
 		
 	};
 	
-	private IModel<Map<ProjectAndBranch, PullRequest>> effectiveRequestsModel = 
-			new LoadableDetachableModel<Map<ProjectAndBranch, PullRequest>>() {
+	private final IModel<Map<BranchPair, PullRequest>> effectiveRequestsModel = new LoadableDetachableModel<>() {
 
 		@Override
-		protected Map<ProjectAndBranch, PullRequest> load() {
-			ProjectAndBranch target = new ProjectAndBranch(getProject(), baseBranch);
-			
-			Collection<ProjectAndBranch> sources = new ArrayList<>();
-			
-			List<RefFacade> branches = new ArrayList<>(branchesModel.getObject().values());
-			long firstItemOffset = branchesTable.getCurrentPage() * branchesTable.getItemsPerPage();
-			for (long i=firstItemOffset; i<branches.size(); i++) {
-				if (i-firstItemOffset >= branchesTable.getItemsPerPage())
-					break;
-				RefFacade ref = branches.get((int)i);
-				String branchName = GitUtils.ref2branch(ref.getName());
-				sources.add(new ProjectAndBranch(getProject(), branchName)); 
-			}
-			
-			return pullRequestService.findEffectives(target, sources);
+		protected Map<BranchPair, PullRequest> load() {
+			var base = new ProjectAndBranch(getProject(), baseBranch);
+			var counts = aheadBehindsModel.getObject();
+			var pairs = new ArrayList<BranchPair>();
+			getBranchesToDisplay().forEach(ref -> {
+				var branch = new ProjectAndBranch(getProject(), GitUtils.ref2branch(ref.getName()));
+				var ab = counts.get(ref.getObjectId());
+				if (ab.getAhead() != 0)
+					pairs.add(new BranchPair(base, branch));
+				if (ab.getBehind() != 0)
+					pairs.add(new BranchPair(branch, base));
+			});
+			return pullRequestService.queryEffectives(pairs);
 		}
-		
+
 	};
 	
 	private BranchSingleChoice baseChoice;
@@ -553,11 +551,11 @@ public class ProjectBranchesPage extends ProjectPage {
 				WebMarkupContainer actionsContainer = new WebMarkupContainer("actions");
 				fragment.add(actionsContainer.setOutputMarkupId(true));
 
-				ProjectAndBranch source = new ProjectAndBranch(getProject(), branch);
-				PullRequest effectiveRequest = effectiveRequestsModel.getObject().get(source);
+				var target = new ProjectAndBranch(getProject(), baseBranch);
+				var source = new ProjectAndBranch(getProject(), branch);
+				var effectiveRequest = effectiveRequestsModel.getObject().get(new BranchPair(target, source));
 				WebMarkupContainer requestLink;
-				AheadBehind ab = Preconditions.checkNotNull(aheadBehindsModel.getObject().get(lastCommit));
-				if (effectiveRequest != null && ab.getAhead() != 0) {
+				if (effectiveRequest != null) {
 					requestLink = new BookmarkablePageLink<Void>("effectiveRequest", 
 							PullRequestActivitiesPage.class, PullRequestActivitiesPage.paramsOf(effectiveRequest)); 
 					if (effectiveRequest.isOpen()) {
@@ -811,7 +809,9 @@ public class ProjectBranchesPage extends ProjectPage {
 			@Override
 			protected void onInitialize() {
 				super.onInitialize();
-				add(new Label("label", MessageFormat.format(ahead? _T("{0} ahead") : _T("{0} behind"), String.valueOf(count))));
+				String countHtml = "<span class='number'>" + count + "</span>";
+				add(new Label("label", MessageFormat.format(ahead? _T("{0} ahead") : _T("{0} behind"), countHtml))
+						.setEscapeModelStrings(false));
 			}
 
 			@Override
@@ -851,21 +851,55 @@ public class ProjectBranchesPage extends ProjectPage {
 				tag.put("style", "width: " + aheadBehindWidthModel.getObject().get(count));
 			}
 			
-		});	
+		});
+
+		ProjectAndBranch base = new ProjectAndBranch(getProject(), baseBranch);
+		ProjectAndBranch compare = new ProjectAndBranch(getProject(), branch);
+		ProjectAndBranch target = ahead ? base : compare;
+		ProjectAndBranch source = ahead ? compare : base;
+
+		var effectiveRequest = effectiveRequestsModel.getObject().get(new BranchPair(target, source));
+
+		if (effectiveRequest != null) {
+			var requestLink = new BookmarkablePageLink<Void>("effectiveRequest",
+					PullRequestActivitiesPage.class, PullRequestActivitiesPage.paramsOf(effectiveRequest));
+			requestLink.add(new Label("number", "#" + effectiveRequest.getNumber()));
+			if (effectiveRequest.isOpen()) {
+				requestLink.add(AttributeAppender.append("class", "open"));
+				requestLink.add(AttributeAppender.append("data-tippy-content",
+						_T("A pull request is open for this change")));
+			} else {
+				requestLink.add(AttributeAppender.append("class", "merged"));
+				requestLink.add(AttributeAppender.append("data-tippy-content",
+						MessageFormat.format(_T("This change is squashed/rebased onto \"{0}\" via a pull request"),
+								target.getBranch())));
+			}
+			fragment.add(requestLink);
+		} else {
+			fragment.add(new WebMarkupContainer("effectiveRequest").setVisible(false));
+		}
+
+		var createRequestLink = new BookmarkablePageLink<Void>("createRequest", NewPullRequestPage.class,
+				NewPullRequestPage.paramsOf(getProject(), target, source));
+		var createRequestTip = MessageFormat.format(_T("Create pull request to merge \"{0}\" into \"{1}\""),
+				source.getBranch(), target.getBranch());
+		createRequestLink.add(AttributeAppender.append("data-tippy-content", createRequestTip));
+		createRequestLink.add(AttributeAppender.append("aria-label", createRequestTip));
+		createRequestLink.setVisible(count != 0 && effectiveRequest == null && getLoginUser() != null
+				&& SecurityUtils.canWorkOnProject(getProject()));
+		fragment.add(createRequestLink);
+
 		return fragment;
 	}
 	
+	private Stream<RefFacade> getBranchesToDisplay() {
+		return branchesModel.getObject().values().stream()
+				.skip(branchesTable.getCurrentPage() * branchesTable.getItemsPerPage())
+				.limit(branchesTable.getItemsPerPage());
+	}
+
 	private List<ObjectId> getCommitIdsToDisplay() {
-		List<RefFacade> branches = new ArrayList<>(branchesModel.getObject().values());
-		long firstItemOffset = branchesTable.getCurrentPage() * branchesTable.getItemsPerPage();
-		List<ObjectId> commitIdsToDisplay = new ArrayList<>();
-		for (long i=firstItemOffset; i<branches.size(); i++) {
-			if (i-firstItemOffset >= branchesTable.getItemsPerPage())
-				break;
-			RefFacade ref = branches.get((int)i); 
-			commitIdsToDisplay.add(ref.getObjectId());
-		}
-		return commitIdsToDisplay;
+		return getBranchesToDisplay().map(RefFacade::getObjectId).toList();
 	}
 	
 	@Override

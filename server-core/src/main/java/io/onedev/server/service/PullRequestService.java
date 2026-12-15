@@ -33,7 +33,10 @@ public interface PullRequestService extends EntityService<PullRequest> {
     @Nullable
     PullRequest findEffective(ProjectAndBranch target, ProjectAndBranch source);
 
-    Map<ProjectAndBranch, PullRequest> findEffectives(ProjectAndBranch target, Collection<ProjectAndBranch> sources);
+    record BranchPair(ProjectAndBranch target, ProjectAndBranch source) {
+    }
+
+    Map<BranchPair, PullRequest> queryEffectives(Collection<BranchPair> pairs);
 
     @Nullable
     PullRequest findOpen(ProjectAndBranch target, ProjectAndBranch source);

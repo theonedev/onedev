@@ -34,16 +34,20 @@
 		<div wicket:id="actions" class="actions">
 			<a wicket:id="download" t:data-tippy-content="Download archive of this branch" class="btn btn-light btn-hover-primary btn-sm btn-icon mr-2 mb-2"><wicket:svg href="download" class="icon"/></a>
 			<a wicket:id="delete" class="btn btn-sm btn-icon btn-light btn-hover-danger mr-2 mb-2"><wicket:svg href="trash" class="icon"></wicket:svg></a>
-			<a wicket:id="effectiveRequest" class="btn btn-sm btn-icon mr-2 mb-2" t:aria-label="View pull request"><wicket:svg href="pull-request" class="icon"/></a>
+			<a wicket:id="effectiveRequest" class="btn btn-sm btn-icon mr-2 mb-2 d-lg-none" t:aria-label="View pull request"><wicket:svg href="pull-request" class="icon"/></a>
 			<a wicket:id="makeDefault" class="make-default btn btn-sm btn-light btn-hover-primary mr-2 mb-2"><wicket:t>Set default</wicket:t></a>
 			<a wicket:id="toggleTrunk" class="toggle-trunk btn btn-sm btn-light btn-hover-primary mr-2 mb-2"><span wicket:id="label"></span></a>
 		</div>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="aheadBehindFrag">
-		<div class="text">
-			<a wicket:id="link"><span wicket:id="label"></span></a>
+		<div class="ahead-behind">
+			<div class="text">
+				<a wicket:id="link" class="count"><span wicket:id="label"></span></a>
+				<a wicket:id="effectiveRequest" class="request"><wicket:svg href="pull-request" class="icon icon-xs"/><span wicket:id="number"></span></a>
+				<a wicket:id="createRequest" class="create-request"><wicket:svg href="plus" class="icon plus"/><wicket:svg href="pull-request" class="icon icon-xs"/></a>
+			</div>
+			<div class="track"><div class="bar" wicket:id="bar"></div></div>
 		</div>
-		<div class="bar" wicket:id="bar"></div>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="createBranchFrag">
 		<form wicket:id="form" class="create-branch">
