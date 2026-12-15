@@ -3005,4 +3005,25 @@ public class BuildSpec implements Serializable, Validatable {
 		});
 	}
 
+	@SuppressWarnings("unused")
+	private void migrate60(VersionedYamlDoc doc, Stack<Integer> versions) {
+		migrateSteps(doc, versions, stepsNode -> {
+			for (var stepNodeItem : stepsNode.getValue()) {
+				var stepNode = (MappingNode) stepNodeItem;
+				if (!"BuildImageStep".equals(getStepType(stepNode)))
+					continue;
+				for (var stepTuple : stepNode.getValue()) {
+					if (((ScalarNode) stepTuple.getKeyNode()).getValue().equals("output")) {
+						var outputNode = (MappingNode) stepTuple.getValueNode();
+						if (getScalarProperty(outputNode, "type").getValue().equals("RegistryOutput")) {
+							outputNode.getValue().add(new NodeTuple(
+									new ScalarNode(Tag.STR, "insecureRegistry"),
+									new ScalarNode(Tag.BOOL, "false")));
+						}
+					}
+				}
+			}
+		});
+	}
+
 }

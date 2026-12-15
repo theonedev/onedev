@@ -151,7 +151,9 @@ public class BuildImageStep extends Step {
 
 		private String tags;
 
-		@Editable(description="Specify image tags to push, for instance <tt>registry-server:5000/myorg/myrepo:latest</tt>. " +
+		private boolean insecureRegistry;
+
+		@Editable(order=100, description="Specify image tags to push, for instance <tt>registry-server:5000/myorg/myrepo:latest</tt>. " +
 				"Make sure to use <b>same host</b> as specified in server url of system settings if you want to push to " +
 				"built-in registry, or simply use the form <tt>@server@/&lt;project path&gt;/&lt;repo name&gt;:&lt;tag name&gt;</tt>. Multiple " +
 				"tags should be separated with space")
@@ -165,13 +167,24 @@ public class BuildImageStep extends Step {
 			this.tags = tags;
 		}
 
+		@Editable(order=200, name="Allow Insecure Registry", description="Set <tt>registry.insecure=true</tt> for all tags " +
+				"pushed by this step. Use only on trusted networks, as this allows HTTP or unverified HTTPS. " +
+				"You may still need to configure the builder to pull base images and the client to trust the registry's token provider.")
+		public boolean isInsecureRegistry() {
+			return insecureRegistry;
+		}
+
+		public void setInsecureRegistry(boolean insecureRegistry) {
+			this.insecureRegistry = insecureRegistry;
+		}
+
 		static List<InputSuggestion> suggestVariables(String matchWith) {
 			return BuildSpec.suggestVariables(matchWith, true, true, false);
 		}
 
 		@Override
 		public BuildImageFacade.Output getFacade() {
-			return new BuildImageFacade.RegistryOutput(getTags());
+			return new BuildImageFacade.RegistryOutput(getTags(), isInsecureRegistry());
 		}
 	}
 	
