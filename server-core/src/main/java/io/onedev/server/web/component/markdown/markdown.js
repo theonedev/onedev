@@ -1117,12 +1117,10 @@ onedev.server.markdown = {
 		var $body = $container.children(".body");
 		var $warning = $head.children(".warning");
 		var $edit = $body.children(".edit");
-		var $preview = $body.children(".preview");
 		var $input = $edit.children("textarea");
 		$warning.find(".discard-unsaved-change").click(function() {
 			$warning.hide();
-			$input.val($input.data("initialValue"));
-			$preview.children(".markdown-rendered").html("");
+			$input.val($input.data("initialValue")).trigger("preview");
 			localStorage.removeItem(autosaveKey);
 			var $form = $container.data("screenModeForm") || $input.closest("form");
 			onedev.server.form.markClean($form);
