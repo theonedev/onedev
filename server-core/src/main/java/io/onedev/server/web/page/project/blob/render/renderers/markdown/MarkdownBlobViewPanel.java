@@ -13,6 +13,7 @@ import org.apache.wicket.request.http.WebRequest;
 import io.onedev.server.git.Blob;
 import io.onedev.server.web.component.markdown.BlobMarkdownViewer;
 import io.onedev.server.web.component.markdown.MarkdownOutlinePanel;
+import io.onedev.server.web.component.markdown.MarkdownWidthToggle;
 import io.onedev.server.web.page.project.blob.render.BlobRenderContext;
 import io.onedev.server.web.page.project.blob.render.view.BlobViewPanel;
 import io.onedev.server.web.util.WicketUtils;
@@ -65,6 +66,10 @@ public class MarkdownBlobViewPanel extends BlobViewPanel {
 		outlineToggle.add(AttributeAppender.append("onchange", String.format(
 				"onedev.server.markdown.toggleOutline('%s', this.checked);", outline.getMarkupId(true))));
 		options.add(outlineToggle);
+		var fullWidthToggle = new CheckBox("fullWidth", Model.of(MarkdownWidthToggle.isFullWidth()));
+		fullWidthToggle.add(AttributeAppender.append("onchange",
+				"onedev.server.markdown.setFullWidth(this.checked);"));
+		options.add(fullWidthToggle);
 		return options;
 	}
 

@@ -46,6 +46,7 @@ import io.onedev.server.web.component.blob.BlobIcon;
 import io.onedev.server.web.component.link.ViewStateAwareAjaxLink;
 import io.onedev.server.web.component.markdown.BlobMarkdownViewer;
 import io.onedev.server.web.component.markdown.MarkdownOutlineDropdownLink;
+import io.onedev.server.web.component.markdown.MarkdownWidthToggle;
 import io.onedev.server.web.component.markdown.MarkdownViewer;
 import io.onedev.server.web.component.user.card.PersonCardPanel;
 import io.onedev.server.web.page.project.blob.ProjectBlobPage;
@@ -268,6 +269,7 @@ public class FolderViewPanel extends Panel {
 
 		};
 		readmeContainer.add(markdown);
+		readmeContainer.add(new MarkdownWidthToggle("fullWidth"));
 		readmeContainer.add(new MarkdownOutlineDropdownLink("outline") {
 
 			@Override

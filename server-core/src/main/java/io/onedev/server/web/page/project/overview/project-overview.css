@@ -53,3 +53,6 @@
 	margin-left: auto;
 	margin-right: auto;
 }
+.markdown-full-width .project-overview .readme .markdown-viewer {
+	max-width: none;
+}

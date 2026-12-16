@@ -86,6 +86,7 @@ import io.onedev.server.web.component.markdown.BlobMarkdownEditor;
 import io.onedev.server.web.component.markdown.BlobSelectionSupport;
 import io.onedev.server.web.component.markdown.BlobUploadSupport;
 import io.onedev.server.web.component.markdown.MarkdownViewer;
+import io.onedev.server.web.component.markdown.MarkdownWidthToggle;
 import io.onedev.server.web.component.menu.MenuItem;
 import io.onedev.server.web.component.menu.MenuLink;
 import io.onedev.server.web.component.modal.ModalLink;
@@ -541,6 +542,8 @@ public class ProjectWikiPage extends ProjectPage {
 		actions.setOutputMarkupPlaceholderTag(true);
 		actions.setVisible(!editing && !creating
 				&& (content != null || submodule && wikiProjectId != null && commitId != null));
+
+		actions.add(new MarkdownWidthToggle("fullWidth"));
 
 		actions.add(new MenuLink("add") {
 			@Override

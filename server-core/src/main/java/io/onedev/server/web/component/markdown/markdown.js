@@ -1,3 +1,5 @@
+$("html").toggleClass("markdown-full-width", Cookies.get("markdown.fullWidth") === "true");
+
 onedev.server.markdown = {
 	shortcuts: { // cmd (Mac) or ctrl (non-Mac) plus below keys
 		"b": ".do-bold",
@@ -1379,6 +1381,15 @@ onedev.server.markdown = {
 	toggleOutline: function(outlineId, visible) {
 		$("#" + outlineId).toggle(visible);
 		Cookies.set("markdownBlob.outline", visible ? "yes" : "no", {expires: Infinity});
+		$(window).resize();
+	},
+	toggleFullWidth: function() {
+		onedev.server.markdown.setFullWidth(!$("html").hasClass("markdown-full-width"));
+	},
+	setFullWidth: function(fullWidth) {
+		$("html").toggleClass("markdown-full-width", fullWidth);
+		$(".markdown-width-toggle").toggleClass("active", fullWidth).attr("aria-pressed", String(fullWidth));
+		Cookies.set("markdown.fullWidth", fullWidth, {expires: Infinity});
 		$(window).resize();
 	},
 	onViewerDomReady: function(containerId, taskCallback, taskSourcePositionDataAttribute, referenceCallback, 
