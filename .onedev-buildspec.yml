@@ -296,7 +296,7 @@ jobs:
       type: PosixInterpreter
       shell: sh
       commands: |
-        mvn -Dmaven.test.skip=true -Dmaven.source.skip=true package
+        mvn -DskipTests -Dmaven.source.skip=true package
     runAs: 0:0
     useTTY: true
     condition: SUCCESSFUL
