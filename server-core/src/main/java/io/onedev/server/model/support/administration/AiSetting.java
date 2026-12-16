@@ -27,14 +27,8 @@ public class AiSetting implements Serializable {
 
     public static final String DEFAULT_PULL_REQUEST_SUMMARY_PROMPT = "Summarize comments of current pull request.";
 
-    public static final String DEFAULT_BUILD_FAILURE_ISSUE_PROMPT = """
-        Create an issue for the build failure using the createIssue tool. Call getBuild first for build details.
-
-        - title: Job '<job name>' failed on '<ref name>'
-        - description: <the build summary>
-        - fields: {"Type": "Build Failed", "Priority": "Major", "Build": "<build number>", "Assignees": ["<your user name>"]}
-
-        Create exactly one issue. If you find problems with the created issue, report them instead of creating additional issues.""";
+    public static final String DEFAULT_BUILD_FAILURE_ISSUE_PROMPT =
+            "Create an issue for the build failure using the createIssue tool and assign to yourself.";
 
     public static final String PROP_DECISION_MODEL_SETTING = "decisionModelSetting";
 
