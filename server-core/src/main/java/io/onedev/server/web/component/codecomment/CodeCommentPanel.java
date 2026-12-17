@@ -79,8 +79,6 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 
 	private final Long commentId;
 
-	private final boolean showNotificationWarning;
-	
 	private RepeatingView repliesView;
 	
 	/**
@@ -94,25 +92,14 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 	 * @param commentId
 	 */
 	public CodeCommentPanel(String id, Long commentId) {
-		this(id, commentId, false);
-	}
-
-	public CodeCommentPanel(String id, Long commentId, boolean showNotificationWarning) {
 		super(id);
 		this.commentId = commentId;
-		this.showNotificationWarning = showNotificationWarning;
 	}
 
 	public CodeComment getComment() {
 		return commentService.load(commentId);
 	}
 
-	public static String getPullRequestNotificationWarning() {
-		return _T("""
-			Inline comments and thread updates don't email watchers. To notify them, \
-			post a comment on the pull request, approve it, or request changes""");
-	}
-	
 	private WebMarkupContainer newCommentOrReplyContainer() {
 		WebMarkupContainer viewFragment = new Fragment("comment", "commentOrReplyViewFrag", this);
 		viewFragment.setOutputMarkupId(true);
@@ -172,7 +159,6 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 				
 				Form<?> form = new Form<Void>("form");
 				form.setOutputMarkupId(true);
-				form.add(new WebMarkupContainer("notificationWarning").setVisible(false));
 				
 				CommentInput contentInput = new CommentInput("content", Model.of(getComment().getContent()), true) {
 
@@ -468,8 +454,6 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 		Fragment editFragment = new Fragment("actions", "commentOrReplyEditFrag", CodeCommentPanel.this);
 		
 		Form<?> form = new Form<Void>("form");
-		form.add(new Label("notificationWarning", getPullRequestNotificationWarning())
-				.setVisible(showNotificationWarning));
 
 		CommentInput contentInput = new CommentInput("content", Model.of(""), true) {
 
@@ -635,7 +619,6 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 							"commentOrReplyEditFrag", CodeCommentPanel.this);
 					
 					Form<?> form = new Form<Void>("form");
-					form.add(new WebMarkupContainer("notificationWarning").setVisible(false));
 					CommentInput contentInput = new CommentInput("content", Model.of(getReply().getContent()), true) {
 
 						@Override

@@ -983,11 +983,6 @@ public abstract class RevisionDiffPanel extends Panel {
 		};
 	}
 	
-	private boolean isCommentOnCurrentPullRequest(CodeComment comment) {
-		var request = getPullRequest();
-		return request != null && request.equals(comment.getCompareContext().getPullRequest());
-	}
-
 	private void saveComment(CodeComment comment) {
 		if (comment.isNew())
 			codeCommentService.create(comment);
@@ -996,7 +991,7 @@ public abstract class RevisionDiffPanel extends Panel {
 	}
 
 	private void onOpenComment(AjaxRequestTarget target, CodeComment comment, BlobChange change, DiffPlanarRange range) {
-		CodeCommentPanel commentPanel = new CodeCommentPanel("body", comment.getId(), isCommentOnCurrentPullRequest(comment)) {
+		CodeCommentPanel commentPanel = new CodeCommentPanel("body", comment.getId()) {
 
 			@Override
 			protected void onDeleteComment(AjaxRequestTarget target, CodeComment comment) {
@@ -1309,7 +1304,7 @@ public abstract class RevisionDiffPanel extends Panel {
 			CodeComment openComment = annotationSupport.getOpenComment();
 			if (openComment != null) {
 				commentContainer.setDefaultModelObject(getCommentRange(openComment));
-				CodeCommentPanel commentPanel = new CodeCommentPanel("body", openComment.getId(), isCommentOnCurrentPullRequest(openComment)) {
+				CodeCommentPanel commentPanel = new CodeCommentPanel("body", openComment.getId()) {
 
 					@Override
 					protected void onDeleteComment(AjaxRequestTarget target, CodeComment comment) {
@@ -1631,8 +1626,6 @@ public abstract class RevisionDiffPanel extends Panel {
 						fragment.setOutputMarkupId(true);
 
 						Form<?> form = new Form<Void>("form");
-						form.add(new Label("notificationWarning", CodeCommentPanel.getPullRequestNotificationWarning())
-								.setVisible(getPullRequest() != null));
 
 						String uuid = UUID.randomUUID().toString();
 
@@ -1734,8 +1727,7 @@ public abstract class RevisionDiffPanel extends Panel {
 
 									 saveComment(comment);
 
-									 CodeCommentPanel commentPanel = new CodeCommentPanel(fragment.getId(), comment.getId(),
-											 isCommentOnCurrentPullRequest(comment)) {
+									 CodeCommentPanel commentPanel = new CodeCommentPanel(fragment.getId(), comment.getId()) {
 
 										 @Override
 										 protected void onDeleteComment(AjaxRequestTarget target, CodeComment comment) {

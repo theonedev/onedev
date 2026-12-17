@@ -347,7 +347,6 @@ public class PullRequestNotificationManager implements Serializable {
 				}
 			}
 				
-			boolean codeCommentEvent = event instanceof PullRequestCodeCommentEvent;
 			if (event.getCommentText() instanceof MarkdownText) {
 				MarkdownText markdown = (MarkdownText) event.getCommentText();
 				for (String userName : markdown.getMentions()) {
@@ -355,7 +354,7 @@ public class PullRequestNotificationManager implements Serializable {
 					if (mentionedUser != null) {
 						mentionService.mention(request, mentionedUser);
 						watchService.watch(request, mentionedUser, true);
-						if (!codeCommentEvent && notifiedUsers.add(mentionedUser)) {
+						if (notifiedUsers.add(mentionedUser)) {
 							if (mentionedUser.getType() != AI) {
 								String subject = String.format(
 										"[Pull Request %s] (Mentioned You) %s", 
@@ -383,7 +382,7 @@ public class PullRequestNotificationManager implements Serializable {
 				}
 			}
 		
-			if (!codeCommentEvent && !event.isMinor()) {
+			if (!event.isMinor()) {
 				Collection<String> bccEmailAddresses = new HashSet<>();
 				if (user != null && !notifiedUsers.contains(user) 
 						&& user.getPrimaryEmailAddress() != null 
@@ -404,7 +403,7 @@ public class PullRequestNotificationManager implements Serializable {
 							EmailAddress emailAddress = watch.getUser().getPrimaryEmailAddress();
 							if (emailAddress != null && emailAddress.isVerified())
 								bccEmailAddresses.add(emailAddress.getValue());
-						} else if (event instanceof PullRequestCommentCreated
+						} else if ((event instanceof PullRequestCommentCreated || event instanceof PullRequestCodeCommentEvent)
 								&& user != null 
 								&& !user.isSystem()
 								&& !user.equals(watch.getUser()) 
