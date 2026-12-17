@@ -46,7 +46,6 @@ import io.onedev.server.OneDev;
 import io.onedev.server.service.AuditService;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.CodeCommentReplyService;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.IssueChangeService;
 import io.onedev.server.service.IssueCommentService;
 import io.onedev.server.service.IssueService;
@@ -86,9 +85,7 @@ import io.onedev.server.web.component.user.profile.activity.OpenPullRequest;
 import io.onedev.server.web.component.user.profile.activity.ReopenPullRequest;
 import io.onedev.server.web.component.user.profile.activity.ReplyCodeComment;
 import io.onedev.server.web.component.user.profile.activity.RequestChangesToPullRequest;
-import io.onedev.server.web.component.user.profile.activity.ResolveCodeComment;
 import io.onedev.server.web.component.user.profile.activity.TransitIssue;
-import io.onedev.server.web.component.user.profile.activity.UnresolveCodeComment;
 import io.onedev.server.web.component.user.profile.activity.UserActivity;
 import io.onedev.server.web.page.user.password.UserPasswordPage;
 import io.onedev.server.web.util.ConfirmClickModifier;
@@ -566,15 +563,6 @@ public abstract class UserProfilePanel extends GenericPanel<User> {
         var codeCommentReplyService = OneDev.getInstance(CodeCommentReplyService.class);
         for (var reply: codeCommentReplyService.query(user, fromDate, toDate)) {
             activities.add(new ReplyCodeComment(reply));
-        }
-
-        var codeCommentStatusChangeService = OneDev.getInstance(CodeCommentStatusChangeService.class);
-        for (var change: codeCommentStatusChangeService.query(user, fromDate, toDate)) {
-            if (change.isResolved()) {
-                activities.add(new ResolveCodeComment(change.getDate(), change.getComment()));
-            } else {
-                activities.add(new UnresolveCodeComment(change.getDate(), change.getComment()));
-            }
         }
 
         activities.sort(Comparator.comparing(UserActivity::getDate).reversed());    

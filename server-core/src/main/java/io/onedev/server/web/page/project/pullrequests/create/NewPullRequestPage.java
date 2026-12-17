@@ -95,9 +95,7 @@ import io.onedev.server.search.commit.CommitQuery;
 import io.onedev.server.search.commit.Revision;
 import io.onedev.server.search.commit.RevisionCriteria;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.LabelSpecService;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.SettingService;
@@ -160,12 +158,6 @@ public class NewPullRequestPage extends ProjectPage implements RevisionAnnotatio
 
 	@Inject
 	private LabelSpecService labelSpecService;
-
-	@Inject
-	private CodeCommentReplyService codeCommentReplyService;
-
-	@Inject
-	private CodeCommentStatusChangeService codeCommentStatusChangeService;
 
 	private ProjectAndBranch target;
 	

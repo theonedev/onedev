@@ -25,6 +25,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.function.BinaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -9953,6 +9954,49 @@ public class DataMigrator {
 				dom.writeToFile(file, false);
 			}
 		}
+	}
+
+	private void migrate264(File dataDir, Stack<Integer> versions) {
+		record StatusChange(Date date, long id, String user) {
+		}
+
+		var files = Objects.requireNonNull(dataDir.listFiles());
+		var changeFiles = Arrays.stream(files).filter(file -> file.getName().startsWith("CodeCommentStatusChanges.xml")).toList();
+		var latestChanges = new HashMap<String, StatusChange>();
+		var latest = BinaryOperator.maxBy(comparing(StatusChange::date).thenComparingLong(StatusChange::id));
+		for (var file : changeFiles) {
+			var dom = VersionedXmlDoc.fromFile(file);
+			for (var change : dom.getRootElement().elements()) {
+				var statusChange = new StatusChange(parseDate(change.elementTextTrim("date")),
+						Long.parseLong(change.elementTextTrim("id")), change.elementTextTrim("user"));
+				latestChanges.merge(change.elementTextTrim("comment"), statusChange, latest);
+			}
+		}
+		for (var file : files) {
+			if (file.getName().startsWith("CodeComments.xml") && !latestChanges.isEmpty()) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				boolean changed = false;
+				for (var comment : dom.getRootElement().elements()) {
+					var change = latestChanges.remove(comment.elementTextTrim("id"));
+					if (change != null) {
+						comment.addElement("statusChangedBy").setText(change.user());
+						changed = true;
+					}
+				}
+				if (changed)
+					dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("EntityIdCounters.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var counter : dom.getRootElement().elements()) {
+					if (counter.elementTextTrim("entityName").equals("io.onedev.server.model.CodeCommentStatusChange")) {
+						counter.detach();
+						dom.writeToFile(file, false);
+						break;
+					}
+				}
+			}
+		}
+		changeFiles.forEach(FileUtils::deletePath);
 	}
 
 	private void writeContributingBranches(Element element, List<ProjectScopedBranch> contributingBranches) {

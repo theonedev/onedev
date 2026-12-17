@@ -19,7 +19,6 @@ import io.onedev.server.event.project.codecomment.CodeCommentCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyEdited;
-import io.onedev.server.event.project.codecomment.CodeCommentStatusChanged;
 import io.onedev.server.event.project.issue.IssueChanged;
 import io.onedev.server.event.project.issue.IssueCommentCreated;
 import io.onedev.server.event.project.issue.IssueCommentEdited;
@@ -298,12 +297,6 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 	@Listen
 	public void on(CodeCommentReplyEdited event) {
 		addReferenceChange(event.getUser(), event.getComment(), event.getReply().getContent());
-	}
-	
-	@Transactional
-	@Listen
-	public void on(CodeCommentStatusChanged event) {
-		addReferenceChange(event.getUser(), event.getComment(), event.getNote());
 	}
 	
 	@Transactional

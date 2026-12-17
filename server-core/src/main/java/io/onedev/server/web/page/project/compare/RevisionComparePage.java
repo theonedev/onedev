@@ -56,9 +56,7 @@ import io.onedev.server.search.commit.CommitQuery;
 import io.onedev.server.search.commit.Revision;
 import io.onedev.server.search.commit.RevisionCriteria;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.util.ProjectAndBranch;
 import io.onedev.server.util.ProjectAndRevision;
@@ -132,12 +130,6 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 	@Inject
 	private PullRequestService pullRequestService;
 
-	@Inject
-	private CodeCommentReplyService codeCommentReplyService;
-
-	@Inject
-	private CodeCommentStatusChangeService codeCommentStatusChangeService;
-	
 	private final IModel<PullRequest> requestModel;
 	
 	private final IModel<Collection<CodeComment>> commentsModel =

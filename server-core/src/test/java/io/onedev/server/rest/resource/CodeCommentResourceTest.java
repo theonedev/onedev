@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import io.onedev.commons.loader.ImplementationRegistry;
@@ -31,7 +30,6 @@ import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
-import io.onedev.server.model.CodeCommentStatusChange;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
@@ -41,7 +39,6 @@ import io.onedev.server.rest.resource.CodeCommentResource.CodeCommentCreateData;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.AuditService;
 import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.rest.resource.support.MarkData;
@@ -57,7 +54,6 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 	private static final ObjectId COMMIT_ID = ObjectId.fromString(COMMIT);
 
 	private CodeCommentService comments;
-	private CodeCommentStatusChangeService statusChanges;
 	private AuditService audit;
 	private ProjectService projects;
 	private PullRequestService pullRequests;
@@ -72,14 +68,12 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 	@BeforeEach
 	void setUp() throws IllegalAccessException {
 		comments = mock(CodeCommentService.class);
-		statusChanges = mock(CodeCommentStatusChangeService.class);
 		audit = mock(AuditService.class);
 		projects = mock(ProjectService.class);
 		pullRequests = mock(PullRequestService.class);
 		gitService = mock(GitService.class);
 		resource = new CodeCommentResource();
 		FieldUtils.writeField(resource, "commentService", comments, true);
-		FieldUtils.writeField(resource, "statusChangeService", statusChanges, true);
 		FieldUtils.writeField(resource, "auditService", audit, true);
 		FieldUtils.writeField(resource, "projectService", projects, true);
 		FieldUtils.writeField(resource, "pullRequestService", pullRequests, true);
@@ -275,19 +269,14 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 
 	@ParameterizedTest
 	@ValueSource(booleans = {true, false})
-	void changesStatusWithOptionalNote(boolean resolved) {
+	void changesStatus(boolean resolved) {
 		var comment = existingComment();
 		comment.setResolved(!resolved);
 		security.when(() -> SecurityUtils.canChangeStatus(subject, comment)).thenReturn(true);
-		String note = resolved ? "Fixed in the latest revision" : null;
-		try (var response = resolved ? resource.resolveComment(4L, note) : resource.unresolveComment(4L, note)) {
+		try (var response = resolved ? resource.resolveComment(4L) : resource.unresolveComment(4L)) {
 			assertEquals(200, response.getStatus());
 		}
-		var change = ArgumentCaptor.forClass(CodeCommentStatusChange.class);
-		verify(statusChanges).create(change.capture(), eq(note));
-		assertSame(comment, change.getValue().getComment());
-		assertSame(user, change.getValue().getUser());
-		assertEquals(resolved, change.getValue().isResolved());
+		verify(comments).changeStatus(comment, user, resolved);
 		verify(comments, never()).update(any());
 		verifyNoInteractions(audit);
 	}
@@ -299,10 +288,11 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		comment.setResolved(resolved);
 		security.when(() -> SecurityUtils.canChangeStatus(subject, comment)).thenReturn(true);
 		security.when(() -> SecurityUtils.canReadCode(project)).thenReturn(false);
-		assertThrows(UnauthorizedException.class, () -> resource.resolveComment(4L, "Note"));
-		assertThrows(UnauthorizedException.class, () -> resource.unresolveComment(4L, "Note"));
+		assertThrows(UnauthorizedException.class, () -> resource.resolveComment(4L));
+		assertThrows(UnauthorizedException.class, () -> resource.unresolveComment(4L));
 		assertEquals(resolved, comment.isResolved());
-		verifyNoInteractions(statusChanges, audit);
+		verify(comments, never()).changeStatus(any(CodeComment.class), any(), anyBoolean());
+		verifyNoInteractions(audit);
 	}
 
 	@ParameterizedTest
@@ -312,26 +302,15 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		comment.setResolved(resolved);
 		assertThrows(UnauthorizedException.class, () -> {
 			if (resolved)
-				resource.resolveComment(4L, "Note");
+				resource.resolveComment(4L);
 			else
-				resource.unresolveComment(4L, "Note");
+				resource.unresolveComment(4L);
 		});
 		security.when(() -> SecurityUtils.canChangeStatus(subject, comment)).thenReturn(true);
-		try (var response = resolved ? resource.resolveComment(4L, "Note") : resource.unresolveComment(4L, "Note")) {
+		try (var response = resolved ? resource.resolveComment(4L) : resource.unresolveComment(4L)) {
 			assertEquals(200, response.getStatus());
 		}
-		verifyNoInteractions(statusChanges);
-	}
-
-	@Test
-	void validatesOptionalNoteLength() throws Exception {
-		for (String methodName : new String[] {"resolveComment", "unresolveComment"}) {
-			var method = CodeCommentResource.class.getMethod(methodName, Long.class, String.class);
-			assertTrue(validator.forExecutables().validateParameters(resource, method,
-					new Object[] {4L, null}).isEmpty());
-			assertFalse(validator.forExecutables().validateParameters(resource, method,
-					new Object[] {4L, "x".repeat(CodeCommentReply.MAX_CONTENT_LEN + 1)}).isEmpty());
-		}
+		verify(comments).changeStatus(comment, user, resolved);
 	}
 
 	@Test

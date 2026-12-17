@@ -30,9 +30,6 @@
 	border-bottom-color: var(--dark-mode-light-dark);
 }
 
-.code-comment>.status-change>.detail {
-	margin-top: 0.25rem;
-}
 .code-comment>div.new {
 	border-left: 4px solid var(--primary);
 }
@@ -56,7 +53,4 @@
 .code-comment .markdown-rendered {
 	font-size: inherit;
 	line-height: inherit;
-}
-.code-comment-status-change-option .form-group {
-	margin-bottom: 0;
 }

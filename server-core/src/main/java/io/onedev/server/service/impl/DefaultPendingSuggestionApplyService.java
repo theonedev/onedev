@@ -13,20 +13,17 @@ import jakarta.persistence.criteria.Root;
 import com.google.common.base.Preconditions;
 import org.eclipse.jgit.lib.ObjectId;
 
-import io.onedev.server.OneDev;
-import io.onedev.server.service.CodeCommentStatusChangeService;
+import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.PendingSuggestionApplyService;
 import io.onedev.server.git.BlobEdits;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentStatusChange;
 import io.onedev.server.model.PendingSuggestionApply;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.persistence.annotation.Transactional;
-import io.onedev.server.security.SecurityUtils;
 
 @Singleton
 public class DefaultPendingSuggestionApplyService extends BaseEntityService<PendingSuggestionApply>
@@ -34,6 +31,9 @@ public class DefaultPendingSuggestionApplyService extends BaseEntityService<Pend
 
 	@Inject
 	private GitService gitService;
+
+	@Inject
+	private CodeCommentService codeCommentService;
 
 	@Transactional
 	@Override
@@ -66,13 +66,7 @@ public class DefaultPendingSuggestionApplyService extends BaseEntityService<Pend
 				blobEdits, refName, headCommitId, headCommitId, user.asPerson(), 
 				commitMessage, false);
 
-		for (CodeComment comment: unresolvedComments) {
-			CodeCommentStatusChange change = new CodeCommentStatusChange();
-			change.setComment(comment);
-			change.setResolved(true);
-			change.setUser(SecurityUtils.getUser());
-			OneDev.getInstance(CodeCommentStatusChangeService.class).create(change, "Suggestion applied");
-		}
+		codeCommentService.changeStatus(unresolvedComments, user, true);
 
 		return newCommitId;
 	}

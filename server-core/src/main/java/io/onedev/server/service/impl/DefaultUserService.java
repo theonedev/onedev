@@ -332,7 +332,7 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
     	query.setParameter("unknown", getUnknown());
     	query.executeUpdate();
     	
-		query = getSession().createMutationQuery("update CodeCommentStatusChange set user=:unknown where user=:user");
+		query = getSession().createMutationQuery("update CodeComment set statusChangedBy=:unknown where statusChangedBy=:user");
     	query.setParameter("user", user);
     	query.setParameter("unknown", getUnknown());
     	query.executeUpdate();

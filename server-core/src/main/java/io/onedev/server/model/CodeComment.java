@@ -26,7 +26,6 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import org.apache.commons.lang3.StringUtils;
-import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
 import com.google.common.collect.Lists;
@@ -45,9 +44,9 @@ import io.onedev.server.xodus.VisitInfoService;
 @Entity
 @Table(indexes={
 		@Index(columnList="project_id"), @Index(columnList="user_id"),
-		@Index(columnList="pullRequest_id"), @Index(columnList=Mark.PROP_COMMIT_HASH),
-		@Index(columnList=Mark.PROP_PATH), @Index(columnList=PROP_CREATE_DATE),
-		@Index(columnList= LastActivity.COLUMN_DATE)})
+		@Index(columnList="statusChangedBy_id"), @Index(columnList="pullRequest_id"),
+		@Index(columnList=Mark.PROP_COMMIT_HASH), @Index(columnList=Mark.PROP_PATH),
+		@Index(columnList=PROP_CREATE_DATE), @Index(columnList=LastActivity.COLUMN_DATE)})
 public class CodeComment extends ProjectBelonging implements AttachmentStorageSupport {
 	
 	@Serial
@@ -127,14 +126,14 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	
 	private boolean resolved;
 
+	@ManyToOne(fetch=FetchType.LAZY)
+	private User statusChangedBy;
+
 	@OneToMany(mappedBy="comment", cascade=CascadeType.REMOVE)
 	private Collection<CodeCommentMention> mentions = new ArrayList<>();
 	
 	@OneToMany(mappedBy="comment", cascade=CascadeType.REMOVE)
 	private Collection<CodeCommentReply> replies = new ArrayList<>();
-	
-	@OneToMany(mappedBy="comment", cascade=CascadeType.REMOVE)
-	private Collection<CodeCommentStatusChange> changes = new ArrayList<>();
 	
 	@OneToMany(mappedBy="comment", cascade=CascadeType.REMOVE)
 	private Collection<PendingSuggestionApply> pendingSuggestionApplies = new ArrayList<>();
@@ -201,14 +200,6 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 		this.replies = replies;
 	}
 
-	public Collection<CodeCommentStatusChange> getChanges() {
-		return changes;
-	}
-
-	public void setChanges(Collection<CodeCommentStatusChange> changes) {
-		this.changes = changes;
-	}
-
 	public Collection<PendingSuggestionApply> getPendingSuggestionApplies() {
 		return pendingSuggestionApplies;
 	}
@@ -247,6 +238,15 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 
 	public void setResolved(boolean resolved) {
 		this.resolved = resolved;
+	}
+
+	@Nullable
+	public User getStatusChangedBy() {
+		return statusChangedBy;
+	}
+
+	public void setStatusChangedBy(@Nullable User statusChangedBy) {
+		this.statusChangedBy = statusChangedBy;
 	}
 
 	public Collection<CodeCommentMention> getMentions() {

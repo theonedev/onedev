@@ -72,11 +72,6 @@ public class DefaultUrlService implements UrlService {
 	}
 
 	@Override
-	public String urlFor(CodeCommentStatusChange change, boolean withRootUrl) {
-		return urlFor(change.getComment(), withRootUrl) + "#" + change.getAnchor();
-	}
-
-	@Override
 	public String urlFor(ProjectAndRevision projectAndRevision, boolean withRootUrl) {
 		return urlFor(projectAndRevision.getProject(), withRootUrl) + "/~commits/" + projectAndRevision.getRevision();
 	}

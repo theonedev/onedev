@@ -97,6 +97,7 @@ import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.behavior.PatternSetAssistBehavior;
 import io.onedev.server.web.component.beaneditmodal.BeanEditModalPanel;
 import io.onedev.server.web.component.codecomment.CodeCommentPanel;
+import io.onedev.server.web.component.codecomment.CodeCommentStatusPanel;
 import io.onedev.server.web.component.comment.CommentInput;
 import io.onedev.server.web.component.diff.blob.BlobAnnotationSupport;
 import io.onedev.server.web.component.diff.blob.BlobDiffPanel;
@@ -1277,60 +1278,8 @@ public abstract class RevisionDiffPanel extends Panel {
 
 		});
 
-		head.add(new Label("status", new LoadableDetachableModel<String>() {
-
-			@Override
-			protected String load() {
-				if (annotationSupport.getOpenComment().isResolved()) {
-					return String.format(
-							"<svg class='icon text-success mr-1'><use xlink:href='%s'/></svg>",
-							SpriteImage.getVersionedHref("tick-circle-o"));
-				} else {
-					return String.format(
-							"<svg class='icon text-warning mr-1'><use xlink:href='%s'/></svg>",
-							SpriteImage.getVersionedHref("dot"));
-				}
-			}
-
-		}) {
-
-			@Override
-			protected void onInitialize() {
-				super.onInitialize();
-
-				add(AttributeAppender.replace("data-tippy-content", new IModel<String>() {
-
-					@Override
-					public String getObject() {
-						if (annotationSupport.getOpenComment().isResolved())
-							return _T("Resolved");
-						else
-							return _T("Unresolved");
-					}
-
-				}));
-
-				add(new ChangeObserver() {
-
-					@Override
-					public Collection<String> findObservables() {
-						Set<String> observables = new HashSet<>();
-						if (annotationSupport != null && annotationSupport.getOpenComment() != null)
-							observables.add(CodeComment.getChangeObservable(annotationSupport.getOpenComment().getId()));
-						return observables;
-					}
-
-				});
-				setEscapeModelStrings(false);
-			}
-
-			@Override
-			protected void onConfigure() {
-				super.onConfigure();
-				setVisible(annotationSupport != null && annotationSupport.getOpenComment() != null);
-			}
-
-		}.setOutputMarkupId(true));
+		head.add(new CodeCommentStatusPanel("status",
+				() -> annotationSupport != null ? annotationSupport.getOpenComment() : null));
 
 		head.add(new AjaxLink<Void>("close") {
 

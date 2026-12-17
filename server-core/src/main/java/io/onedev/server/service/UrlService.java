@@ -47,8 +47,6 @@ public interface UrlService {
 	
 	String urlFor(CodeCommentReply reply, boolean withRootUrl);
 	
-	String urlFor(CodeCommentStatusChange change, boolean withRootUrl);
-	
 	String urlFor(ProjectAndRevision projectAndRevision, boolean withRootUrl);
 	
 	String urlFor(Project project, ObjectId commitId, boolean withRootUrl);

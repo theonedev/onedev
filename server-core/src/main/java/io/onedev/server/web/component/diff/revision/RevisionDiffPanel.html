@@ -39,9 +39,9 @@
 				<div wicket:id="comment" class="comment code-comment-thread border rounded overflow-hidden">
 					<div class="content flex-grow-1 overflow-hidden d-flex flex-column">
 						<div wicket:id="head" class="head d-flex align-items-center px-3 py-2 border-bottom">
-							<h6 class="mb-0 mr-2"><wicket:t>Code Comment</wicket:t></h6>
+							<h6 class="mb-0 mr-2 text-nowrap"><wicket:t>Code Comment</wicket:t></h6>
 							<span wicket:id="outdated" class="mr-2 badge badge-sm badge-warning"><wicket:t>outdated</wicket:t></span>
-							<span wicket:id="status" class="mr-2"></span>
+							<span wicket:id="status" class="mr-2 text-truncate"></span>
 							<a wicket:id="close" class="ml-auto" t:data-tippy-content="Hide comment"><wicket:svg href="times" class="icon"></wicket:svg></a>
 						</div>
 						<div wicket:id="body" class="body overflow-auto flex-grow-1 p-3"></div>

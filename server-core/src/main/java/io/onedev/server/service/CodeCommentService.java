@@ -42,6 +42,10 @@ public interface CodeCommentService extends EntityService<CodeComment> {
     void create(CodeComment comment);
 
 	void update(CodeComment comment);
+
+	void changeStatus(CodeComment comment, User user, boolean resolved);
+
+	void changeStatus(Collection<CodeComment> comments, User user, boolean resolved);
 	
 	Collection<Long> getProjectIds();
 	

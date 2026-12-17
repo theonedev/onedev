@@ -1,7 +1,7 @@
 <wicket:panel>
 	<div class="code-comment">
 		<div wicket:id="comment" class="comment d-flex pl-2 py-3 flex-nowrap"></div>
-		<div wicket:id="activities" class="activity d-flex pl-2 py-3 flex-nowrap" data-manual-anchor-scroll="true"/>
+		<div wicket:id="replies" class="activity d-flex pl-2 py-3 flex-nowrap" data-manual-anchor-scroll="true"/>
 		<div wicket:id="actions" class="actions d-flex pl-2 py-3 flex-nowrap"></div>
 	</div>
 	<wicket:fragment wicket:id="commentOrReplyViewFrag">
@@ -30,7 +30,7 @@
 					</div>
 				</wicket:enclosure>
 			</div>
-			<button wicket:id="save" class="btn btn-sm btn-primary mr-1"><span wicket:id="label"/></button>
+			<button wicket:id="save" class="btn btn-sm btn-primary mr-1"><wicket:t>Save</wicket:t></button>
 			<button wicket:id="cancel" class="btn btn-sm btn-secondary">Cancel</button>
 		</form>
 	</wicket:fragment>
@@ -39,13 +39,5 @@
 		<a wicket:id="resolve" class="btn btn-sm btn-outline-secondary mr-2"><wicket:t>Set Resolved</wicket:t></a>
 		<a wicket:id="unresolve" class="btn btn-sm btn-outline-secondary"><wicket:t>Set Unresolved</wicket:t></a>
 		<a wicket:id="delete" class="btn btn-sm btn-outline-danger ml-auto"><wicket:t>Delete</wicket:t></a>
-	</wicket:fragment>
-	<wicket:fragment wicket:id="statusChangeFrag">
-		<div class="user-avatar flex-shrink-0"><a wicket:id="userAvatar"></a></div>
-		<div class="detail text-muted flex-grow-1 ml-3">
-			<span wicket:id="userName" class="user-name"></span>
-			<span wicket:id="action" class="action"></span>
-			<span wicket:id="date" class="date"></span>
-		</div>
 	</wicket:fragment>
 </wicket:panel>

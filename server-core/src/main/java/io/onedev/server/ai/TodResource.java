@@ -1709,25 +1709,24 @@ public class TodResource {
     }
 
     @Path("/resolve-code-comment")
-    @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
-    public Map<String, Object> resolveCodeComment(@QueryParam("commentId") @NotNull Long commentId, @Nullable TodPost post) {
-        return changeCodeCommentStatus(commentId, true, post);
+    public Map<String, Object> resolveCodeComment(@QueryParam("commentId") @NotNull Long commentId) {
+        return changeCodeCommentStatus(commentId, true);
     }
 
     @Path("/unresolve-code-comment")
-    @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
-    public Map<String, Object> unresolveCodeComment(@QueryParam("commentId") @NotNull Long commentId, @Nullable TodPost post) {
-        return changeCodeCommentStatus(commentId, false, post);
+    public Map<String, Object> unresolveCodeComment(@QueryParam("commentId") @NotNull Long commentId) {
+        return changeCodeCommentStatus(commentId, false);
     }
 
-    private Map<String, Object> changeCodeCommentStatus(Long commentId, boolean resolved, @Nullable TodPost post) {
-        return transactionService.call(() -> {
-            var comment = codeCommentService.load(commentId);
-            transactionService.getSession().refresh(comment, LockModeType.PESSIMISTIC_WRITE);
-            return CodeCommentHelper.changeStatus(SecurityUtils.getSubject(), comment, resolved, post);
-        });
+    private Map<String, Object> changeCodeCommentStatus(Long commentId, boolean resolved) {
+        var comment = codeCommentService.load(commentId);
+        var subject = SecurityUtils.getSubject();
+        if (!SecurityUtils.canChangeStatus(subject, comment))
+            throw new UnauthorizedException();
+        codeCommentService.changeStatus(comment, SecurityUtils.getUser(subject), resolved);
+        return CodeCommentHelper.getIdentity(comment);
     }
 
     @SuppressWarnings("unchecked")

@@ -6,12 +6,12 @@ import static io.onedev.server.web.translation.Translation._T;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Date;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.inject.Inject;
 import org.jspecify.annotations.Nullable;
 
 import org.apache.commons.lang3.StringUtils;
@@ -50,10 +50,8 @@ import com.google.common.collect.Sets;
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.OneDev;
 import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentStatusChange;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestAssignment;
@@ -70,7 +68,6 @@ import io.onedev.server.util.DateUtils;
 import io.onedev.server.web.WebConstants;
 import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.behavior.CodeCommentQueryBehavior;
-import io.onedev.server.web.component.beaneditmodal.BeanEditModalPanel;
 import io.onedev.server.web.component.datatable.DefaultDataTable;
 import io.onedev.server.web.component.datatable.selectioncolumn.SelectionColumn;
 import io.onedev.server.web.component.floating.FloatingPanel;
@@ -82,7 +79,6 @@ import io.onedev.server.web.component.savedquery.SavedQueriesClosed;
 import io.onedev.server.web.component.savedquery.SavedQueriesLink;
 import io.onedev.server.web.component.savedquery.SavedQueriesOpened;
 import io.onedev.server.web.component.sortedit.SortEditPanel;
-import io.onedev.server.web.component.svg.SpriteImage;
 import io.onedev.server.web.component.user.ident.Mode;
 import io.onedev.server.web.component.user.ident.UserIdentPanel;
 import io.onedev.server.web.util.LoadableDetachableDataProvider;
@@ -94,6 +90,9 @@ public abstract class CodeCommentListPanel extends Panel {
 
 	private static final int MAX_DESCRIPTION_LEN = 200;
 	
+	@Inject
+	private CodeCommentService codeCommentService;
+
 	private final IModel<String> queryStringModel;
 	
 	private final IModel<CodeCommentQuery> queryModel = new LoadableDetachableModel<>() {
@@ -136,10 +135,6 @@ public abstract class CodeCommentListPanel extends Panel {
 		this.queryStringModel = queryModel;
 	}
 
-	private CodeCommentService getCodeCommentService() {
-		return OneDev.getInstance(CodeCommentService.class);
-	}
-	
 	private void doQuery(AjaxRequestTarget target) {
 		commentsTable.setCurrentPage(0);
 		target.add(body);
@@ -210,132 +205,82 @@ public abstract class CodeCommentListPanel extends Panel {
 		add(new MenuLink("operations") {
 
 			private void changeStatus(AjaxRequestTarget target, boolean allQueried, boolean resolved) {
-				new BeanEditModalPanel<StatusChangeOptionBean>(target, new StatusChangeOptionBean()) {
-					
-					@Override
-					protected String getCssClass() {
-						return super.getCssClass() + " code-comment-status-change-option";
-					}
-
-					@Override
-					@Nullable
-					protected String getWarning() {
-						return getPullRequest() != null ? CodeCommentPanel.getPullRequestNotificationWarning() : null;
-					}
-
-					@Override
-					protected String onSave(AjaxRequestTarget target, StatusChangeOptionBean bean) {
-						Collection<CodeCommentStatusChange> changes = new ArrayList<>();
-						var comments = allQueried
-								? dataProvider.iterator(0, commentsTable.getItemCount())
-								: selectionColumn.getSelections().stream().map(IModel::getObject).iterator();
-						while (comments.hasNext()) {
-							var comment = comments.next();
-							CodeCommentStatusChange change = new CodeCommentStatusChange();
-							change.setComment(comment);
-							change.setDate(new Date());
-							change.setResolved(resolved);
-							change.setUser(SecurityUtils.getAuthUser());
-							changes.add(change);
-						}
-						
-						String note = bean.getNote();
-						
-						OneDev.getInstance(CodeCommentStatusChangeService.class).create(changes, note);
-						selectionColumn.getSelections().clear();
-						dataProvider.detach();
-						target.add(body);
-						
-						close();
-						
-						return null;
-					}
-					
-				};
+				List<CodeComment> comments;
+				if (allQueried) {
+					comments = new ArrayList<>();
+					dataProvider.iterator(0, commentsTable.getItemCount()).forEachRemaining(comments::add);
+				} else {
+					comments = selectionColumn.getSelections().stream().map(IModel::getObject).toList();
+				}
+				codeCommentService.changeStatus(comments, SecurityUtils.getAuthUser(), resolved);
+				selectionColumn.getSelections().clear();
+				dataProvider.detach();
+				target.add(body);
 			}
 			
+			private MenuItem newStatusItem(FloatingPanel dropdown, boolean allQueried, boolean resolved) {
+				return new MenuItem() {
+
+					@Override
+					public String getLabel() {
+						if (allQueried)
+							return resolved
+									? _T("Set All Queried Comments as Resolved")
+									: _T("Set All Queried Comments as Unresolved");
+						else
+							return resolved
+									? _T("Set Selected Comments as Resolved")
+									: _T("Set Selected Comments as Unresolved");
+					}
+
+					@Override
+					public WebMarkupContainer newLink(String id) {
+						return new AjaxLink<Void>(id) {
+
+							@Override
+							public void onClick(AjaxRequestTarget target) {
+								dropdown.close();
+								changeStatus(target, allQueried, resolved);
+							}
+
+							@Override
+							protected void onConfigure() {
+								super.onConfigure();
+								setEnabled(allQueried ? commentsTable.getItemCount() != 0
+										: !selectionColumn.getSelections().isEmpty());
+							}
+
+							@Override
+							protected void onComponentTag(ComponentTag tag) {
+								super.onComponentTag(tag);
+								if (!isEnabled()) {
+									tag.put("disabled", "disabled");
+									String reason;
+									if (allQueried)
+										reason = resolved
+												? _T("No comments to set resolved")
+												: _T("No comments to set unresolved");
+									else
+										reason = resolved
+												? _T("Please select comments to set resolved")
+												: _T("Please select comments to set unresolved");
+									tag.put("data-tippy-content", reason);
+								}
+							}
+
+						};
+					}
+
+				};
+			}
+
 			@Override
 			protected List<MenuItem> getMenuItems(FloatingPanel dropdown) {
 				List<MenuItem> menuItems = new ArrayList<>();
 				
-				menuItems.add(new MenuItem() {
+				menuItems.add(newStatusItem(dropdown, false, true));
+				menuItems.add(newStatusItem(dropdown, false, false));
 
-					@Override
-					public String getLabel() {
-						return _T("Set Selected Comments as Resolved");
-					}
-					
-					@Override
-					public WebMarkupContainer newLink(String id) {
-						return new AjaxLink<Void>(id) {
-
-							@Override
-							public void onClick(AjaxRequestTarget target) {
-								dropdown.close();
-								
-								changeStatus(target, false, true);
-							}
-							
-							@Override
-							protected void onConfigure() {
-								super.onConfigure();
-								setEnabled(!selectionColumn.getSelections().isEmpty());
-							}
-							
-							@Override
-							protected void onComponentTag(ComponentTag tag) {
-								super.onComponentTag(tag);
-								configure();
-								if (!isEnabled()) {
-									tag.put("disabled", "disabled");
-									tag.put("data-tippy-content", _T("Please select comments to set resolved"));
-								}
-							}
-							
-						};
-					}
-					
-				});
-				
-				menuItems.add(new MenuItem() {
-
-					@Override
-					public String getLabel() {
-						return _T("Set Selected Comments as Unresolved");
-					}
-					
-					@Override
-					public WebMarkupContainer newLink(String id) {
-						return new AjaxLink<Void>(id) {
-
-							@Override
-							public void onClick(AjaxRequestTarget target) {
-								dropdown.close();
-								
-								changeStatus(target, false, false);
-							}
-							
-							@Override
-							protected void onConfigure() {
-								super.onConfigure();
-								setEnabled(!selectionColumn.getSelections().isEmpty());
-							}
-							
-							@Override
-							protected void onComponentTag(ComponentTag tag) {
-								super.onComponentTag(tag);
-								configure();
-								if (!isEnabled()) {
-									tag.put("disabled", "disabled");
-									tag.put("data-tippy-content", _T("Please select comments to set unresolved"));
-								}
-							}
-							
-						};
-					}
-					
-				});
-				
 				if (SecurityUtils.canManageCodeComments(getProject())) {
 					menuItems.add(new MenuItem() {
 	
@@ -358,7 +303,7 @@ public abstract class CodeCommentListPanel extends Panel {
 											Collection<CodeComment> comments = new ArrayList<>();
 											for (IModel<CodeComment> each: selectionColumn.getSelections())
 												comments.add(each.getObject());
-											OneDev.getInstance(CodeCommentService.class).delete(comments, getProject());
+											codeCommentService.delete(comments, getProject());
 											selectionColumn.getSelections().clear();
 											target.add(body);
 										}
@@ -399,84 +344,9 @@ public abstract class CodeCommentListPanel extends Panel {
 					});
 				}
 				
-				menuItems.add(new MenuItem() {
+				menuItems.add(newStatusItem(dropdown, true, true));
+				menuItems.add(newStatusItem(dropdown, true, false));
 
-					@Override
-					public String getLabel() {
-						return _T("Set All Queried Comments as Resolved");
-					}
-					
-					@Override
-					public WebMarkupContainer newLink(String id) {
-						return new AjaxLink<Void>(id) {
-
-							@Override
-							public void onClick(AjaxRequestTarget target) {
-								dropdown.close();
-								
-								changeStatus(target, true, true);
-							}
-							
-							@Override
-							protected void onConfigure() {
-								super.onConfigure();
-								setEnabled(commentsTable.getItemCount() != 0);
-							}
-							
-							@Override
-							protected void onComponentTag(ComponentTag tag) {
-								super.onComponentTag(tag);
-								configure();
-								if (!isEnabled()) {
-									tag.put("disabled", "disabled");
-									tag.put("data-tippy-content", _T("No comments to set resolved"));
-								}
-							}
-							
-						};
-					}
-					
-				});
-				
-				menuItems.add(new MenuItem() {
-
-					@Override
-					public String getLabel() {
-						return _T("Set All Queried Comments as Unresolved");
-					}
-					
-					@Override
-					public WebMarkupContainer newLink(String id) {
-						return new AjaxLink<Void>(id) {
-
-							@Override
-							public void onClick(AjaxRequestTarget target) {
-								dropdown.close();
-								
-								changeStatus(target, true, false);
-							}
-							
-							@Override
-							protected void onConfigure() {
-								super.onConfigure();
-								setEnabled(commentsTable.getItemCount() != 0);
-							}
-							
-							@Override
-							protected void onComponentTag(ComponentTag tag) {
-								super.onComponentTag(tag);
-								configure();
-								if (!isEnabled()) {
-									tag.put("disabled", "disabled");
-									tag.put("data-tippy-content", _T("No comments to set unresolved"));
-								}
-							}
-							
-						};
-					}
-					
-				});
-				
 				if (SecurityUtils.canManageCodeComments(getProject())) {
 					menuItems.add(new MenuItem() {
 	
@@ -501,7 +371,7 @@ public abstract class CodeCommentListPanel extends Panel {
 											Collection<CodeComment> comments = new ArrayList<>();
 											for (Iterator<CodeComment> it = (Iterator<CodeComment>) dataProvider.iterator(0, commentsTable.getItemCount()); it.hasNext();) 
 												comments.add(it.next());
-											OneDev.getInstance(CodeCommentService.class).delete(comments, getProject());
+											codeCommentService.delete(comments, getProject());
 											dataProvider.detach();
 											selectionColumn.getSelections().clear();
 											target.add(body);
@@ -712,7 +582,7 @@ public abstract class CodeCommentListPanel extends Panel {
 			public Iterator<? extends CodeComment> iterator(long first, long count) {
 				var query = queryModel.getObject();
 				if (query != null) {
-					return getCodeCommentService().query(getProject(), getPullRequest(),
+					return codeCommentService.query(getProject(), getPullRequest(),
 							query, (int) first, (int) count).iterator();
 				} else {
 					return new ArrayList<CodeComment>().iterator();
@@ -724,7 +594,7 @@ public abstract class CodeCommentListPanel extends Panel {
 				try {
 					var query = queryModel.getObject();
 					if (query != null)
-						return getCodeCommentService().count(getProject(), getPullRequest(), query.getCriteria());
+						return codeCommentService.count(getProject(), getPullRequest(), query.getCriteria());
 				} catch (ExplicitException e) {
 					error(e.getMessage());
 				}
@@ -738,7 +608,7 @@ public abstract class CodeCommentListPanel extends Panel {
 
 					@Override
 					protected CodeComment load() {
-						return OneDev.getInstance(CodeCommentService.class).load(commentId);
+						return codeCommentService.load(commentId);
 					}
 
 				};
@@ -780,35 +650,7 @@ public abstract class CodeCommentListPanel extends Panel {
 			public void populateItem(Item<ICellPopulator<CodeComment>> cellItem, String componentId, IModel<CodeComment> rowModel) {
 				CodeComment comment = rowModel.getObject();
 				Fragment fragment = new Fragment(componentId, "contentFrag", CodeCommentListPanel.this);
-				var commentId = comment.getId();
-				fragment.add(new Label("status", new LoadableDetachableModel<String>() {
-					@Override
-					protected String load() {
-						if (rowModel.getObject().isResolved()) {
-							return String.format(
-									"<span data-tippy-content=\"" + _T("Resolved") + "\"><svg class='icon text-success mr-1'><use xlink:href='%s'/></svg></span>",
-									SpriteImage.getVersionedHref("tick-circle-o"));
-						} else {
-							return String.format(
-									"<span data-tippy-content=\"" + _T("Unresolved") + "\"><svg class='icon text-warning mr-1'><use xlink:href='%s'/></svg></span>",
-									SpriteImage.getVersionedHref("dot"));
-						}
-					}
-				}) {
-					@Override
-					protected void onInitialize() {
-						super.onInitialize();
-						add(new ChangeObserver() {
-							@Override
-							public Collection<String> findObservables() {
-								return Sets.newHashSet(CodeComment.getChangeObservable(commentId));
-							}
-
-						});
-						setOutputMarkupId(true);
-						setEscapeModelStrings(false);
-					}
-				});
+				fragment.add(CodeCommentStatusPanel.newStatusIcon("status", rowModel));
 
 				String url = OneDev.getInstance(UrlService.class).urlFor(comment, false);
 				var link = new ExternalLink("description", url);

@@ -7,7 +7,6 @@ import static java.util.concurrent.CompletableFuture.completedFuture;
 import static org.apache.wicket.ajax.attributes.CallbackParameter.explicit;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -42,7 +41,6 @@ import org.apache.wicket.markup.head.JavaScriptHeaderItem;
 import org.apache.wicket.markup.head.OnDomReadyHeaderItem;
 import org.apache.wicket.markup.head.OnLoadHeaderItem;
 import org.apache.wicket.markup.html.WebMarkupContainer;
-import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.CheckBox;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.TextField;
@@ -93,8 +91,6 @@ import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentReply;
-import io.onedev.server.model.CodeCommentStatusChange;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.Mark;
@@ -102,9 +98,7 @@ import io.onedev.server.search.code.CodeSearchService;
 import io.onedev.server.search.code.hit.QueryHit;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.BuildService;
-import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.util.DateUtils;
 import io.onedev.server.util.Similarities;
@@ -113,10 +107,10 @@ import io.onedev.server.util.patternset.PatternSet;
 import io.onedev.server.web.ajaxlistener.ConfirmLeaveListener;
 import io.onedev.server.web.asset.selectbytyping.SelectByTypingResourceReference;
 import io.onedev.server.web.behavior.AbstractPostAjaxBehavior;
-import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.behavior.OnTypingDoneBehavior;
 import io.onedev.server.web.behavior.blamemessage.BlameMessageBehavior;
 import io.onedev.server.web.component.codecomment.CodeCommentPanel;
+import io.onedev.server.web.component.codecomment.CodeCommentStatusPanel;
 import io.onedev.server.web.component.comment.CommentInput;
 import io.onedev.server.web.component.floating.FloatingPanel;
 import io.onedev.server.web.component.link.ViewStateAwareAjaxLink;
@@ -128,7 +122,6 @@ import io.onedev.server.web.component.sourceformat.OptionChangeCallback;
 import io.onedev.server.web.component.sourceformat.SourceFormatPanel;
 import io.onedev.server.web.component.suggestionapply.SuggestionApplyBean;
 import io.onedev.server.web.component.suggestionapply.SuggestionApplyModalPanel;
-import io.onedev.server.web.component.svg.SpriteImage;
 import io.onedev.server.web.component.symboltooltip.SymbolContext;
 import io.onedev.server.web.component.symboltooltip.SymbolTooltipPanel;
 import io.onedev.server.web.page.layout.LayoutPage;
@@ -171,12 +164,6 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 
 	@Inject
 	private GitService gitService;
-
-	@Inject
-	private CodeCommentReplyService codeCommentReplyService;
-
-	@Inject
-	private CodeCommentStatusChangeService codeCommentStatusChangeService;
 
 	@Inject
 	private SettingService settingService;
@@ -357,59 +344,8 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 			
 		});
 		
-		head.add(new Label("status", new LoadableDetachableModel<String>() {
+		head.add(new CodeCommentStatusPanel("status", context::getOpenComment));
 
-			@Override
-			protected String load() {
-				if (context.getOpenComment().isResolved()) {
-					return String.format(
-							"<svg class='icon text-success mr-1'><use xlink:href='%s'/></svg>", 
-							SpriteImage.getVersionedHref("tick-circle-o"));
-				} else {
-					return String.format(
-							"<svg class='icon text-warning mr-1'><use xlink:href='%s'/></svg>", 
-							SpriteImage.getVersionedHref("dot"));
-				}
-			}
-			
-		}) {
-
-			@Override
-			protected void onInitialize() {
-				super.onInitialize();
-				
-				add(AttributeAppender.replace("data-tippy-content", new IModel<String>() {
-
-					@Override
-					public String getObject() {
-						return context.getOpenComment().isResolved()? _T("Resolved"): _T("Unresolved");
-					}
-					
-				}));
-				
-				add(new ChangeObserver() {
-					
-					@Override
-					public Collection<String> findObservables() {
-						Set<String> observables = new HashSet<>();
-						if (context.getOpenComment() != null)
-							observables.add(CodeComment.getChangeObservable(context.getOpenComment().getId()));
-						return observables;
-					}
-					
-				});
-				
-				setEscapeModelStrings(false);
-			}
-
-			@Override
-			protected void onConfigure() {
-				super.onConfigure();
-				setVisible(context.getOpenComment() != null);
-			}
-			
-		}.setOutputMarkupId(true));
-		
 		head.add(new AjaxLink<Void>("close") {
 
 			@Override

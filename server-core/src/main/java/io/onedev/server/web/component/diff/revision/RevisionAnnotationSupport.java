@@ -4,9 +4,6 @@ import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.codequality.CodeProblem;
 import io.onedev.server.codequality.CoverageStatus;
 import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentReply;
-import io.onedev.server.model.CodeCommentStatusChange;
-import io.onedev.server.web.util.DiffPlanarRange;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 
 import org.jspecify.annotations.Nullable;

@@ -21,7 +21,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 
 import org.apache.shiro.authz.UnauthenticatedException;
-import org.apache.shiro.subject.Subject;
 import org.hibernate.Transaction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,14 +36,11 @@ import io.onedev.server.attachment.AttachmentService;
 import io.onedev.server.attachment.AttachmentTooLargeException;
 import io.onedev.server.markdown.DefaultMarkdownService;
 import io.onedev.server.markdown.MarkdownService;
-import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentStatusChange;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
 import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.UrlService;
 
 class TodPostTest {
@@ -165,29 +161,6 @@ class TodPostTest {
         assertTrue(assertThrows(BadRequestException.class, () -> post.comment(issue, null, 1000))
                 .getMessage().contains("Missing --attach"));
         verifyNoInteractions(storage);
-    }
-
-    @Test
-    void uploadsResolutionNoteOnlyWhenStatusChanges() throws Exception {
-        var comment = new CodeComment();
-        comment.setId(3L);
-        comment.setProject(issue.getProject());
-        comment.setUUID(issue.getUUID());
-        var subject = mock(Subject.class);
-        var changes = mock(CodeCommentStatusChangeService.class);
-        oneDev.when(() -> OneDev.getInstance(CodeCommentStatusChangeService.class)).thenReturn(changes);
-        when(OneDev.getInstance(UrlService.class).urlFor(comment, true)).thenReturn("/comment");
-        security.when(() -> SecurityUtils.canChangeStatus(subject, comment)).thenReturn(true);
-        var note = upload(Map.of("content", "Fixed in [this trace](attachment:trace.log)."), "trace.log");
-        CodeCommentHelper.changeStatus(subject, comment, true, note);
-        verify(changes).create(argThat((CodeCommentStatusChange change) ->
-                        change.getComment() == comment && change.isResolved()),
-                eq("Fixed in [this trace](/files/trace.log)."));
-        comment.setResolved(true);
-        var result = CodeCommentHelper.changeStatus(subject, comment, true, upload(Map.of(), "skipped.log"));
-        assertTrue(result.containsKey("warning"));
-        assertEquals(List.of("trace.log"), saved);
-        verifyNoMoreInteractions(changes);
     }
 
     @Test

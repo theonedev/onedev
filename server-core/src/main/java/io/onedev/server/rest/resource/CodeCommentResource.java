@@ -36,7 +36,6 @@ import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.service.AuditService;
 import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.CodeCommentStatusChangeService;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.model.support.CompareContext;
@@ -66,9 +65,6 @@ public class CodeCommentResource {
 
 	@Inject
 	private ProjectService projectService;
-
-	@Inject
-	private CodeCommentStatusChangeService statusChangeService;
 
 	@Inject
 	private GitService gitService;
@@ -230,34 +226,26 @@ public class CodeCommentResource {
 		return Response.ok().build();
 	}
 
-	@Api(order=260, description="Resolve a code comment, optionally adding a note as a reply")
+	@Api(order=260, description="Resolve a code comment")
 	@Path("/{commentId}/resolve")
 	@POST
-	public Response resolveComment(@PathParam("commentId") Long commentId,
-			@Size(max=CodeCommentReply.MAX_CONTENT_LEN) String note) {
-		return changeStatus(commentId, true, note);
+	public Response resolveComment(@PathParam("commentId") Long commentId) {
+		return changeStatus(commentId, true);
 	}
 
-	@Api(order=270, description="Unresolve a code comment, optionally adding a note as a reply")
+	@Api(order=270, description="Unresolve a code comment")
 	@Path("/{commentId}/unresolve")
 	@POST
-	public Response unresolveComment(@PathParam("commentId") Long commentId,
-			@Size(max=CodeCommentReply.MAX_CONTENT_LEN) String note) {
-		return changeStatus(commentId, false, note);
+	public Response unresolveComment(@PathParam("commentId") Long commentId) {
+		return changeStatus(commentId, false);
 	}
 
-	private Response changeStatus(Long commentId, boolean resolved, String note) {
+	private Response changeStatus(Long commentId, boolean resolved) {
 		var comment = commentService.load(commentId);
 		var subject = SecurityUtils.getSubject();
 		if (!SecurityUtils.canReadCode(subject, comment.getProject()) || !SecurityUtils.canChangeStatus(subject, comment))
 			throw new UnauthorizedException();
-		if (comment.isResolved() != resolved) {
-			var change = new CodeCommentStatusChange();
-			change.setComment(comment);
-			change.setUser(SecurityUtils.getUser(subject));
-			change.setResolved(resolved);
-			statusChangeService.create(change, note);
-		}
+		commentService.changeStatus(comment, SecurityUtils.getUser(subject), resolved);
 		return Response.ok().build();
 	}
 

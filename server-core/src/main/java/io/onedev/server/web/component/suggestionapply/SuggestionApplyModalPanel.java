@@ -6,12 +6,11 @@ import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.exception.ObsoleteCommitException;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentStatusChange;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.support.Mark;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.CodeCommentStatusChangeService;
+import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.util.ProjectAndRevision;
 import io.onedev.server.web.component.beaneditmodal.BeanEditModalPanel;
 import io.onedev.server.web.component.markdown.OutdatedSuggestionException;
@@ -32,7 +31,7 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 	private GitService gitService;
 
 	@Inject
-	private CodeCommentStatusChangeService codeCommentStatusChangeService;
+	private CodeCommentService codeCommentService;
 
 	private final String viewedCommitHash;
 
@@ -73,13 +72,7 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 						commitMessage, false);
 				project.cacheObjectId(branch, newCommitId);
 				
-				if (!comment.isResolved()) {
-					CodeCommentStatusChange change = new CodeCommentStatusChange();
-					change.setComment(comment);
-					change.setResolved(true);
-					change.setUser(SecurityUtils.getAuthUser());
-					codeCommentStatusChangeService.create(change, "Suggestion applied");
-				}
+				codeCommentService.changeStatus(comment, SecurityUtils.getAuthUser(), true);
 
 				if (request != null) {
 					PullRequestChangesPage.State state = new PullRequestChangesPage.State();

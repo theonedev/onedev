@@ -104,6 +104,23 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	}
 	
 	@Transactional
+	@Override
+	public void changeStatus(CodeComment comment, User user, boolean resolved) {
+		changeStatus(List.of(comment), user, resolved);
+	}
+
+	@Transactional
+	@Override
+	public void changeStatus(Collection<CodeComment> comments, User user, boolean resolved) {
+		for (var comment: comments) {
+			if (comment.isResolved() != resolved) {
+				comment.setResolved(resolved);
+				comment.setStatusChangedBy(user);
+			}
+		}
+	}
+
+	@Transactional
 	@Listen
 	public void on(CodeCommentEvent event) {
 		if (!(event instanceof CodeCommentCreated))

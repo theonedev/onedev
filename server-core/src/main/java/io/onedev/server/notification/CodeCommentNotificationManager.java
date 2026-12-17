@@ -21,7 +21,6 @@ import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
 import io.onedev.server.mail.MailService;
 import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentStatusChange;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.EntityComment;
 import io.onedev.server.persistence.annotation.Transactional;
@@ -53,7 +52,8 @@ public class CodeCommentNotificationManager implements Serializable {
 			notifyUsers.add(event.getUser());
 			notifyUsers.add(comment.getUser());
 			notifyUsers.addAll(comment.getReplies().stream().map(EntityComment::getUser).collect(toSet()));
-			notifyUsers.addAll(comment.getChanges().stream().map(CodeCommentStatusChange::getUser).collect(toSet()));
+			if (comment.getStatusChangedBy() != null)
+				notifyUsers.add(comment.getStatusChangedBy());
 
 			if (markdown != null) {
 				for (String userName : markdown.getMentions()) {
