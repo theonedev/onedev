@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 
 import com.google.common.collect.ImmutableList;
 import io.onedev.k8shelper.ShellFacility;
-import io.onedev.server.buildspecmodel.inputspec.InputSpec;
 import io.onedev.server.event.project.workspace.*;
 import io.onedev.server.model.support.AiSetting;
 import io.onedev.server.service.*;
@@ -168,9 +167,6 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 
 	@Inject
 	private UserService userService;
-
-	@Inject
-	private GroupService groupService;
 
 	private SequenceGenerator numberGenerator;
 
@@ -1194,28 +1190,13 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 		return activeWorkspaceIds;
 	}
 
-	private Set<String> getAssignedFields(User ai, Issue issue) {
-		var assignedFieldNames = new TreeSet<String>();
-		for (var field: issue.getFields()) {
-			if (field.getType().equals(InputSpec.USER) && ai.getName().equals(field.getValue()))
-				assignedFieldNames.add(field.getName());
-			if (field.getType().equals(InputSpec.GROUP) && field.getValue() != null) {
-				var group = groupService.find(field.getValue());
-				if (group != null && group.getMembers().contains(ai))
-					assignedFieldNames.add(field.getName());
-			}
-		}
-		return assignedFieldNames;
-	}
-
 	private String buildPrompt(User ai, Issue issue, Date eventDate) {
-		var roles = getAssignedFields(ai, issue);
 		return """
-					Work on issue %s as an AI user with assigned roles %s. \
+					Work on issue %s as an AI user with roles %s. \
 					Use the work-on-issue skill to inspect the current issue and its activity around and since %s, \
 					and decide what work is needed. \
 					Submit the work afterwards using the submit-issue-work skill without confirmation."""
-				.formatted(issue.getReference(), roles, eventDate.toInstant());
+				.formatted(issue.getReference(), issue.getRoles(ai), eventDate.toInstant());
 	}
 
 	@Transactional
@@ -1230,18 +1211,9 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 	}
 
 	private String buildPrompt(User ai, PullRequest request, Date eventDate) {
-		var assigned = request.getAssignees().contains(ai);
 		var reviewForMerge = ai.equals(request.getMergeAssigneeAi())
 				&& request.checkMergeCondition() == null
 				&& SecurityUtils.canWriteCode(ai.asSubject(), request.getTargetProject());
-
-		var roles = new ArrayList<String>();
-		if (request.getSubmitter().equals(ai))
-			roles.add("submitter");
-		if (request.isReviewer(ai))
-			roles.add("reviewer");
-		if (assigned)
-			roles.add("assignee");
 
 		var responsibilities = new ArrayList<AiSetting.PullRequestAssigneeResponsibility>();
 		if (ai.equals(request.getResponsibilityAi(it->it.getAiSetting().shouldFixFailedBuilds())))
@@ -1256,7 +1228,7 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 					Use the work-on-pull-request skill to inspect the current pull request and its activity around and since %s, \
 					and decide what work is needed. \
 					Submit the work afterwards using the submit-pull-request-work skill without confirmation."""
-				.formatted(request.getReference(), roles, responsibilities, eventDate.toInstant());
+				.formatted(request.getReference(), request.getRoles(ai), responsibilities, eventDate.toInstant());
 	}
 
 	@Transactional

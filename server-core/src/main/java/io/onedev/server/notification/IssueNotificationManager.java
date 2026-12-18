@@ -13,8 +13,6 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
@@ -34,7 +32,6 @@ import com.google.common.collect.Sets;
 
 import io.onedev.commons.loader.ManagedSerializedForm;
 import io.onedev.commons.utils.ExplicitException;
-import io.onedev.server.buildspecmodel.inputspec.InputSpec;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.project.issue.IssueCommentCreated;
 import io.onedev.server.event.project.issue.IssueEvent;
@@ -56,7 +53,6 @@ import io.onedev.server.search.entity.QueryWatchBuilder;
 import io.onedev.server.search.entity.issue.IssueQuery;
 import io.onedev.server.search.entity.issue.IssueQueryParseOption;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.GroupService;
 import io.onedev.server.service.IssueAuthorizationService;
 import io.onedev.server.service.IssueCommentService;
 import io.onedev.server.service.IssueMentionService;
@@ -88,9 +84,6 @@ public class IssueNotificationManager implements Serializable {
 
 	@Inject
 	private UserService userService;
-
-	@Inject
-	private GroupService groupService;
 
 	@Inject
 	private VisitInfoService userInfoManager;
@@ -353,7 +346,7 @@ public class IssueNotificationManager implements Serializable {
 						&& user != null
 						&& (!user.isSystem() || issueCommentCreated.getComment().getOnBehalfOf() != null)
 						&& !user.equals(watch.getUser()) 
-						&& watch.getUser().getAiSetting().isProactive()
+						&& (watch.getUser().getAiSetting().isProactive() || !issue.getRoles(watch.getUser()).isEmpty())
 						&& isAiEligible(user, issue, watch.getUser(), false) 
 						&& canCreateWorkspace(watch.getUser(), issue, false)) {
 					workOnIssue(watch.getUser(), issue, event);

@@ -407,7 +407,7 @@ public class PullRequestNotificationManager implements Serializable {
 								&& user != null 
 								&& !user.isSystem()
 								&& !user.equals(watch.getUser()) 
-								&& watch.getUser().getAiSetting().isProactive()
+								&& (watch.getUser().getAiSetting().isProactive() || !request.getRoles(watch.getUser()).isEmpty())
 								&& isAiEligible(user, request, watch.getUser(), false)
 								&& canCreateWorkspace(watch.getUser(), request, false)) {
 							workOnPullRequest(watch.getUser(), request, event);

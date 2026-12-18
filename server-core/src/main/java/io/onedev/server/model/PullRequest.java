@@ -1159,6 +1159,17 @@ public class PullRequest extends ProjectBelonging
 		return getComparisonBase().commit().equals(commitId) || getCommits().contains(commitId);
 	}
 
+	public Set<String> getRoles(User user) {
+		var roles = new LinkedHashSet<String>();
+		if (getSubmitter().equals(user))
+			roles.add("submitter");
+		if (isReviewer(user))
+			roles.add("reviewer");
+		if (getAssignees().contains(user))
+			roles.add("assignee");
+		return roles;
+	}
+
 	public List<User> getParticipants() {
 		if (participants == null) {
 			participants = new LinkedHashSet<>();

@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.Stack;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -1196,6 +1197,20 @@ public class Issue extends ProjectBelonging implements AttachmentStorageSupport 
 		}
 	}
 	
+	public Set<String> getRoles(User user) {
+		var roles = new TreeSet<String>();
+		if (getSubmitter().equals(user))
+			roles.add("submitter");
+		for (var field: getFields()) {
+			if (field.getType().equals(InputSpec.USER) && user.getName().equals(field.getValue()))
+				roles.add(field.getName());
+			else if (field.getType().equals(InputSpec.GROUP)
+					&& user.getGroups().stream().anyMatch(group -> group.getName().equals(field.getValue())))
+				roles.add(field.getName());
+		}
+		return roles;
+	}
+
 	public List<User> getParticipants() {
 		if (participants == null) {
 			participants = new LinkedHashSet<>();
