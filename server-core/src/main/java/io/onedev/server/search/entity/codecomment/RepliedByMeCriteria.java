@@ -27,25 +27,24 @@ public class RepliedByMeCriteria extends Criteria<CodeComment> {
 
 	@Override
 	public Predicate getPredicate(@Nullable ProjectScope projectScope, CriteriaQuery<?> query, From<CodeComment, CodeComment> from, CriteriaBuilder builder) {
-		if (User.get() != null) {
-			Subquery<CodeCommentReply> replyQuery = query.subquery(CodeCommentReply.class);
-			Root<CodeCommentReply> reply = replyQuery.from(CodeCommentReply.class);
-			replyQuery.select(reply);
-			replyQuery.where(builder.and(
-					builder.equal(reply.get(CodeCommentReply.PROP_COMMENT), from),
-					builder.equal(reply.get(CodeCommentReply.PROP_USER), User.get())));
-			return builder.exists(replyQuery);
-		} else {
+		var user = User.get();
+		if (user == null)
 			throw new NotAcceptableException(_T("Please login to perform this query"));
-		}
+		Subquery<CodeCommentReply> replyQuery = query.subquery(CodeCommentReply.class);
+		Root<CodeCommentReply> reply = replyQuery.from(CodeCommentReply.class);
+		replyQuery.select(reply);
+		var predicate = builder.and(
+				builder.equal(reply.get(CodeCommentReply.PROP_COMMENT), from),
+				builder.equal(reply.get(CodeCommentReply.PROP_USER), user));
+		return builder.exists(replyQuery.where(predicate));
 	}
 
 	@Override
 	public boolean matches(CodeComment comment) {
-		if (User.get() != null)
-			return comment.getReplies().stream().anyMatch(it->it.getUser().equals(User.get()));
-		else
+		var user = User.get();
+		if (user == null)
 			throw new NotAcceptableException(_T("Please login to perform this query"));
+		return comment.getReplies().stream().anyMatch(it -> it.getUser().equals(user));
 	}
 
 	@Override

@@ -51,7 +51,7 @@ public class CodeCommentNotificationManager implements Serializable {
 
 			notifyUsers.add(event.getUser());
 			notifyUsers.add(comment.getUser());
-			notifyUsers.addAll(comment.getReplies().stream().map(EntityComment::getUser).collect(toSet()));
+			notifyUsers.addAll(comment.getReplies().stream().filter(it -> !it.isDraft()).map(EntityComment::getUser).collect(toSet()));
 			if (comment.getStatusChangedBy() != null)
 				notifyUsers.add(comment.getStatusChangedBy());
 

@@ -21,14 +21,30 @@ public interface CodeCommentService extends EntityService<CodeComment> {
 	
 	Collection<CodeComment> query(Project project, ObjectId commitId, @Nullable String path);
 	
-	Collection<CodeComment> query(Project project, ObjectId...commitIds);
+	/**
+	 * Returns only code comments visible to the specified user on the given commits.
+	 * A null user sees only published comments.
+	 */
+	Collection<CodeComment> query(@Nullable User user, Project project, ObjectId... commitIds);
 	
-	Map<CodeComment, PlanarRange> queryInHistory(Project project, ObjectId commitId, String path);
+	/**
+	 * Returns only code comments visible to the specified user in the file history.
+	 * A null user sees only published comments.
+	 */
+	Map<CodeComment, PlanarRange> queryInHistory(@Nullable User user, Project project, ObjectId commitId, String path);
 		
-	List<CodeComment> query(Project project, @Nullable PullRequest request, 
+	/**
+	 * Returns only matching code comments visible to the specified viewer.
+	 * A null viewer sees only published comments.
+	 */
+	List<CodeComment> query(@Nullable User viewer, Project project, @Nullable PullRequest request,
 			EntityQuery<CodeComment> commentQuery, int firstResult, int maxResults);
 	
-	int count(Project project, @Nullable PullRequest request, Criteria<CodeComment> commentCriteria);
+	/**
+	 * Counts only matching code comments visible to the specified viewer.
+	 * A null viewer sees only published comments.
+	 */
+	int count(@Nullable User viewer, Project project, @Nullable PullRequest request, @Nullable Criteria<CodeComment> commentCriteria);
 
 	List<CodeComment> query(User creator, Date fromDate, Date toDate);
 

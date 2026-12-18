@@ -9,6 +9,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.jspecify.annotations.Nullable;
+
 import io.onedev.server.model.support.EntityComment;
 
 @Entity
@@ -22,9 +24,13 @@ public class CodeCommentReply extends EntityComment {
 	
 	public static final String PROP_COMMENT = "comment";
 
+	public static final String PROP_DRAFT = "draft";
+
 	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(nullable=false)
 	private CodeComment comment;
+
+	private boolean draft;
 
 	public CodeComment getComment() {
 		return comment;
@@ -32,6 +38,18 @@ public class CodeCommentReply extends EntityComment {
 
 	public void setComment(CodeComment comment) {
 		this.comment = comment;
+	}
+
+	public boolean isDraft() {
+		return draft;
+	}
+
+	public void setDraft(boolean draft) {
+		this.draft = draft;
+	}
+
+	public boolean isVisibleTo(@Nullable User user) {
+		return !isDraft() || getUser().equals(user);
 	}
 
 	@Override

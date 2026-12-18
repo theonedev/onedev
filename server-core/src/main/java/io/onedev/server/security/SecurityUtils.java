@@ -702,7 +702,7 @@ public class SecurityUtils extends org.apache.shiro.SecurityUtils {
 	}
 
 	public static boolean canChangeStatus(Subject subject, CodeComment comment) {
-		if (!canWorkOnProject(subject, comment.getProject()))
+		if (comment.isDraft() || !canWorkOnProject(subject, comment.getProject()))
 			return false;
 		var user = getAuthUser(subject);
 		if (user == null)

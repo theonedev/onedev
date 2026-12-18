@@ -107,7 +107,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 		@Override
 		protected Map<CodeComment, PlanarRange> load() {
 			Map<CodeComment, PlanarRange> oldComments = new HashMap<>();
-			for (CodeComment comment: getPullRequest().getCodeComments()) {
+			for (CodeComment comment: getVisibleCodeComments()) {
 				if (!newCommentsModel.getObject().containsKey(comment)) {
 					PlanarRange mappedRange = mapRange(comment, ObjectId.fromString(state.oldCommitHash));
 					if (mappedRange != null)
@@ -125,7 +125,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 		@Override
 		protected Map<CodeComment, PlanarRange> load() {
 			Map<CodeComment, PlanarRange> newComments = new HashMap<>();
-			for (CodeComment comment: getPullRequest().getCodeComments()) {
+			for (CodeComment comment: getVisibleCodeComments()) {
 				PlanarRange mappedRange = mapRange(comment, ObjectId.fromString(state.newCommitHash));
 				if (mappedRange != null)
 					newComments.put(comment, mappedRange);

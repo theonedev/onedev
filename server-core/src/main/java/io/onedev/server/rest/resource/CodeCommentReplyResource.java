@@ -70,8 +70,8 @@ public class CodeCommentReplyResource {
 	@POST
 	public Response updateReply(@PathParam("replyId") Long replyId,
 			@NotBlank @Size(max=CodeCommentReply.MAX_CONTENT_LEN) String content) {
-		var reply = replyService.load(replyId);
-		if (!SecurityUtils.canReadCode(reply.getComment().getProject()) || !SecurityUtils.canModifyOrDelete(reply))
+		var reply = getReply(replyId);
+		if (!SecurityUtils.canModifyOrDelete(reply))
 			throw new UnauthorizedException();
 		if (!reply.getContent().equals(content)) {
 			reply.setContent(content);
@@ -84,8 +84,8 @@ public class CodeCommentReplyResource {
 	@Path("/{replyId}")
 	@DELETE
 	public Response deleteReply(@PathParam("replyId") Long replyId) {
-		var reply = replyService.load(replyId);
-		if (!SecurityUtils.canReadCode(reply.getComment().getProject()) || !SecurityUtils.canModifyOrDelete(reply))
+		var reply = getReply(replyId);
+		if (!SecurityUtils.canModifyOrDelete(reply))
 			throw new UnauthorizedException();
 		replyService.delete(reply);
 		return Response.ok().build();

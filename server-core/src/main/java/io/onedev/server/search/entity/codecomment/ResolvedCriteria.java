@@ -18,12 +18,13 @@ public class ResolvedCriteria extends StatusCriteria {
 
 	@Override
 	public Predicate getPredicate(@Nullable ProjectScope projectScope, CriteriaQuery<?> query, From<CodeComment, CodeComment> from, CriteriaBuilder builder) {
-		return builder.equal(from.get(CodeComment.PROP_RESOLVED), true);
+		return builder.and(builder.isFalse(from.get(CodeComment.PROP_DRAFT)),
+				builder.equal(from.get(CodeComment.PROP_RESOLVED), true));
 	}
 
 	@Override
 	public boolean matches(CodeComment comment) {
-		return comment.isResolved();
+		return !comment.isDraft() && comment.isResolved();
 	}
 
 	@Override

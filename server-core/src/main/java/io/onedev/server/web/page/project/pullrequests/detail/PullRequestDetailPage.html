@@ -89,7 +89,8 @@
 						</div>
 						<div wicket:id="sourceBranchOutdated" class="source-branch-outdated text-info">
 							<wicket:svg href="info-circle" class="icon"></wicket:svg> <wicket:t>Source branch is outdated</wicket:t>
-							<a wicket:id="detail" class="link-info ml-1" t:data-tippy-content="Preview source update" t:aria-label="Preview source update"><wicket:svg href="diff" class="icon"/></a>
+							<a wicket:id="detail" class="link-primary ml-2" t:data-tippy-content="Preview source update"><wicket:t>changes</wicket:t></a>
+							<a wicket:id="updateSourceBranch" class="link-primary ml-1 dropdown-toggle"><wicket:t>update</wicket:t></a>
 						</div>
 						<wicket:enclosure>
 							<div class="text-danger">
@@ -149,7 +150,6 @@
 					<a wicket:id="approve" class="btn btn-sm btn-light-success btn-hover-success"><wicket:t>Approve</wicket:t></a>
 					<a wicket:id="requestForChanges" class="btn btn-sm btn-light-danger btn-hover-danger"><wicket:t>Request For Changes</wicket:t></a>
 					<a wicket:id="reopen" class="btn btn-sm btn-light-primary btn-hover-primary"><wicket:t>Reopen</wicket:t></a>
-					<a wicket:id="updateSourceBranch" class="btn btn-sm btn-light-primary btn-hover-primary"><wicket:t>Update Source Branch</wicket:t> <wicket:svg href="arrow" class="icon rotate-90"/></a>
 					<a wicket:id="deleteSourceBranch" class="btn btn-sm btn-light-primary btn-hover-primary"><wicket:t>Delete Source Branch</wicket:t></a>
 					<a wicket:id="restoreSourceBranch" class="btn btn-sm btn-light-primary btn-hover-primary"><wicket:t>Restore Source Branch</wicket:t></a>
 				</div>

@@ -10,10 +10,13 @@ import io.onedev.server.annotation.CodeCommentQuery;
 public class CodeCommentQueryValidator implements ConstraintValidator<CodeCommentQuery, String> {
 
 	private String message;
+
+	private boolean withCurrentUserCriteria;
 	
 	@Override
-	public void initialize(CodeCommentQuery constaintAnnotation) {
-		message = constaintAnnotation.message();
+	public void initialize(CodeCommentQuery constraintAnnotation) {
+		message = constraintAnnotation.message();
+		withCurrentUserCriteria = constraintAnnotation.withCurrentUserCriteria();
 	}
 
 	@Override
@@ -23,7 +26,7 @@ public class CodeCommentQueryValidator implements ConstraintValidator<CodeCommen
 		} else {
 			Project project = Project.get();
 			try {
-				io.onedev.server.search.entity.codecomment.CodeCommentQuery.parse(project, value, true);
+				io.onedev.server.search.entity.codecomment.CodeCommentQuery.parse(project, value, withCurrentUserCriteria);
 				return true;
 			} catch (Exception e) {
 				constraintContext.disableDefaultConstraintViolation();

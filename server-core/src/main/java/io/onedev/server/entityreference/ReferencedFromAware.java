@@ -19,8 +19,8 @@ public interface ReferencedFromAware<T extends AbstractEntity> {
 			return SecurityUtils.canAccessIssue((Issue) referencedFrom);
 		else if (referencedFrom instanceof PullRequest) 
 			return SecurityUtils.canReadCode(((PullRequest) referencedFrom).getProject());
-		else if (referencedFrom instanceof CodeComment) 
-			return SecurityUtils.canReadCode(((CodeComment) referencedFrom).getProject());
+		else if (referencedFrom instanceof CodeComment comment)
+			return SecurityUtils.canReadCode(comment.getProject()) && comment.isVisibleTo(SecurityUtils.getAuthUser());
 		else 
 			return referencedFrom != null; 
 	}

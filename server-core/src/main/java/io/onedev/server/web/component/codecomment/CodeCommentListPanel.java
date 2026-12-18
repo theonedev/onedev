@@ -576,13 +576,14 @@ public abstract class CodeCommentListPanel extends Panel {
 		body.add(new FencedFeedbackPanel("feedback", this));
 
 		
+		// Use a null user to list and count only published comments, even for their authors.
 		dataProvider = new LoadableDetachableDataProvider<>() {
 
 			@Override
 			public Iterator<? extends CodeComment> iterator(long first, long count) {
 				var query = queryModel.getObject();
 				if (query != null) {
-					return codeCommentService.query(getProject(), getPullRequest(),
+					return codeCommentService.query(null, getProject(), getPullRequest(),
 							query, (int) first, (int) count).iterator();
 				} else {
 					return new ArrayList<CodeComment>().iterator();
@@ -594,7 +595,7 @@ public abstract class CodeCommentListPanel extends Panel {
 				try {
 					var query = queryModel.getObject();
 					if (query != null)
-						return codeCommentService.count(getProject(), getPullRequest(), query.getCriteria());
+						return codeCommentService.count(null, getProject(), getPullRequest(), query.getCriteria());
 				} catch (ExplicitException e) {
 					error(e.getMessage());
 				}

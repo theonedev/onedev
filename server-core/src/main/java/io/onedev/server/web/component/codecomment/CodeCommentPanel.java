@@ -122,6 +122,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 		viewFragment.add(new Label("action", "commented"));
 		viewFragment.add(new Label("date", DateUtils.formatAge(getComment().getCreateDate()))
 				.add(new AttributeAppender("data-tippy-content", DateUtils.formatDateTime(getComment().getCreateDate()))));
+		viewFragment.add(new WebMarkupContainer("draft").setVisible(getComment().isDraft()));
 
 		viewFragment.add(new MarkdownViewer("content", new IModel<String>() {
 
@@ -214,6 +215,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 					
 				});
 				
+				form.add(new WebMarkupContainer("saveDraft").setVisible(false));
 				form.add(new AjaxButton("save") {
 
 					@Override
@@ -356,8 +358,10 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 		return actionsContainer;
 	}
 	
-	private List<CodeCommentReply> getReplies() {
+	private List<CodeCommentReply> getVisibleReplies() {
+		var user = SecurityUtils.getAuthUser();
 		return getComment().getReplies().stream()
+				.filter(reply -> reply.isVisibleTo(user))
 				.sorted(Comparator.comparing(CodeCommentReply::getDate).thenComparing(CodeCommentReply::getId))
 				.toList();
 	}
@@ -368,7 +372,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 
 		add(newCommentOrReplyContainer());
 		add(repliesView = new RepeatingView("replies"));
-		for (var reply: getReplies()) {
+		for (var reply: getVisibleReplies()) {
 			var fragment = new ReplyFragment(reply.getId());
 			if (!getComment().isVisitedAfter(reply.getDate()))
 				fragment.add(AttributeAppender.append("class", "new"));
@@ -382,7 +386,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 			public void onObservableChanged(IPartialPageRequestHandler handler, Collection<String> changedObservables) {
 				var user = SecurityUtils.getAuthUser();
 				var previous = CodeCommentPanel.this.get("comment");
-				for (var reply: getReplies()) {
+				for (var reply: getVisibleReplies()) {
 					var existing = repliesView.get(reply.getId().toString());
 					if (existing != null) {
 						previous = existing;
@@ -453,8 +457,6 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 	private void onAddReply(IPartialPageRequestHandler handler) {
 		Fragment editFragment = new Fragment("actions", "commentOrReplyEditFrag", CodeCommentPanel.this);
 		
-		Form<?> form = new Form<Void>("form");
-
 		CommentInput contentInput = new CommentInput("content", Model.of(""), true) {
 
 			@Override
@@ -472,7 +474,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 			protected SuggestionSupport getSuggestionSupport() {
 				return CodeCommentPanel.this.getSuggestionSupport();
 			}
-			
+
 			@Override
 			protected Project getProject() {
 				return getComment().getProject();
@@ -482,66 +484,37 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 			protected List<User> getParticipants() {
 				return getComment().getParticipants();
 			}
-			
+
 		};
 		contentInput.setRequired(true);
 		contentInput.setLabel(Model.of(_T("Content")));
-		form.add(contentInput);
-		
-		FencedFeedbackPanel feedback = new FencedFeedbackPanel("feedback", form); 
-		feedback.setOutputMarkupPlaceholderTag(true);
-		form.add(feedback);
-		
-		form.add(new AjaxLink<Void>("cancel") {
+
+		var form = new NewCodeCommentForm("form", contentInput, getComment()) {
 
 			@Override
-			protected void updateAjaxAttributes(AjaxRequestAttributes attributes) {
-				super.updateAjaxAttributes(attributes);
-				attributes.getAjaxCallListeners().add(new ConfirmLeaveListener(form));
+			protected void onSave(AjaxRequestTarget target, boolean draft) {
+				CodeCommentReply reply = new CodeCommentReply();
+				reply.setComment(getComment());
+				reply.setDate(new Date());
+				reply.setUser(SecurityUtils.getAuthUser());
+				reply.setContent(contentInput.getModelObject());
+				reply.setDraft(draft);
+				replyService.create(reply);
+
+				WebMarkupContainer actionsContainer = newActionsContainer();
+				editFragment.replaceWith(actionsContainer);
+				target.add(actionsContainer);
+				notifyCodeCommentChange(target, getComment());
 			}
-			
+
 			@Override
-			public void onClick(AjaxRequestTarget target) {
+			protected void onCancel(AjaxRequestTarget target) {
 				WebMarkupContainer actionsContainer = newActionsContainer();
 				editFragment.replaceWith(actionsContainer);
 				target.add(actionsContainer);
 			}
-			
-		});
-		
-		form.add(new AjaxButton("save") {
 
-			@Override
-			protected void onError(AjaxRequestTarget target) {
-				super.onError(target);
-				target.add(feedback);
-			}
-
-			@Override
-			protected void onSubmit(AjaxRequestTarget target) {
-				super.onSubmit(target);
-				
-				String content = contentInput.getModelObject();
-				if (content.length() > CodeCommentReply.MAX_CONTENT_LEN) {
-					error(_T("Comment too long"));
-					target.add(feedback);
-				} else {
-					CodeCommentReply reply = new CodeCommentReply();
-					reply.setComment(getComment());
-					reply.setDate(new Date());
-					reply.setUser(SecurityUtils.getAuthUser());
-					reply.setContent(content);
-					replyService.create(reply);
-
-					WebMarkupContainer actionsContainer = newActionsContainer();
-					editFragment.replaceWith(actionsContainer);
-					target.add(actionsContainer);
-					notifyCodeCommentChange(target, getComment());
-				}
-			}
-
-		}.add(AttributeAppender.append("class", "dirty-aware")));
-		
+		};
 		editFragment.add(form);
 		editFragment.add(AttributeAppender.append("class", "activity"));
 		
@@ -578,7 +551,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 			add(new Label("action", "replied"));
 			add(new Label("date", DateUtils.formatAge(reply.getDate()))
 					.add(new AttributeAppender("data-tippy-content", DateUtils.formatDateTime(reply.getDate()))));
-			add(new WebMarkupContainer("context").setVisible(false));
+			add(new WebMarkupContainer("draft").setVisible(reply.isDraft()));
 
 			add(new CopyToClipboardLink("anchor",
 					Model.of(OneDev.getInstance(UrlService.class).urlFor(reply, true)),
@@ -673,6 +646,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 						
 					});
 					
+					form.add(new WebMarkupContainer("saveDraft").setVisible(false));
 					form.add(new AjaxButton("save") {
 
 						@Override

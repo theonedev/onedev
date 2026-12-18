@@ -1135,14 +1135,15 @@ public class TodResource {
     public List<Map<String, Object>> getPullRequestCodeComments(
                 @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference) {
-        if (SecurityUtils.getUser() == null)
+        var user = SecurityUtils.getUser();
+        if (user == null)
             throw new UnauthenticatedException();
 
         var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
 
         var pullRequest = getPullRequest(currentProject, pullRequestReference);
 
-        return PullRequestHelper.getCodeComments(pullRequest);
+        return PullRequestHelper.getCodeComments(pullRequest, user);
     }
 
     @Path("/get-pull-request-builds")
@@ -1723,7 +1724,7 @@ public class TodResource {
     private Map<String, Object> changeCodeCommentStatus(Long commentId, boolean resolved) {
         var comment = codeCommentService.load(commentId);
         var subject = SecurityUtils.getSubject();
-        if (!SecurityUtils.canChangeStatus(subject, comment))
+        if (!SecurityUtils.canReadCode(subject, comment.getProject()) || !SecurityUtils.canChangeStatus(subject, comment))
             throw new UnauthorizedException();
         codeCommentService.changeStatus(comment, SecurityUtils.getUser(subject), resolved);
         return CodeCommentHelper.getIdentity(comment);

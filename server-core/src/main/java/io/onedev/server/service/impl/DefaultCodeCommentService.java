@@ -43,6 +43,7 @@ import io.onedev.server.event.project.codecomment.CodeCommentDeleted;
 import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
 import io.onedev.server.event.project.codecomment.CodeCommentsDeleted;
+import io.onedev.server.event.project.codecomment.DraftCodeCommentSaved;
 import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentCreated;
 import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.command.RevListOptions;
@@ -76,6 +77,11 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	@Inject
 	private ListenerRegistry listenerRegistry;
 
+	private Criterion visibleTo(@Nullable User user) {
+		var published = Restrictions.eq(CodeComment.PROP_DRAFT, false);
+		return user != null ? Restrictions.or(published, Restrictions.eq(CodeComment.PROP_USER, user)) : published;
+	}
+
 	@Transactional
 	@Override
 	public void create(CodeComment comment) {
@@ -88,6 +94,10 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		comment.setLastActivity(lastActivity);
 		dao.persist(comment);
 
+		if (comment.isDraft()) {
+			listenerRegistry.post(new DraftCodeCommentSaved(comment));
+			return;
+		}
 		listenerRegistry.post(new CodeCommentCreated(comment));
 		
 		PullRequest request = comment.getCompareContext().getPullRequest();
@@ -100,7 +110,10 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	public void update(CodeComment comment) {
  		Preconditions.checkState(!comment.isNew());
 		dao.persist(comment);
-		listenerRegistry.post(new CodeCommentEdited(SecurityUtils.getUser(), comment));
+		if (comment.isDraft())
+			listenerRegistry.post(new DraftCodeCommentSaved(comment));
+		else
+			listenerRegistry.post(new CodeCommentEdited(SecurityUtils.getUser(), comment));
 	}
 	
 	@Transactional
@@ -113,7 +126,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	@Override
 	public void changeStatus(Collection<CodeComment> comments, User user, boolean resolved) {
 		for (var comment: comments) {
-			if (comment.isResolved() != resolved) {
+			if (!comment.isDraft() && comment.isResolved() != resolved) {
 				comment.setResolved(resolved);
 				comment.setStatusChangedBy(user);
 			}
@@ -140,11 +153,12 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 
 	@Sessional
 	@Override
-	public Collection<CodeComment> query(Project project, ObjectId... commitIds) {
+	public Collection<CodeComment> query(@Nullable User user, Project project, ObjectId... commitIds) {
 		Preconditions.checkArgument(commitIds.length > 0);
 		
 		EntityCriteria<CodeComment> criteria = newCriteria();
 		criteria.add(Restrictions.eq(CodeComment.PROP_PROJECT, project));
+		criteria.add(visibleTo(user));
 		List<Criterion> criterions = new ArrayList<>();
 		for (ObjectId commitId: commitIds) {
 			criterions.add(Restrictions.eq(CodeComment.PROP_MARK + "." + Mark.PROP_COMMIT_HASH, commitId.name()));
@@ -158,7 +172,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	}
 	
 	@Override
-	public Map<CodeComment, PlanarRange> queryInHistory(Project project, ObjectId commitId, String path) {
+	public Map<CodeComment, PlanarRange> queryInHistory(@Nullable User user, Project project, ObjectId commitId, String path) {
 		Map<CodeComment, PlanarRange> comments = new HashMap<>();
 		Map<String, List<CodeComment>> commentsByCommit = new HashMap<>();
 		String commitHash = commitId.name();
@@ -166,6 +180,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		EntityCriteria<CodeComment> criteria = EntityCriteria.of(CodeComment.class);
 		criteria.add(Restrictions.eq(CodeComment.PROP_PROJECT, project));
 		criteria.add(Restrictions.eq(CodeComment.PROP_MARK + "." + Mark.PROP_PATH, path));
+		criteria.add(visibleTo(user));
 
 		for (CodeComment comment: query(criteria)) {
 			var mark = comment.getMark();
@@ -228,9 +243,10 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		return comments;
 	}
 
-	private Predicate[] getPredicates(Project project, @Nullable Criteria<CodeComment> criteria, @Nullable PullRequest request, 
+	private Predicate[] getPredicates(@Nullable User user, Project project, @Nullable Criteria<CodeComment> criteria, @Nullable PullRequest request,
 			CriteriaQuery<?> query, From<CodeComment, CodeComment> root, CriteriaBuilder builder) {
 		List<Predicate> predicates = new ArrayList<>();
+		predicates.add(visibleTo(user).toPredicate(builder, root::get));
 		if (request != null) 
 			predicates.add(builder.equal(QueryUtils.getPath(root, CodeComment.PROP_COMPARE_CONTEXT + "." + CompareContext.PROP_PULL_REQUEST), request));
 		else 
@@ -243,13 +259,13 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	}
 	
 	@SuppressWarnings("rawtypes")
-	private CriteriaQuery<CodeComment> buildCriteriaQuery(Project project, Session session, 
-			PullRequest request, EntityQuery<CodeComment> commentQuery) {
+	private CriteriaQuery<CodeComment> buildCriteriaQuery(@Nullable User user, Project project, Session session,
+			@Nullable PullRequest request, EntityQuery<CodeComment> commentQuery) {
 		CriteriaBuilder builder = session.getCriteriaBuilder();
 		CriteriaQuery<CodeComment> query = builder.createQuery(CodeComment.class);
 		Root<CodeComment> root = query.from(CodeComment.class);
 		
-		query.where(getPredicates(project, commentQuery.getCriteria(), request, query, root, builder));
+		query.where(getPredicates(user, project, commentQuery.getCriteria(), request, query, root, builder));
 
 		List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
 		for (EntitySort sort: commentQuery.getSorts()) {
@@ -284,9 +300,9 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 
 	@Sessional
 	@Override
-	public List<CodeComment> query(Project project, PullRequest request, 
+	public List<CodeComment> query(@Nullable User user, Project project, @Nullable PullRequest request,
 			EntityQuery<CodeComment> commentQuery, int firstResult, int maxResults) {
-		CriteriaQuery<CodeComment> criteriaQuery = buildCriteriaQuery(project, getSession(), request, commentQuery);
+		CriteriaQuery<CodeComment> criteriaQuery = buildCriteriaQuery(user, project, getSession(), request, commentQuery);
 		Query<CodeComment> query = getSession().createQuery(criteriaQuery);
 		query.setFirstResult(firstResult);
 		query.setMaxResults(maxResults);
@@ -295,12 +311,12 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	
 	@Sessional
 	@Override
-	public int count(Project project, PullRequest request,  Criteria<CodeComment> commentCriteria) {
+	public int count(@Nullable User user, Project project, @Nullable PullRequest request, @Nullable Criteria<CodeComment> commentCriteria) {
 		CriteriaBuilder builder = getSession().getCriteriaBuilder();
 		CriteriaQuery<Long> criteriaQuery = builder.createQuery(Long.class);
 		Root<CodeComment> root = criteriaQuery.from(CodeComment.class);
 
-		criteriaQuery.where(getPredicates(project, commentCriteria, request, criteriaQuery, root, builder));
+		criteriaQuery.where(getPredicates(user, project, commentCriteria, request, criteriaQuery, root, builder));
 
 		criteriaQuery.select(builder.count(root));
 		return getSession().createQuery(criteriaQuery).uniqueResult().intValue();
@@ -309,16 +325,22 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	@Transactional
 	@Override
 	public void delete(Collection<CodeComment> comments, Project project) {
-		for (CodeComment comment: comments)
+		var published = new ArrayList<CodeComment>();
+		for (var comment : comments) {
 			dao.remove(comment);
-		listenerRegistry.post(new CodeCommentsDeleted(project, comments));
+			if (!comment.isDraft())
+				published.add(comment);
+		}
+		if (!published.isEmpty())
+			listenerRegistry.post(new CodeCommentsDeleted(project, published));
 	}
 
 	@Transactional
 	@Override
 	public void delete(CodeComment comment) {
 		dao.remove(comment);
-		listenerRegistry.post(new CodeCommentDeleted(comment));
+		if (!comment.isDraft())
+			listenerRegistry.post(new CodeCommentDeleted(comment));
 	}
 	
 	@Override

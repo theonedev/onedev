@@ -107,10 +107,8 @@ public class DefaultCodeCommentTouchService extends BaseEntityService<CodeCommen
 	@Transactional
 	@Listen
 	public void on(EntityRemoved event) {
-		if (event.getEntity() instanceof CodeComment) {
-			CodeComment comment = (CodeComment) event.getEntity();
+		if (event.getEntity() instanceof CodeComment comment && !comment.isDraft())
 			touch(comment.getProject(), comment.getId(), false);
-		}
 	}
 	
 }

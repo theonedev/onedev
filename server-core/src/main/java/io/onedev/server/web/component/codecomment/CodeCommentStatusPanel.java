@@ -41,7 +41,7 @@ public class CodeCommentStatusPanel extends Panel {
 	@Override
 	protected void onConfigure() {
 		super.onConfigure();
-		setVisible(getDefaultModelObject() != null);
+		setVisible(getDefaultModelObject() instanceof CodeComment comment && !comment.isDraft());
 	}
 
 }

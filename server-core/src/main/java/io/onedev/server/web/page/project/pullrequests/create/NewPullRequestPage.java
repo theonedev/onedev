@@ -174,7 +174,7 @@ public class NewPullRequestPage extends ProjectPage implements RevisionAnnotatio
 
 		@Override
 		protected Collection<CodeComment> load() {
-			return codeCommentService.query(projectModel.getObject(), 
+			return codeCommentService.query(SecurityUtils.getUser(), projectModel.getObject(),
 					getPullRequest().getComparisonBase().commit(), getPullRequest().getLatestUpdate().getHeadCommitId());
 		}
 		

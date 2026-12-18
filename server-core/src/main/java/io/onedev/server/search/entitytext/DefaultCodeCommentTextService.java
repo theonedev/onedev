@@ -1,22 +1,21 @@
 package io.onedev.server.search.entitytext;
 
-import static org.apache.lucene.document.Field.Store.NO;
-import static org.apache.lucene.search.BooleanClause.Occur.MUST;
-import static org.apache.lucene.search.BooleanClause.Occur.SHOULD;
-
-import java.io.ObjectStreamException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-import org.jspecify.annotations.Nullable;
+import io.onedev.commons.loader.ManagedSerializedForm;
+import io.onedev.server.event.Listen;
+import io.onedev.server.event.project.codecomment.CodeCommentTouched;
+import io.onedev.server.event.system.SystemStarted;
+import io.onedev.server.model.*;
+import io.onedev.server.model.support.EntityTouch;
+import io.onedev.server.persistence.annotation.Transactional;
+import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.security.permission.ReadCode;
+import io.onedev.server.service.CodeCommentService;
+import io.onedev.server.service.CodeCommentTouchService;
+import io.onedev.server.service.UserService;
+import io.onedev.server.util.lucene.BooleanQueryBuilder;
+import io.onedev.server.util.lucene.LuceneUtils;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-
 import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.LongPoint;
@@ -27,24 +26,15 @@ import org.apache.lucene.queryparser.classic.ParseException;
 import org.apache.lucene.search.BoostQuery;
 import org.apache.lucene.search.PrefixQuery;
 import org.apache.lucene.search.Query;
+import org.jspecify.annotations.Nullable;
 
-import io.onedev.commons.loader.ManagedSerializedForm;
-import io.onedev.server.service.CodeCommentService;
-import io.onedev.server.service.CodeCommentTouchService;
-import io.onedev.server.service.UserService;
-import io.onedev.server.event.Listen;
-import io.onedev.server.event.project.codecomment.CodeCommentTouched;
-import io.onedev.server.event.system.SystemStarted;
-import io.onedev.server.model.AbstractEntity;
-import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.CodeCommentReply;
-import io.onedev.server.model.Project;
-import io.onedev.server.model.support.EntityTouch;
-import io.onedev.server.persistence.annotation.Transactional;
-import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.security.permission.ReadCode;
-import io.onedev.server.util.lucene.BooleanQueryBuilder;
-import io.onedev.server.util.lucene.LuceneUtils;
+import java.io.ObjectStreamException;
+import java.io.Serial;
+import java.util.*;
+
+import static org.apache.lucene.document.Field.Store.NO;
+import static org.apache.lucene.search.BooleanClause.Occur.MUST;
+import static org.apache.lucene.search.BooleanClause.Occur.SHOULD;
 
 @Singleton
 public class DefaultCodeCommentTextService extends EntityTextService<CodeComment> implements CodeCommentTextService {
@@ -64,7 +54,8 @@ public class DefaultCodeCommentTextService extends EntityTextService<CodeComment
 	@Inject
 	private CodeCommentService codeCommentService;
 
-	public Object writeReplace() throws ObjectStreamException {
+	@Serial
+    public Object writeReplace() throws ObjectStreamException {
 		return new ManagedSerializedForm(CodeCommentTextService.class);
 	}
 	
@@ -86,10 +77,12 @@ public class DefaultCodeCommentTextService extends EntityTextService<CodeComment
 
 	@Override
 	protected void addFields(Document entityDoc, CodeComment entity) {
+		if (entity.isDraft())
+			return;
 		entityDoc.add(new TextField(FIELD_PATH, entity.getMark().getPath(), NO));
 		entityDoc.add(new TextField(FIELD_COMMENT, entity.getContent(), NO));
 		for (CodeCommentReply reply: entity.getReplies()) {
-			if (!reply.getUser().equals(userService.getSystem()))
+			if (!reply.isDraft() && !reply.getUser().equals(userService.getSystem()))
 				entityDoc.add(new TextField(FIELD_REPLY, reply.getContent(), NO));
 		}
 	}
@@ -126,7 +119,7 @@ public class DefaultCodeCommentTextService extends EntityTextService<CodeComment
 				applicableProjectIds.add(project.getId());
 			} else {
 				applicableProjectIds.addAll(SecurityUtils.getAuthorizedProjects(new ReadCode())
-						.stream().map(AbstractEntity::getId).collect(Collectors.toList()));
+						.stream().map(AbstractEntity::getId).toList());
 			}
 			var query = buildContentQuery(escaped);
 			if (query != null)

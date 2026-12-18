@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 
 import jakarta.ws.rs.NotAcceptableException;
@@ -154,9 +155,30 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		var reply = new CodeCommentReply();
 		reply.setComment(comment);
 		comment.getReplies().add(reply);
-		assertSame(comment.getReplies(), resource.getReplies(4L));
+		assertEquals(List.of(reply), resource.getReplies(4L));
 		security.when(() -> SecurityUtils.canReadCode(project)).thenReturn(false);
 		assertThrows(UnauthorizedException.class, () -> resource.getReplies(4L));
+	}
+
+	@Test
+	void directCommentAccessRequiresCodeReadPermissionAndFiltersDraftReplies() {
+		var comment = existingComment();
+		comment.setDraft(true);
+		var reply = new CodeCommentReply();
+		reply.setComment(comment);
+		reply.setUser(user);
+		reply.setDraft(true);
+		comment.getReplies().add(reply);
+
+		assertSame(comment, resource.getComment(4L));
+		assertEquals(List.of(reply), resource.getReplies(4L));
+		security.when(SecurityUtils::getUser).thenReturn(new User());
+		assertSame(comment, resource.getComment(4L));
+		assertTrue(resource.getReplies(4L).isEmpty());
+		reply.setDraft(false);
+		assertEquals(List.of(reply), resource.getReplies(4L));
+		security.when(() -> SecurityUtils.canReadCode(project)).thenReturn(false);
+		assertThrows(UnauthorizedException.class, () -> resource.getComment(4L));
 	}
 
 	@ParameterizedTest

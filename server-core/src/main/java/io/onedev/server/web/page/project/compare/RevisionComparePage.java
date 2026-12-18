@@ -137,7 +137,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 
 				@Override
 				protected Collection<CodeComment> load() {
-					return codeCommentService.query(projectModel.getObject(),
+					return codeCommentService.query(SecurityUtils.getUser(), projectModel.getObject(),
 							state.compareWithMergeBase ? mergeBase : leftCommitId, rightCommitId);
 				}
 

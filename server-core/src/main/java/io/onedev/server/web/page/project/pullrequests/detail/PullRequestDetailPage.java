@@ -78,6 +78,7 @@ import io.onedev.server.git.service.GitService;
 import io.onedev.server.git.service.RefFacade;
 import io.onedev.server.model.AbstractEntity;
 import io.onedev.server.model.Build;
+import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestAssignment;
@@ -580,6 +581,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 					}
 
 				});
+				add(newUpdateSourceBranchLink());
 			}
 
 			@Override
@@ -967,8 +969,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 						Date updateDate = getPullRequest().getCodeCommentsUpdateDate();
 						boolean unviewed = updateDate != null
 								&& !getPullRequest().isCodeCommentsVisitedAfter(updateDate);
-						boolean unresolved = getPullRequest().getCodeComments().stream()
-								.anyMatch(it -> !it.isResolved());
+						boolean unresolved = hasUnresolvedCodeComments();
 						if (unviewed && unresolved)
 							return "new unresolved";
 						else if (unviewed)
@@ -998,8 +999,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 						Date updateDate = getPullRequest().getCodeCommentsUpdateDate();
 						boolean unviewed = updateDate != null
 								&& !getPullRequest().isCodeCommentsVisitedAfter(updateDate);
-						boolean unresolved = getPullRequest().getCodeComments().stream()
-								.anyMatch(it -> !it.isResolved());
+						boolean unresolved = hasUnresolvedCodeComments();
 						if (unviewed && unresolved)
 							return _T("There are unresolved comments with unviewed activity");
 						else if (unresolved)
@@ -2034,27 +2034,12 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		};
 	}
 
-	private WebMarkupContainer newOperationsContainer() {
-		WebMarkupContainer operationsContainer = new WebMarkupContainer("requestOperations");
-		operationsContainer.add(new ChangeObserver() {
+	private boolean canOperateOnPullRequest() {
+		return SecurityUtils.getAuthUser() != null && SecurityUtils.canWorkOnProject(getProject());
+	}
 
-			@Override
-			public Collection<String> findObservables() {
-				return Set.of(PullRequest.getChangeObservable(getPullRequest().getId()));
-			}
-
-			@Override
-			public void onObservableChanged(IPartialPageRequestHandler handler, Collection<String> changedObservables) {
-				super.onObservableChanged(handler, changedObservables);
-				handler.appendJavaScript("setTimeout(function() {$(window).resize();}, 0);");
-			}
-
-		});
-
-		operationsContainer.setOutputMarkupPlaceholderTag(true);
-		operationsContainer.setVisible(SecurityUtils.getAuthUser() != null && SecurityUtils.canWorkOnProject(getProject()));
-
-		operationsContainer.add(new MenuLink("updateSourceBranch") {
+	private Component newUpdateSourceBranchLink() {
+		return new MenuLink("updateSourceBranch") {
 
 			@Override
 			protected List<MenuItem> getMenuItems(FloatingPanel dropdown) {
@@ -2179,21 +2164,36 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 				return menuItems;
 			}
 
-			private boolean canOperate() {
-				return SecurityUtils.canWriteCode(getPullRequest().getSourceProject())
-						&& getPullRequest().getSourceProject() != null
-						&& SecurityUtils.canWorkOnProject(getPullRequest().getSourceProject())
-						&& getPullRequest().isOpen()
-						&& getPullRequest().getSourceHead() != null
-						&& getPullRequest().isSourceOutdated();
-			}
-
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(canOperate());
+				var sourceProject = getPullRequest().getSourceProject();
+				setVisible(canOperateOnPullRequest() && sourceProject != null
+						&& SecurityUtils.canWriteCode(sourceProject)
+						&& SecurityUtils.canWorkOnProject(sourceProject));
 			}
+		};
+	}
+
+	private WebMarkupContainer newOperationsContainer() {
+		WebMarkupContainer operationsContainer = new WebMarkupContainer("requestOperations");
+		operationsContainer.add(new ChangeObserver() {
+
+			@Override
+			public Collection<String> findObservables() {
+				return Set.of(PullRequest.getChangeObservable(getPullRequest().getId()));
+			}
+
+			@Override
+			public void onObservableChanged(IPartialPageRequestHandler handler, Collection<String> changedObservables) {
+				super.onObservableChanged(handler, changedObservables);
+				handler.appendJavaScript("setTimeout(function() {$(window).resize();}, 0);");
+			}
+
 		});
+
+		operationsContainer.setOutputMarkupPlaceholderTag(true);
+		operationsContainer.setVisible(canOperateOnPullRequest());
 
 		operationsContainer.add(new ModalLink("approve") {
 
@@ -2585,6 +2585,14 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		PageParameters params = ProjectPage.paramsOf(project);
 		params.add(PARAM_REQUEST, pullRequestNumber);
 		return params;
+	}
+
+	private boolean hasUnresolvedCodeComments() {
+		return getPullRequest().getCodeComments().stream().anyMatch(it -> !it.isDraft() && !it.isResolved());
+	}
+
+	protected List<CodeComment> getVisibleCodeComments() {
+		return getPullRequest().getVisibleCodeComments(SecurityUtils.getAuthUser());
 	}
 
 	@Override

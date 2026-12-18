@@ -77,9 +77,9 @@ public class CodeCommentResource {
 	@GET
 	public CodeComment getComment(@PathParam("commentId") Long commentId) {
 		var comment = commentService.load(commentId);
-    	if (!SecurityUtils.canReadCode(comment.getProject()))  
+		if (!SecurityUtils.canReadCode(comment.getProject()))
 			throw new UnauthorizedException();
-    	return comment;
+		return comment;
 	}
 	
 	@Api(order=125, description="Get the comment position mapped to a commit using the same line mapping as the pull request UI. "
@@ -89,10 +89,8 @@ public class CodeCommentResource {
 	@Nullable
 	public Mark getMark(@PathParam("commentId") Long commentId,
 			@QueryParam("commitHash") @Api(description="Optionally specify full hash of the commit to map the position to") String commitHash) {
-		var comment = commentService.load(commentId);
+		var comment = getComment(commentId);
 		var project = comment.getProject();
-		if (!SecurityUtils.canReadCode(project))
-			throw new UnauthorizedException();
 		var mark = comment.getMark();
 		if (commitHash != null) {
 			var newBlobIdent = new BlobIdent(commitHash, mark.getPath(), FileMode.REGULAR_FILE.getBits());
@@ -114,10 +112,8 @@ public class CodeCommentResource {
 	@Path("/{commentId}/replies")
 	@GET
 	public Collection<CodeCommentReply> getReplies(@PathParam("commentId") Long commentId) {
-		var comment = commentService.load(commentId);
-		if (!SecurityUtils.canReadCode(comment.getProject()))
-			throw new UnauthorizedException();
-		return comment.getReplies();
+		var user = SecurityUtils.getUser();
+		return getComment(commentId).getReplies().stream().filter(it -> it.isVisibleTo(user)).toList();
 	}
 
 	@Api(order=175, description="Query code comments in a project")
@@ -134,7 +130,7 @@ public class CodeCommentResource {
 		if (!SecurityUtils.isAdministrator(subject) && count > RestConstants.MAX_PAGE_SIZE)
 			throw new NotAcceptableException("Count should not be greater than " + RestConstants.MAX_PAGE_SIZE);
 		var parsedQuery = CodeCommentQuery.parse(project, query, true);
-		return commentService.query(project, null, parsedQuery, offset, count);
+		return commentService.query(SecurityUtils.getUser(subject), project, null, parsedQuery, offset, count);
 	}
 
 	@Api(order=200, description="Create a code comment as the authenticated user")
@@ -216,8 +212,8 @@ public class CodeCommentResource {
 	@POST
 	public Response updateComment(@PathParam("commentId") Long commentId,
 			@NotBlank @Size(max=CodeComment.MAX_CONTENT_LEN) String content) {
-		var comment = commentService.load(commentId);
-		if (!SecurityUtils.canReadCode(comment.getProject()) || !SecurityUtils.canModifyOrDelete(comment))
+		var comment = getComment(commentId);
+		if (!SecurityUtils.canModifyOrDelete(comment))
 			throw new UnauthorizedException();
 		if (!comment.getContent().equals(content)) {
 			comment.setContent(content);
@@ -241,9 +237,9 @@ public class CodeCommentResource {
 	}
 
 	private Response changeStatus(Long commentId, boolean resolved) {
-		var comment = commentService.load(commentId);
+		var comment = getComment(commentId);
 		var subject = SecurityUtils.getSubject();
-		if (!SecurityUtils.canReadCode(subject, comment.getProject()) || !SecurityUtils.canChangeStatus(subject, comment))
+		if (!SecurityUtils.canChangeStatus(subject, comment))
 			throw new UnauthorizedException();
 		commentService.changeStatus(comment, SecurityUtils.getUser(subject), resolved);
 		return Response.ok().build();
@@ -253,8 +249,8 @@ public class CodeCommentResource {
 	@Path("/{commentId}")
 	@DELETE
 	public Response deleteComment(@PathParam("commentId") Long commentId) {
-		var comment = commentService.load(commentId);
-    	if (!SecurityUtils.canModifyOrDelete(comment)) 
+		var comment = getComment(commentId);
+		if (!SecurityUtils.canModifyOrDelete(comment))
 			throw new UnauthorizedException();
 		commentService.delete(comment);
 		var oldAuditContent = VersionedXmlDoc.fromBean(comment).toXML();

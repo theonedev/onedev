@@ -3,8 +3,6 @@ package io.onedev.server.search.entity.codecomment;
 import static io.onedev.commons.utils.match.WildcardUtils.matchString;
 
 import java.io.Serial;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -36,20 +34,20 @@ public class ReplyCriteria extends Criteria<CodeComment> {
 		Root<CodeCommentReply> replyRoot = replyQuery.from(CodeCommentReply.class);
 		replyQuery.select(replyRoot);
 
-		List<Predicate> predicates = new ArrayList<>();
-		predicates.add(builder.equal(replyRoot.get(CodeCommentReply.PROP_COMMENT), from));
-		predicates.add(builder.like(
-				builder.lower(replyRoot.get(CodeCommentReply.PROP_CONTENT)),
-				"%" + value.toLowerCase().replace('*', '%')+ "%"));
-
-		return builder.exists(replyQuery.where(builder.and(predicates.toArray(new Predicate[0]))));
+		replyQuery.where(
+				builder.equal(replyRoot.get(CodeCommentReply.PROP_COMMENT), from),
+				builder.isFalse(replyRoot.get(CodeCommentReply.PROP_DRAFT)),
+				builder.like(builder.lower(replyRoot.get(CodeCommentReply.PROP_CONTENT)),
+						"%" + value.toLowerCase().replace('*', '%') + "%"));
+		return builder.and(builder.isFalse(from.get(CodeComment.PROP_DRAFT)), builder.exists(replyQuery));
 	}
 
 	@Override
 	public boolean matches(CodeComment comment) {
+		if (comment.isDraft())
+			return false;
 		for (CodeCommentReply reply: comment.getReplies()) {
-			String content = reply.getContent();
-			if (matchString("*" + value.toLowerCase() + "*", content.toLowerCase()))
+			if (!reply.isDraft() && matchString("*" + value.toLowerCase() + "*", reply.getContent().toLowerCase()))
 				return true;
 		}
 		return false;

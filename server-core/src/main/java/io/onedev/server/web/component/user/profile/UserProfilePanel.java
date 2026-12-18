@@ -520,12 +520,10 @@ public abstract class UserProfilePanel extends GenericPanel<User> {
 
         var issueChangeService = OneDev.getInstance(IssueChangeService.class);
         for (var change: issueChangeService.query(user, fromDate, toDate)) {
-            if (change.getData() instanceof IssueStateChangeData) {
-                IssueStateChangeData stateChangeData = (IssueStateChangeData) change.getData();
+            if (change.getData() instanceof IssueStateChangeData stateChangeData) {
                 activities.add(new TransitIssue(change.getDate(), change.getIssue(), stateChangeData.getNewState()));
-            } else if (change.getData() instanceof IssueBatchUpdateData) {
-                IssueBatchUpdateData batchUpdateData = (IssueBatchUpdateData) change.getData();
-                if (!batchUpdateData.getOldState().equals(batchUpdateData.getNewState())) 
+            } else if (change.getData() instanceof IssueBatchUpdateData batchUpdateData) {
+                if (!batchUpdateData.getOldState().equals(batchUpdateData.getNewState()))
                     activities.add(new TransitIssue(change.getDate(), change.getIssue(), batchUpdateData.getNewState()));
             }
         }
@@ -555,14 +553,17 @@ public abstract class UserProfilePanel extends GenericPanel<User> {
             }
         }
 
+        var viewer = SecurityUtils.getAuthUser();
         var codeCommentService = OneDev.getInstance(CodeCommentService.class);
         for (var comment: codeCommentService.query(user, fromDate, toDate)) {
-            activities.add(new CreateCodeComment(comment));
+            if (comment.isVisibleTo(viewer))
+                activities.add(new CreateCodeComment(comment));
         }
 
         var codeCommentReplyService = OneDev.getInstance(CodeCommentReplyService.class);
         for (var reply: codeCommentReplyService.query(user, fromDate, toDate)) {
-            activities.add(new ReplyCodeComment(reply));
+            if (reply.isVisibleTo(viewer) && reply.getComment().isVisibleTo(viewer))
+                activities.add(new ReplyCodeComment(reply));
         }
 
         activities.sort(Comparator.comparing(UserActivity::getDate).reversed());    

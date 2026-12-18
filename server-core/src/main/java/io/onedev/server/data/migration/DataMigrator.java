@@ -9973,18 +9973,21 @@ public class DataMigrator {
 			}
 		}
 		for (var file : files) {
-			if (file.getName().startsWith("CodeComments.xml") && !latestChanges.isEmpty()) {
+			if (file.getName().startsWith("CodeComments.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);
-				boolean changed = false;
 				for (var comment : dom.getRootElement().elements()) {
+					comment.element("replyCount").detach();
+					comment.addElement("draft").setText("false");
 					var change = latestChanges.remove(comment.elementTextTrim("id"));
-					if (change != null) {
+					if (change != null)
 						comment.addElement("statusChangedBy").setText(change.user());
-						changed = true;
-					}
 				}
-				if (changed)
-					dom.writeToFile(file, false);
+				dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("CodeCommentReplys.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var reply : dom.getRootElement().elements())
+					reply.addElement("draft").setText("false");
+				dom.writeToFile(file, false);
 			} else if (file.getName().startsWith("EntityIdCounters.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);
 				for (var counter : dom.getRootElement().elements()) {

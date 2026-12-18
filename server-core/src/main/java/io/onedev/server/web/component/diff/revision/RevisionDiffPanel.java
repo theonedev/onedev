@@ -98,6 +98,7 @@ import io.onedev.server.web.behavior.PatternSetAssistBehavior;
 import io.onedev.server.web.component.beaneditmodal.BeanEditModalPanel;
 import io.onedev.server.web.component.codecomment.CodeCommentPanel;
 import io.onedev.server.web.component.codecomment.CodeCommentStatusPanel;
+import io.onedev.server.web.component.codecomment.NewCodeCommentForm;
 import io.onedev.server.web.component.comment.CommentInput;
 import io.onedev.server.web.component.diff.blob.BlobAnnotationSupport;
 import io.onedev.server.web.component.diff.blob.BlobDiffPanel;
@@ -1625,11 +1626,7 @@ public abstract class RevisionDiffPanel extends Panel {
 						Fragment fragment = new Fragment("body", "newCommentFrag", RevisionDiffPanel.this);
 						fragment.setOutputMarkupId(true);
 
-						Form<?> form = new Form<Void>("form");
-
 						String uuid = UUID.randomUUID().toString();
-
-						CommentInput contentInput;
 
 						StringBuilder mentions = new StringBuilder();
 
@@ -1645,7 +1642,7 @@ public abstract class RevisionDiffPanel extends Panel {
 							}
 						}
 
-						form.add(contentInput = new CommentInput("content", Model.of(mentions.toString()), true) {
+						CommentInput contentInput = new CommentInput("content", Model.of(mentions.toString()), true) {
 
 							@Override
 							protected String getAutosaveKey() {
@@ -1668,96 +1665,69 @@ public abstract class RevisionDiffPanel extends Panel {
 								return RevisionDiffPanel.this.getProject();
 							}
 
-						});
+						};
 						contentInput.setRequired(true);
 						contentInput.setLabel(Model.of(_T("Comment")));
 
-						FencedFeedbackPanel feedback = new FencedFeedbackPanel("feedback", form);
-						feedback.setOutputMarkupPlaceholderTag(true);
-						form.add(feedback);
-
-						form.add(new AjaxLink<Void>("cancel") {
+						var form = new NewCodeCommentForm("form", contentInput, getPullRequest()) {
 
 							@Override
-							protected void updateAjaxAttributes(AjaxRequestAttributes attributes) {
-								super.updateAjaxAttributes(attributes);
-								attributes.getAjaxCallListeners().add(new ConfirmLeaveListener(form));
+							protected void onSave(AjaxRequestTarget target, boolean draft) {
+								SecurityUtils.checkWorkOnProject(getProject());
+								CodeComment comment = new CodeComment();
+								comment.setUUID(uuid);
+								comment.setProject(getProject());
+								comment.setUser(SecurityUtils.getAuthUser());
+								comment.setMark(mark);
+
+								var compareContext = new CompareContext();
+								compareContext.setPullRequest(getPullRequest());
+								compareContext.setOldCommitHash(getOldCommitId().name());
+								compareContext.setNewCommitHash(getNewCommitId().name());
+								compareContext.setWhitespaceOption(getWhitespaceOption());
+								comment.setCompareContext(compareContext);
+
+								comment.setContent(contentInput.getModelObject());
+								comment.setDraft(draft);
+
+								saveComment(comment);
+
+								CodeCommentPanel commentPanel = new CodeCommentPanel(fragment.getId(), comment.getId()) {
+
+									@Override
+									protected void onDeleteComment(AjaxRequestTarget target, CodeComment comment) {
+										RevisionDiffPanel.this.onCommentDeleted(target, comment);
+									}
+
+									@Override
+									protected void onSaveComment(AjaxRequestTarget target, CodeComment comment) {
+										saveComment(comment);
+										target.add(commentContainer.get("head"));
+									}
+
+									@Override
+									protected SuggestionSupport getSuggestionSupport() {
+										return RevisionDiffPanel.this.getSuggestionSupport(mark);
+									}
+
+								};
+								commentContainer.replace(commentPanel);
+								target.add(commentContainer);
+
+								BlobDiffPanel blobDiffPanel = getBlobDiffPanel();
+								if (blobDiffPanel != null)
+									blobDiffPanel.onCommentAdded(target, comment, range);
+
+								annotationSupport.onCommentOpened(target, comment);
 							}
 
 							@Override
-							public void onClick(AjaxRequestTarget target) {
+							protected void onCancel(AjaxRequestTarget target) {
 								clearComment(target);
 								unmark(target);
 							}
 
-						});
-
-						form.add(new AjaxButton("save") {
-
-							 @Override
-							 protected void onError(AjaxRequestTarget target) {
-								 super.onError(target);
-								 target.add(feedback);
-							 }
-
-							 @Override
-							 protected void onSubmit(AjaxRequestTarget target) {
-								 super.onSubmit(target);
-
-								 String content = contentInput.getModelObject();
-								 SecurityUtils.checkWorkOnProject(getProject());
-								 if (content.length() > CodeComment.MAX_CONTENT_LEN) {
-									 error(_T("Comment too long"));
-									 target.add(feedback);
-								 } else {
-									 CodeComment comment = new CodeComment();
-									 comment.setUUID(uuid);
-									 comment.setProject(getProject());
-									 comment.setUser(SecurityUtils.getAuthUser());
-									 comment.setMark(mark);
-
-									 var compareContext = new CompareContext();
-									 compareContext.setPullRequest(getPullRequest());
-									 compareContext.setOldCommitHash(getOldCommitId().name());
-									 compareContext.setNewCommitHash(getNewCommitId().name());
-									 compareContext.setWhitespaceOption(getWhitespaceOption());
-									 comment.setCompareContext(compareContext);
-
-									 comment.setContent(content);
-
-									 saveComment(comment);
-
-									 CodeCommentPanel commentPanel = new CodeCommentPanel(fragment.getId(), comment.getId()) {
-
-										 @Override
-										 protected void onDeleteComment(AjaxRequestTarget target, CodeComment comment) {
-											 RevisionDiffPanel.this.onCommentDeleted(target, comment);
-										 }
-
-										 @Override
-										 protected void onSaveComment(AjaxRequestTarget target, CodeComment comment) {
-											 saveComment(comment);
-											 target.add(commentContainer.get("head"));
-										 }
-
-										 @Override
-										 protected SuggestionSupport getSuggestionSupport() {
-											 return RevisionDiffPanel.this.getSuggestionSupport(mark);
-										 }
-
-									 };
-									 commentContainer.replace(commentPanel);
-									 target.add(commentContainer);
-
-									 BlobDiffPanel blobDiffPanel = getBlobDiffPanel();
-									 if (blobDiffPanel != null)
-										 blobDiffPanel.onCommentAdded(target, comment, range);
-
-									 annotationSupport.onCommentOpened(target, comment);
-								 }
-							 }
-
-						});
+						};
 						fragment.add(form);
 
 						commentContainer.replace(fragment);

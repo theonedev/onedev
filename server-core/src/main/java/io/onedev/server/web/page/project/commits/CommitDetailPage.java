@@ -138,6 +138,15 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 
 	@Inject
 	private BuildService buildService;
+
+	@Inject
+	private CodeCommentService codeCommentService;
+
+	@Inject
+	private CommitInfoService commitInfoService;
+
+	@Inject
+	private GitService gitService;
 	
 	private ObjectId resolvedRevision;
 	
@@ -165,8 +174,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 
 				@Override
 				protected Collection<CodeComment> load() {
-					CodeCommentService manager = OneDev.getInstance(CodeCommentService.class);
-					return manager.query(projectModel.getObject(), getCompareWith(), resolvedRevision);
+					return codeCommentService.query(SecurityUtils.getUser(), projectModel.getObject(), getCompareWith(), resolvedRevision);
 				}
 
 			};
@@ -859,8 +867,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 	}
 
 	private Collection<ObjectId> getDescendants() {
-		Collection<ObjectId> descendants = OneDev.getInstance(CommitInfoService.class)
-				.getDescendants(getProject().getId(), Sets.newHashSet(getCommit().getId()));
+		Collection<ObjectId> descendants = commitInfoService.getDescendants(getProject().getId(), Sets.newHashSet(getCommit().getId()));
 		descendants.add(getCommit().getId());
 		return descendants;
 	}
@@ -868,7 +875,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 	@Override
 	public CodeComment getOpenComment() {
 		if (state.commentId != null)
-			return OneDev.getInstance(CodeCommentService.class).load(state.commentId);
+			return codeCommentService.load(state.commentId);
 		else
 			return null;
 	}
@@ -1027,10 +1034,6 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 				: new JobAuthorizationContext(getProject(), getCommit());
 	}
 
-	private GitService getGitService() {
-		return OneDev.getInstance(GitService.class);
-	}
-
 	@Nullable
 	private String checkUpdateBranch(BranchProtection protection, ObjectId oldCommitId, ObjectId newCommitId) {
 		var project = getProject();
@@ -1052,11 +1055,11 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 		var bean = new CommitMessageBean();
 		if (cherryPick) {
 			bean.setCommitMessage(getCommit().getFullMessage());
-			resultCommitId = getGitService().cherryPick(getProject(), getCommit().copy(),
+			resultCommitId = gitService.cherryPick(getProject(), getCommit().copy(),
 					targetCommit.copy(), bean.getCommitMessage(), user.asPerson());
 		} else {
 			bean.setCommitMessage("Revert \"" + getCommit().getShortMessage() + "\"\n\nThis reverts commit " + getCommit().name());
-			resultCommitId = getGitService().revert(getProject(), getCommit().copy(),
+			resultCommitId = gitService.revert(getProject(), getCommit().copy(),
 					targetCommit.copy(), bean.getCommitMessage(), user.asPerson());
 		}
 		if (resultCommitId != null) {
@@ -1084,9 +1087,9 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 						var errorMessage = protection.checkCommitMessage(bean.getCommitMessage(), false);
 						if (errorMessage != null)
 							return errorMessage;
-						var amendedCommitId = getGitService().amendCommit(getProject(), resultCommitId,
+						var amendedCommitId = gitService.amendCommit(getProject(), resultCommitId,
 								getCommit().getAuthorIdent(), getLoginUser().asPerson(), bean.getCommitMessage());
-						getGitService().updateRef(getProject(), GitUtils.branch2ref(branch), amendedCommitId, targetCommit.copy());
+						gitService.updateRef(getProject(), GitUtils.branch2ref(branch), amendedCommitId, targetCommit.copy());
 						target.add(refsContainer);
 						close();
 						if (cherryPick)

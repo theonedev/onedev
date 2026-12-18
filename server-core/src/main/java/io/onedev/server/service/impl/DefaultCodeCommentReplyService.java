@@ -17,6 +17,7 @@ import io.onedev.server.event.ListenerRegistry;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyDeleted;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyEdited;
+import io.onedev.server.event.project.codecomment.DraftCodeCommentSaved;
 import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentReplyCreated;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
@@ -37,11 +38,15 @@ public class DefaultCodeCommentReplyService extends BaseEntityService<CodeCommen
 	@Override
 	public void create(CodeCommentReply reply) {
 		Preconditions.checkState(reply.isNew());
-		dao.persist(reply);
-		
 		CodeComment comment = reply.getComment();
-		comment.setReplyCount(comment.getReplyCount()+1);
-		
+		if (comment.isDraft())
+			reply.setDraft(true);
+		dao.persist(reply);
+
+		if (reply.isDraft()) {
+			listenerRegistry.post(new DraftCodeCommentSaved(comment));
+			return;
+		}
 		listenerRegistry.post(new CodeCommentReplyCreated(reply));
 
 		PullRequest request = comment.getCompareContext().getPullRequest();
@@ -54,16 +59,18 @@ public class DefaultCodeCommentReplyService extends BaseEntityService<CodeCommen
 	public void update(CodeCommentReply reply) {
  		Preconditions.checkState(!reply.isNew());
 		dao.persist(reply);
-		listenerRegistry.post(new CodeCommentReplyEdited(reply));
+		if (reply.isDraft() || reply.getComment().isDraft())
+			listenerRegistry.post(new DraftCodeCommentSaved(reply.getComment()));
+		else
+			listenerRegistry.post(new CodeCommentReplyEdited(reply));
 	}
 	
 	@Transactional
 	@Override
 	public void delete(CodeCommentReply reply) {
 		super.delete(reply);
-		CodeComment comment = reply.getComment();
-		comment.setReplyCount(comment.getReplyCount()-1);
-		listenerRegistry.post(new CodeCommentReplyDeleted(reply));
+		if (!reply.isDraft() && !reply.getComment().isDraft())
+			listenerRegistry.post(new CodeCommentReplyDeleted(reply));
 	}
 	
 	@Sessional

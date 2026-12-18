@@ -35,7 +35,6 @@ class DefaultCodeCommentServiceTest {
 		service.changeStatus(comment, second, false);
 		assertFalse(comment.isResolved());
 		assertSame(second, comment.getStatusChangedBy());
-		assertEquals(0, comment.getReplyCount());
 		verifyNoInteractions(listeners);
 	}
 }

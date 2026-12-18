@@ -29,20 +29,17 @@ import org.apache.wicket.ajax.attributes.AjaxRequestAttributes;
 import org.apache.wicket.ajax.attributes.AjaxRequestAttributes.Method;
 import org.apache.wicket.ajax.form.OnChangeAjaxBehavior;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
-import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.behavior.AttributeAppender;
 import org.apache.wicket.core.request.handler.IPartialPageRequestHandler;
 import org.apache.wicket.extensions.markup.html.repeater.tree.ITreeProvider;
 import org.apache.wicket.extensions.markup.html.repeater.tree.NestedTree;
 import org.apache.wicket.extensions.markup.html.repeater.tree.theme.HumanTheme;
-import org.apache.wicket.feedback.FencedFeedbackPanel;
 import org.apache.wicket.markup.head.IHeaderResponse;
 import org.apache.wicket.markup.head.JavaScriptHeaderItem;
 import org.apache.wicket.markup.head.OnDomReadyHeaderItem;
 import org.apache.wicket.markup.head.OnLoadHeaderItem;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.form.CheckBox;
-import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
@@ -92,6 +89,7 @@ import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.Mark;
 import io.onedev.server.search.code.CodeSearchService;
@@ -111,6 +109,7 @@ import io.onedev.server.web.behavior.OnTypingDoneBehavior;
 import io.onedev.server.web.behavior.blamemessage.BlameMessageBehavior;
 import io.onedev.server.web.component.codecomment.CodeCommentPanel;
 import io.onedev.server.web.component.codecomment.CodeCommentStatusPanel;
+import io.onedev.server.web.component.codecomment.NewCodeCommentForm;
 import io.onedev.server.web.component.comment.CommentInput;
 import io.onedev.server.web.component.floating.FloatingPanel;
 import io.onedev.server.web.component.link.ViewStateAwareAjaxLink;
@@ -178,7 +177,7 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 			RevCommit commitId = context.getCommit();
 			String path = context.getBlobIdent().path;
 			
-			Map<CodeComment, PlanarRange> comments = codeCommentService.queryInHistory(project, commitId, path);
+			Map<CodeComment, PlanarRange> comments = codeCommentService.queryInHistory(SecurityUtils.getUser(), project, commitId, path);
 
 			var problems = new HashSet<CodeProblem>();
 			Map<Integer, CoverageStatus> coverages = new HashMap<>();
@@ -302,6 +301,15 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 		}
 	}
 	
+	@Nullable
+	private PullRequest getCommentPullRequest() {
+		var request = context.getPullRequest();
+		if (request != null && request.getProject().equals(context.getProject())
+				&& request.isRelatedCommit(context.getCommit()))
+			return request;
+		return null;
+	}
+
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
@@ -436,34 +444,33 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 					Fragment fragment = new Fragment("body", "newCommentFrag", SourceViewPanel.this);
 					fragment.setOutputMarkupId(true);
 					
-					Form<?> form = new Form<Void>("form");
-					
 					String uuid = UUID.randomUUID().toString();
-					
-					CommentInput contentInput;
-					
+
 					StringBuilder mentions = new StringBuilder();
 
-					for (User user: context.getProject().getAuthors(context.getBlobIdent().path, context.getCommit(), 
-							new LinearRange(range.getFromRow(), range.getToRow()))) {
-						mentions.append("@").append(user.getName()).append(" ");
+					var request = getCommentPullRequest();
+					if (request == null) {
+						for (User user: context.getProject().getAuthors(context.getBlobIdent().path, context.getCommit(),
+								new LinearRange(range.getFromRow(), range.getToRow()))) {
+							mentions.append("@").append(user.getName()).append(" ");
+						}
 					}
-					
+
 					Mark mark = new Mark();
 					mark.setCommitHash(context.getCommit().name());
 					mark.setPath(context.getBlobIdent().path);
 					mark.setRange(range);
-					
-					form.add(contentInput = new CommentInput("content", Model.of(mentions.toString()), true) {
-						
+
+					CommentInput contentInput = new CommentInput("content", Model.of(mentions.toString()), true) {
+
 						@Override
 						protected String getAutosaveKey() {
-								return "project:" + context.getProject().getId() + ":new-code-comment";
+							return "project:" + context.getProject().getId() + ":new-code-comment";
 						}
-						
+
 						@Override
 						protected ProjectAttachmentSupport getAttachmentSupport() {
-							return new ProjectAttachmentSupport(context.getProject(), uuid, 
+							return new ProjectAttachmentSupport(context.getProject(), uuid,
 									SecurityUtils.canManageCodeComments(context.getProject()));
 						}
 
@@ -476,93 +483,67 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 						protected Project getProject() {
 							return context.getProject();
 						}
-						
-					});
+
+					};
 					contentInput.setRequired(true).setLabel(Model.of(_T("Comment")));
-					
-					FencedFeedbackPanel feedback = new FencedFeedbackPanel("feedback", form); 
-					feedback.setOutputMarkupPlaceholderTag(true);
-					form.add(feedback);
-					
-					form.add(new AjaxLink<Void>("cancel") {
+
+					var form = new NewCodeCommentForm("form", contentInput, request) {
 
 						@Override
-						protected void updateAjaxAttributes(AjaxRequestAttributes attributes) {
-							super.updateAjaxAttributes(attributes);
-							attributes.getAjaxCallListeners().add(new ConfirmLeaveListener(form));
+						protected void onSave(AjaxRequestTarget target, boolean draft) {
+							SecurityUtils.checkWorkOnProject(context.getProject());
+							CodeComment comment = new CodeComment();
+							comment.setUUID(uuid);
+
+							comment.setMark(mark);
+							comment.setContent(contentInput.getModelObject());
+							comment.setDraft(draft);
+							comment.setUser(SecurityUtils.getAuthUser());
+							comment.setProject(context.getProject());
+
+							CompareContext compareContext = new CompareContext();
+							compareContext.setPullRequest(getCommentPullRequest());
+							compareContext.setOldCommitHash(context.getCommit().name());
+							compareContext.setNewCommitHash(context.getCommit().name());
+							comment.setCompareContext(compareContext);
+
+							codeCommentService.create(comment);
+
+							CodeCommentPanel commentPanel = new CodeCommentPanel(fragment.getId(), comment.getId()) {
+
+								@Override
+								protected void onDeleteComment(AjaxRequestTarget target, CodeComment comment) {
+									SourceViewPanel.this.onCommentDeleted(target);
+								}
+
+								@Override
+								protected void onSaveComment(AjaxRequestTarget target, CodeComment comment) {
+									codeCommentService.update(comment);
+									target.add(commentContainer.get("head"));
+								}
+
+								@Override
+								protected SuggestionSupport getSuggestionSupport() {
+									return SourceViewPanel.this.getSuggestionSupport(mark);
+								}
+
+							};
+							commentContainer.replace(commentPanel);
+							target.add(commentContainer);
+
+							String script = String.format("onedev.server.sourceView.onCommentAdded(%s);",
+									convertToJson(new CodeCommentInfo(comment, range)));
+							target.appendJavaScript(script);
+
+							context.onCommentOpened(target, comment);
 						}
-						
+
 						@Override
-						public void onClick(AjaxRequestTarget target) {
+						protected void onCancel(AjaxRequestTarget target) {
 							closeComment(target);
 						}
-						
-					});
-					
-					form.add(new AjaxButton("save") {
 
-						@Override
-						protected void onError(AjaxRequestTarget target) {
-							super.onError(target);
-							target.add(feedback);
-						}
-
-						@Override
-						protected void onSubmit(AjaxRequestTarget target) {
-							super.onSubmit(target);
-							
-							String content = contentInput.getModelObject();
-							SecurityUtils.checkWorkOnProject(context.getProject());
-							if (content.length() > CodeComment.MAX_CONTENT_LEN) {
-								error("Comment too long");
-								target.add(feedback);
-							} else {
-								CodeComment comment = new CodeComment();
-								comment.setUUID(uuid);
-								
-								comment.setMark(mark);
-								comment.setContent(content);
-								comment.setUser(SecurityUtils.getAuthUser());
-								comment.setProject(context.getProject());
-
-								CompareContext compareContext = new CompareContext();
-								compareContext.setOldCommitHash(context.getCommit().name());
-								compareContext.setNewCommitHash(context.getCommit().name());
-								comment.setCompareContext(compareContext);
-
-								codeCommentService.create(comment);
-								
-								CodeCommentPanel commentPanel = new CodeCommentPanel(fragment.getId(), comment.getId()) {
-
-									@Override
-									protected void onDeleteComment(AjaxRequestTarget target, CodeComment comment) {
-										SourceViewPanel.this.onCommentDeleted(target);
-									}
-
-									@Override
-									protected void onSaveComment(AjaxRequestTarget target, CodeComment comment) {
-										codeCommentService.update(comment);
-										target.add(commentContainer.get("head"));
-									}
-
-									@Override
-									protected SuggestionSupport getSuggestionSupport() {
-										return SourceViewPanel.this.getSuggestionSupport(mark);
-									}
-
-								};
-								commentContainer.replace(commentPanel);
-								target.add(commentContainer);
-
-								String script = String.format("onedev.server.sourceView.onCommentAdded(%s);", 
-										convertToJson(new CodeCommentInfo(comment, range)));
-								target.appendJavaScript(script);
-								
-								context.onCommentOpened(target, comment);
-							}
-						}
-
-					});
+					};
 					fragment.add(form);
 					commentContainer.replace(fragment);
 					commentContainer.setVisible(true);

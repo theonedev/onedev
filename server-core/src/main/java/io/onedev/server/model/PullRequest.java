@@ -691,6 +691,10 @@ public class PullRequest extends ProjectBelonging
 		this.codeComments = codeComments;
 	}
 
+	public List<CodeComment> getVisibleCodeComments(@Nullable User user) {
+		return getCodeComments().stream().filter(it -> it.isVisibleTo(user)).toList();
+	}
+
 	public Collection<PendingSuggestionApply> getPendingSuggestionApplies() {
 		return pendingSuggestionApplies;
 	}

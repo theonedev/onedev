@@ -1,48 +1,7 @@
 package io.onedev.server.service.impl;
 
-import static io.onedev.commons.utils.LockUtils.read;
-import static io.onedev.commons.utils.LockUtils.write;
-import static io.onedev.server.ai.ToolUtils.getToolArguments;
-import static io.onedev.server.model.User.Type.SERVICE;
-import static io.onedev.server.util.SiteSyncUtils.syncDirectory;
-
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.ObjectStreamException;
-import java.io.OutputStream;
-import java.io.Serial;
-import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.stream.Collectors;
-
-import jakarta.inject.Inject;
-import jakarta.inject.Singleton;
-import jakarta.persistence.LockModeType;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Subquery;
-
-import io.onedev.server.OneDev;
-import io.onedev.server.persistence.dao.Restrictions;
-import org.hibernate.query.Query;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.google.common.base.Preconditions;
 import com.hazelcast.core.HazelcastInstance;
-
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
@@ -65,10 +24,7 @@ import io.onedev.server.event.entity.EntityPersisted;
 import io.onedev.server.event.entity.EntityRemoved;
 import io.onedev.server.event.system.SystemStarted;
 import io.onedev.server.event.system.SystemStarting;
-import io.onedev.server.model.AbstractEntity;
-import io.onedev.server.model.EmailAddress;
-import io.onedev.server.model.Project;
-import io.onedev.server.model.User;
+import io.onedev.server.model.*;
 import io.onedev.server.model.support.TwoFactorAuthentication;
 import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.model.support.code.TagProtection;
@@ -78,13 +34,9 @@ import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.persistence.dao.EntityCriteria;
+import io.onedev.server.persistence.dao.Restrictions;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.service.EmailAddressService;
-import io.onedev.server.service.IssueFieldService;
-import io.onedev.server.service.ManagedFutureService;
-import io.onedev.server.service.ProjectService;
-import io.onedev.server.service.SettingService;
-import io.onedev.server.service.UserService;
+import io.onedev.server.service.*;
 import io.onedev.server.util.PathIndexUtils;
 import io.onedev.server.util.SiteSyncUtils;
 import io.onedev.server.util.concurrent.BatchWorkExecutionService;
@@ -93,6 +45,26 @@ import io.onedev.server.util.concurrent.Prioritized;
 import io.onedev.server.util.facade.UserCache;
 import io.onedev.server.util.facade.UserFacade;
 import io.onedev.server.util.usage.Usage;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.criteria.*;
+import org.hibernate.query.Query;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+
+import static io.onedev.commons.utils.LockUtils.read;
+import static io.onedev.commons.utils.LockUtils.write;
+import static io.onedev.server.ai.ToolUtils.getToolArguments;
+import static io.onedev.server.model.User.Type.SERVICE;
+import static io.onedev.server.util.SiteSyncUtils.syncDirectory;
 
 @Singleton
 public class DefaultUserService extends BaseEntityService<User> implements UserService, Serializable {
@@ -140,6 +112,12 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
 
 	@Inject
 	private ManagedFutureService managedFutureService;
+
+	@Inject
+	private CodeCommentService codeCommentService;
+
+	@Inject
+	private CodeCommentReplyService codeCommentReplyService;
 	
 	private volatile UserCache cache;
 
@@ -261,115 +239,120 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
     @Override
 	public void delete(User user) {
 		checkUsage(user);
-    	
-		var query = getSession().createMutationQuery("update PullRequest set submitter=:unknown where submitter=:submitter");
+		doDelete(user);
+	}
+
+	@Transactional
+	@Override
+	public void delete(Collection<User> users) {
+		users.forEach(this::checkUsage);
+		users.forEach(this::doDelete);
+	}
+
+	private void doDelete(User user) {
+		var session = getSession();
+		session.createQuery("from CodeComment where user=:user and draft=true", CodeComment.class)
+				.setParameter("user", user).getResultList().forEach(codeCommentService::delete);
+
+		var unknown = getUnknown();
+		for (var field : List.of("user", "lastActivity.user", "statusChangedBy")) {
+			session.createMutationQuery("update CodeComment set %1$s=:unknown where %1$s=:user".formatted(field))
+					.setParameter("user", user).setParameter("unknown", unknown).executeUpdate();
+		}
+		session.createMutationQuery("update CodeCommentReply set user=:unknown where user=:user and draft=false")
+				.setParameter("user", user).setParameter("unknown", unknown).executeUpdate();
+
+		session.createQuery("from CodeCommentReply where user=:user and draft=true", CodeCommentReply.class)
+				.setParameter("user", user).getResultList().forEach(codeCommentReplyService::delete);
+
+		var query = session.createMutationQuery("update PullRequest set submitter=:unknown where submitter=:submitter");
     	query.setParameter("submitter", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 
-		getSession().createMutationQuery("""
+		session.createMutationQuery("""
 				update PullRequest set autoMerge.enabled=false, autoMerge.user=null, autoMerge.mergePlan=null
 				where autoMerge.user=:user
 				""").setParameter("user", user).executeUpdate();
 
-		query = getSession().createMutationQuery("update Pack set user=:unknown where user=:user");
+		query = session.createMutationQuery("update Pack set user=:unknown where user=:user");
 		query.setParameter("user", user);
-		query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
 		query.executeUpdate();
 
-		query = getSession().createMutationQuery("update Audit set user=:unknown where user=:user");
+		query = session.createMutationQuery("update Audit set user=:unknown where user=:user");
 		query.setParameter("user", user);
-		query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
 		query.executeUpdate();
 		
-		query = getSession().createMutationQuery("update Build set submitter=:unknown where submitter=:submitter");
+		query = session.createMutationQuery("update Build set submitter=:unknown where submitter=:submitter");
     	query.setParameter("submitter", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
     	
-		query = getSession().createMutationQuery("update Build set canceller=:unknown where canceller=:canceller");
+		query = session.createMutationQuery("update Build set canceller=:unknown where canceller=:canceller");
     	query.setParameter("canceller", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
     	
-		query = getSession().createMutationQuery("update PullRequest set lastActivity.user=:unknown where lastActivity.user=:user");
+		query = session.createMutationQuery("update PullRequest set lastActivity.user=:unknown where lastActivity.user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 
-		query = getSession().createMutationQuery("update PullRequestReaction set user=:unknown where user=:user");
+		query = session.createMutationQuery("update PullRequestReaction set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 		
-		query = getSession().createMutationQuery("update PullRequestChange set user=:unknown where user=:user");
+		query = session.createMutationQuery("update PullRequestChange set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
     	
-		query = getSession().createMutationQuery("update PullRequestComment set user=:unknown where user=:user");
+		query = session.createMutationQuery("update PullRequestComment set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 
-		query = getSession().createMutationQuery("update PullRequestCommentReaction set user=:unknown where user=:user");
+		query = session.createMutationQuery("update PullRequestCommentReaction set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 		
-		query = getSession().createMutationQuery("update CodeComment set user=:unknown where user=:user");
-    	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
-    	query.executeUpdate();
-    	
-		query = getSession().createMutationQuery("update CodeComment set lastActivity.user=:unknown where lastActivity.user=:user");
-    	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
-    	query.executeUpdate();
-    	
-		query = getSession().createMutationQuery("update CodeCommentReply set user=:unknown where user=:user");
-    	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
-    	query.executeUpdate();
-    	
-		query = getSession().createMutationQuery("update CodeComment set statusChangedBy=:unknown where statusChangedBy=:user");
-    	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
-    	query.executeUpdate();
-    	
-		query = getSession().createMutationQuery("update Issue set submitter=:unknown where submitter=:submitter");
+		query = session.createMutationQuery("update Issue set submitter=:unknown where submitter=:submitter");
     	query.setParameter("submitter", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
     	
-		query = getSession().createMutationQuery("update Issue set lastActivity.user=:unknown where lastActivity.user=:user");
+		query = session.createMutationQuery("update Issue set lastActivity.user=:unknown where lastActivity.user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 
-		query = getSession().createMutationQuery("update IssueReaction set user=:unknown where user=:user");
+		query = session.createMutationQuery("update IssueReaction set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 		
-		query = getSession().createMutationQuery("update IssueComment set user=:unknown where user=:user");
+		query = session.createMutationQuery("update IssueComment set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
     	
-		query = getSession().createMutationQuery("update IssueCommentReaction set user=:unknown where user=:user");
+		query = session.createMutationQuery("update IssueCommentReaction set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 
-		query = getSession().createMutationQuery("update IssueWorkReaction set user=:unknown where user=:user");
+		query = session.createMutationQuery("update IssueWorkReaction set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 
-		query = getSession().createMutationQuery("update IssueChange set user=:unknown where user=:user");
+		query = session.createMutationQuery("update IssueChange set user=:unknown where user=:user");
     	query.setParameter("user", user);
-    	query.setParameter("unknown", getUnknown());
+		query.setParameter("unknown", unknown);
     	query.executeUpdate();
 		
 		dao.remove(user);
@@ -533,13 +516,6 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
 			convertToServiceAccount(user);
 	}
 	
-	@Transactional
-	@Override
-	public void delete(Collection<User> users) {
-		for (var user: users)
-			delete(user);
-	}
-
 	@Transactional
 	@Override
 	public void disable(Collection<User> users) {

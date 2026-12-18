@@ -68,10 +68,6 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	
 	public static final String PROP_MARK = "mark";
 	
-	public static final String NAME_REPLY_COUNT = "Reply Count";
-	
-	public static final String PROP_REPLY_COUNT = "replyCount";
-	
 	public static final String NAME_CREATE_DATE = "Create Date";
 	
 	public static final String PROP_CREATE_DATE = "createDate";
@@ -83,20 +79,21 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	public static final String NAME_RESOLVED = "Status";
 	
 	public static final String PROP_RESOLVED = "resolved";
+
+	public static final String PROP_DRAFT = "draft";
 	
 	public static final String PROP_USER = "user";
 	
 	public static final String PROP_UUID = "uuid";
 
 	public static final List<String> QUERY_FIELDS = Lists.newArrayList(
-			NAME_CONTENT, NAME_REPLY, NAME_PATH, NAME_CREATE_DATE, NAME_LAST_ACTIVITY_DATE, NAME_REPLY_COUNT);
+			NAME_CONTENT, NAME_REPLY, NAME_PATH, NAME_CREATE_DATE, NAME_LAST_ACTIVITY_DATE);
 
 	public static final Map<String, SortField<CodeComment>> SORT_FIELDS = new LinkedHashMap<>();
 	static {
 		SORT_FIELDS.put(NAME_RESOLVED, new SortField<>(PROP_RESOLVED));
 		SORT_FIELDS.put(NAME_CREATE_DATE, new SortField<>(PROP_CREATE_DATE, DESCENDING));
 		SORT_FIELDS.put(NAME_LAST_ACTIVITY_DATE, new SortField<>(PROP_LAST_ACTIVITY + "." + LastActivity.PROP_DATE, DESCENDING));
-		SORT_FIELDS.put(NAME_REPLY_COUNT, new SortField<>(PROP_REPLY_COUNT, DESCENDING));
 	}
 
 	@ManyToOne(fetch=FetchType.LAZY)
@@ -116,8 +113,6 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	@Embedded
 	private LastActivity lastActivity;
 	
-	private int replyCount;
-
 	@Embedded
 	private Mark mark;
 	
@@ -125,6 +120,8 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	private CompareContext compareContext;
 	
 	private boolean resolved;
+
+	private boolean draft;
 
 	@ManyToOne(fetch=FetchType.LAZY)
 	private User statusChangedBy;
@@ -174,14 +171,6 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 
 	public void setCreateDate(Date createDate) {
 		this.createDate = createDate;
-	}
-
-	public int getReplyCount() {
-		return replyCount;
-	}
-
-	public void setReplyCount(int replyCount) {
-		this.replyCount = replyCount;
 	}
 
 	public Mark getMark() {
@@ -240,6 +229,18 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 		this.resolved = resolved;
 	}
 
+	public boolean isDraft() {
+		return draft;
+	}
+
+	public void setDraft(boolean draft) {
+		this.draft = draft;
+	}
+
+	public boolean isVisibleTo(@Nullable User user) {
+		return !isDraft() || getUser().equals(user);
+	}
+
 	@Nullable
 	public User getStatusChangedBy() {
 		return statusChangedBy;
@@ -290,8 +291,10 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 		if (participants == null) {
 			participants = new LinkedHashSet<>();
 			participants.add(getUser());
-			for (CodeCommentReply reply: getReplies()) 
-				participants.add(reply.getUser());
+			for (CodeCommentReply reply: getReplies()) {
+				if (!reply.isDraft())
+					participants.add(reply.getUser());
+			}
 			var userService = OneDev.getInstance(UserService.class);
 			participants.remove(userService.getSystem());
 			participants.remove(userService.getUnknown());

@@ -7,6 +7,7 @@ import static io.onedev.server.model.Project.ATTACHMENT_DIR;
 import static io.onedev.server.util.IOUtils.BUFFER_SIZE;
 import static io.onedev.server.util.SiteSyncUtils.isVersionFile;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
+import static java.util.Objects.requireNonNull;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -17,15 +18,10 @@ import java.io.InputStream;
 import java.io.ObjectStreamException;
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.Invocation;
@@ -56,6 +52,7 @@ import io.onedev.server.event.project.codecomment.CodeCommentCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyEdited;
+import io.onedev.server.event.project.codecomment.DraftCodeCommentSaved;
 import io.onedev.server.event.project.issue.IssueChanged;
 import io.onedev.server.event.project.issue.IssueCommentCreated;
 import io.onedev.server.event.project.issue.IssueCommentEdited;
@@ -126,7 +123,8 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 	
     private volatile String taskId;
 
-	public Object writeReplace() throws ObjectStreamException {
+	@Serial
+    public Object writeReplace() throws ObjectStreamException {
 		return new ManagedSerializedForm(AttachmentService.class);
 	}
 	
@@ -148,7 +146,8 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 		File targetBaseDir = projectService.getAttachmentDir(targetProjectId);
 		
 		String sourceActiveServer = projectService.getActiveServer(sourceProjectId, true);
-		if (sourceActiveServer.equals(clusterService.getLocalServerAddress())) {
+        assert sourceActiveServer != null;
+        if (sourceActiveServer.equals(clusterService.getLocalServerAddress())) {
 			File sourceBaseDir = projectService.getAttachmentDir(sourceProjectId);
 			for (Long issueId: event.getIssueIds()) {
 				Issue issue = dao.load(Issue.class, issueId);
@@ -239,7 +238,8 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 		File targetBaseDir = projectService.getAttachmentDir(targetProjectId);
 
 		String sourceActiveServer = projectService.getActiveServer(sourceProjectId, true);
-		if (sourceActiveServer.equals(clusterService.getLocalServerAddress())) {
+        assert sourceActiveServer != null;
+        if (sourceActiveServer.equals(clusterService.getLocalServerAddress())) {
 			File sourceBaseDir = projectService.getAttachmentDir(sourceProjectId);
 			for (var entry: event.getIssueIdMapping().entrySet()) {
 				Issue sourceIssue = dao.load(Issue.class, entry.getKey());
@@ -299,27 +299,24 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 	
 	private void downloadAttachments(File targetDir, String sourceActiveServer,
 									 Long sourceProjectId, String sourceAttachmentGroup) {
-		Client client = ClientBuilder.newClient();
-		try {
-			String fromServerUrl = clusterService.getServerUrl(sourceActiveServer);
-			WebTarget target = client.target(fromServerUrl).path("/~api/cluster/attachments")
-					.queryParam("projectId", sourceProjectId)
-					.queryParam("attachmentGroup", sourceAttachmentGroup);
-			Invocation.Builder builder = target.request();
-			builder.header(AUTHORIZATION,
-					BEARER + " " + clusterService.getCredential());
+        try (var client = ClientBuilder.newClient()) {
+            String fromServerUrl = clusterService.getServerUrl(sourceActiveServer);
+            WebTarget target = client.target(fromServerUrl).path("/~api/cluster/attachments")
+                    .queryParam("projectId", sourceProjectId)
+                    .queryParam("attachmentGroup", sourceAttachmentGroup);
+            Invocation.Builder builder = target.request();
+            builder.header(AUTHORIZATION,
+                    BEARER + " " + clusterService.getCredential());
 
-			try (Response response = builder.get()) {
-				KubernetesHelper.checkStatus(response);
-				try (InputStream is = response.readEntity(InputStream.class)) {
-					TarUtils.untar(is, targetDir, false);
-				} catch (IOException e) {
-					throw new RuntimeException(e);
-				}
-			}
-		} finally {
-			client.close();
-		}
+            try (Response response = builder.get()) {
+                KubernetesHelper.checkStatus(response);
+                try (InputStream is = response.readEntity(InputStream.class)) {
+                    TarUtils.untar(is, targetDir, false);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
 	}
 
 	private File getPermanentAttachmentGroupDir(File baseAttachmentDir, String attachmentGroup) {
@@ -369,7 +366,7 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 					try {
 						File tempAttachmentBase = new File(projectService.getAttachmentDir(projectId), TEMP);
 						if (tempAttachmentBase.exists()) {
-							for (File attachmentGroupDir: tempAttachmentBase.listFiles()) {
+							for (File attachmentGroupDir: requireNonNull(tempAttachmentBase.listFiles())) {
 								if (System.currentTimeMillis() - attachmentGroupDir.lastModified() > TEMP_PRESERVE_PERIOD) {
 									FileUtils.deletePath(attachmentGroupDir);
 								}
@@ -494,12 +491,16 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 		permanentizeAttachmentGroup(comment.getProject().getId(), comment.getAttachmentGroup());
 	}
 	
+	@Listen
+	public void on(DraftCodeCommentSaved event) {
+		permanentizeAttachmentGroup(event.getProjectId(), event.getAttachmentGroup());
+	}
+
 	@Transactional
 	@Listen
 	public void on(EntityRemoved event) {
-		if (event.getEntity() instanceof AttachmentStorageSupport) {
-			AttachmentStorageSupport storageSupport = (AttachmentStorageSupport) event.getEntity();
-			Long projectId = storageSupport.getAttachmentProject().getId();
+		if (event.getEntity() instanceof AttachmentStorageSupport storageSupport) {
+            Long projectId = storageSupport.getAttachmentProject().getId();
 			String activeServer = projectService.getActiveServer(projectId, false);
 			if (activeServer != null) {
 				transactionService.runAfterCommit(new ClusterRunnable() {
@@ -539,37 +540,35 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 	public String saveAttachment(Long projectId, String attachmentGroup, String preferredAttachmentName, 
 			InputStream attachmentStream) {
 		String activeServer = projectService.getActiveServer(projectId, true);
-		if (activeServer.equals(clusterService.getLocalServerAddress())) {
+        assert activeServer != null;
+        if (activeServer.equals(clusterService.getLocalServerAddress())) {
 			return saveAttachmentLocal(projectId, attachmentGroup, preferredAttachmentName, attachmentStream);
 		} else {
-			Client client = ClientBuilder.newClient();
-			client.property(ClientProperties.REQUEST_ENTITY_PROCESSING, "CHUNKED");
-			try {
-				String serverUrl = clusterService.getServerUrl(activeServer);
-				WebTarget target = client.target(serverUrl)
-						.path("~api/cluster/attachment")
-						.queryParam("projectId", projectId)
-						.queryParam("attachmentGroup", attachmentGroup)
-						.queryParam("suggestedAttachmentName", preferredAttachmentName);
-				var builder = target.request();
-				builder.header(AUTHORIZATION, BEARER + " " + clusterService.getCredential());
+            try (var client = ClientBuilder.newClient()) {
+                client.property(ClientProperties.REQUEST_ENTITY_PROCESSING, "CHUNKED");
+                String serverUrl = clusterService.getServerUrl(activeServer);
+                WebTarget target = client.target(serverUrl)
+                        .path("~api/cluster/attachment")
+                        .queryParam("projectId", projectId)
+                        .queryParam("attachmentGroup", attachmentGroup)
+                        .queryParam("suggestedAttachmentName", preferredAttachmentName);
+                var builder = target.request();
+                builder.header(AUTHORIZATION, BEARER + " " + clusterService.getCredential());
 
-				StreamingOutput os = output -> {
-					try {
-						IOUtils.copy(attachmentStream, output, BUFFER_SIZE);
-					} finally {
-						attachmentStream.close();
-						output.close();
-					}
-				};
+                StreamingOutput os = output -> {
+                    try {
+                        IOUtils.copy(attachmentStream, output, BUFFER_SIZE);
+                    } finally {
+                        attachmentStream.close();
+                        output.close();
+                    }
+                };
 
-				try (Response response = builder.post(Entity.entity(os, MediaType.APPLICATION_OCTET_STREAM))) {
-					KubernetesHelper.checkStatus(response);
-					return response.readEntity(String.class);
-				}
-			} finally {
-				client.close();
-			}
+                try (Response response = builder.post(Entity.entity(os, MediaType.APPLICATION_OCTET_STREAM))) {
+                    KubernetesHelper.checkStatus(response);
+                    return response.readEntity(String.class);
+                }
+            }
 		}
 	}
 	
@@ -661,7 +660,7 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 			List<FileInfo> attachments = new ArrayList<>();
 			File attachmentGroupDir = getAttachmentGroupDir(projectId, attachmentGroup);
 			if (attachmentGroupDir.exists()) {
-				for (File file : attachmentGroupDir.listFiles()) {
+				for (File file : requireNonNull(attachmentGroupDir.listFiles())) {
 					if (!isVersionFile(file))
 						attachments.add(new FileInfo(file.getName(), file.lastModified(), file.length(), null));
 				}

@@ -11,6 +11,7 @@
 				<span wicket:id="userName" class="user-name"></span>
 				<span wicket:id="action" class="action"></span>
 				<span wicket:id="date" class="date"></span>
+				<span wicket:id="draft" class="badge badge-sm badge-light-warning ml-1"><wicket:t>Draft</wicket:t></span>
 				<a wicket:id="anchor" class="reply-anchor ml-2"><wicket:svg href="link" class="icon rotate-45"/></a>
 			</div>
 			<div class="body">
@@ -26,6 +27,7 @@
 				<div wicket:id="content"></div>
 			</div>
 			<button wicket:id="save" class="btn btn-sm btn-primary mr-1"><wicket:t>Save</wicket:t></button>
+			<button wicket:id="saveDraft" class="btn btn-sm submit mr-1"><wicket:t>Save as Draft</wicket:t></button>
 			<button wicket:id="cancel" class="btn btn-sm btn-secondary">Cancel</button>
 		</form>
 	</wicket:fragment>

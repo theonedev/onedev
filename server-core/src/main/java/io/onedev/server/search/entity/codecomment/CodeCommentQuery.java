@@ -5,7 +5,6 @@ import static io.onedev.server.model.CodeComment.NAME_CREATE_DATE;
 import static io.onedev.server.model.CodeComment.NAME_LAST_ACTIVITY_DATE;
 import static io.onedev.server.model.CodeComment.NAME_PATH;
 import static io.onedev.server.model.CodeComment.NAME_REPLY;
-import static io.onedev.server.model.CodeComment.NAME_REPLY_COUNT;
 import static io.onedev.server.model.CodeComment.QUERY_FIELDS;
 import static io.onedev.server.model.CodeComment.SORT_FIELDS;
 import static io.onedev.server.search.entity.EntitySort.Direction.ASCENDING;
@@ -14,8 +13,6 @@ import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.
 import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.CreatedBy;
 import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.CreatedByMe;
 import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.Is;
-import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.IsGreaterThan;
-import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.IsLessThan;
 import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.IsNot;
 import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.IsSince;
 import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.IsUntil;
@@ -27,7 +24,6 @@ import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.
 import static io.onedev.server.search.entity.codecomment.CodeCommentQueryParser.Unresolved;
 import static io.onedev.server.util.QueryUtils.getCommitId;
 import static io.onedev.server.util.QueryUtils.getDateValue;
-import static io.onedev.server.util.QueryUtils.getIntValue;
 import static io.onedev.server.util.QueryUtils.getUser;
 import static io.onedev.server.util.QueryUtils.getValue;
 
@@ -117,26 +113,19 @@ public class CodeCommentQuery extends EntityQuery<CodeComment> {
 
 					@Override
 					public Criteria<CodeComment> visitOperatorCriteria(OperatorCriteriaContext ctx) {
-						switch (ctx.operator.getType()) {
-							case Resolved:
-								return new ResolvedCriteria();
-							case Unresolved:
-								return new UnresolvedCriteria();
-							case MentionedMe:
-								if (!withCurrentUserCriteria)
-									throw new ExplicitException("Criteria '" + ctx.operator.getText() + "' is not supported here");
-								return new MentionedMeCriteria();
-							case CreatedByMe:
-								if (!withCurrentUserCriteria)
-									throw new ExplicitException("Criteria '" + ctx.operator.getText() + "' is not supported here");
-								return new CreatedByMeCriteria();
-							case RepliedByMe:
-								if (!withCurrentUserCriteria)
-									throw new ExplicitException("Criteria '" + ctx.operator.getText() + "' is not supported here");
-								return new RepliedByMeCriteria();
-							default:
-								throw new ExplicitException("Unexpected operator: " + ctx.operator.getText());
-						}
+						var operator = ctx.operator.getType();
+						if (operator == Resolved)
+							return new ResolvedCriteria();
+						if (operator == Unresolved)
+							return new UnresolvedCriteria();
+						if (!withCurrentUserCriteria)
+							throw new ExplicitException("Criteria '" + ctx.operator.getText() + "' is not supported here");
+						return switch (operator) {
+							case MentionedMe -> new MentionedMeCriteria();
+							case CreatedByMe -> new CreatedByMeCriteria();
+							case RepliedByMe -> new RepliedByMeCriteria();
+							default -> throw new ExplicitException("Unexpected operator: " + ctx.operator.getText());
+						};
 					}
 
 					@Override
@@ -188,10 +177,6 @@ public class CodeCommentQuery extends EntityQuery<CodeComment> {
 											throw new IllegalStateException();
 									}
 									break;
-								case IsLessThan:
-								case IsGreaterThan:
-									criterias.add(new ReplyCountCriteria(getIntValue(value), operator));
-									break;
 								case Contains:
 									switch (fieldName) {
 										case NAME_CONTENT:
@@ -206,16 +191,7 @@ public class CodeCommentQuery extends EntityQuery<CodeComment> {
 									break;
 								case Is:
 								case IsNot:
-									switch (fieldName) {
-										case NAME_PATH:
-											criterias.add(new PathCriteria(value, operator));
-											break;
-										case NAME_REPLY_COUNT:
-											criterias.add(new ReplyCountCriteria(getIntValue(value), operator));
-											break;
-										default:
-											throw new IllegalStateException();
-									}
+									criterias.add(new PathCriteria(value, operator));
 									break;
 								default:
 									throw new IllegalStateException();
@@ -285,18 +261,13 @@ public class CodeCommentQuery extends EntityQuery<CodeComment> {
 				if (!fieldName.equals(NAME_CREATE_DATE) && !fieldName.equals(NAME_LAST_ACTIVITY_DATE))
 					throw newOperatorException(fieldName, operator);
 				break;
-			case IsGreaterThan:
-			case IsLessThan:
-				if (!fieldName.equals(NAME_REPLY_COUNT))
-					throw newOperatorException(fieldName, operator);
-				break;
 			case Contains:
 				if (!fieldName.equals(NAME_CONTENT) && !fieldName.equals(NAME_REPLY))
 					throw newOperatorException(fieldName, operator);
 				break;
 			case Is:
 			case IsNot:
-				if (!fieldName.equals(NAME_REPLY_COUNT) && !fieldName.equals(NAME_PATH))
+				if (!fieldName.equals(NAME_PATH))
 					throw newOperatorException(fieldName, operator);
 				break;
 		}

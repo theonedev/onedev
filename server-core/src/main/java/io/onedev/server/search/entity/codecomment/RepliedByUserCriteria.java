@@ -32,15 +32,18 @@ public class RepliedByUserCriteria extends Criteria<CodeComment> {
 		Subquery<CodeCommentReply> replyQuery = query.subquery(CodeCommentReply.class);
 		Root<CodeCommentReply> reply = replyQuery.from(CodeCommentReply.class);
 		replyQuery.select(reply);
-		replyQuery.where(builder.and(
+		var predicate = builder.and(
 				builder.equal(reply.get(CodeCommentReply.PROP_COMMENT), from),
-				builder.equal(reply.get(CodeCommentReply.PROP_USER), user)));
-		return builder.exists(replyQuery);
+				builder.equal(reply.get(CodeCommentReply.PROP_USER), user));
+		if (!user.equals(User.get()))
+			predicate = builder.and(predicate, builder.isFalse(reply.get(CodeCommentReply.PROP_DRAFT)));
+		return builder.exists(replyQuery.where(predicate));
 	}
 
 	@Override
 	public boolean matches(CodeComment comment) {
-		return comment.getReplies().stream().anyMatch(it->it.getUser().equals(user));
+		var viewer = User.get();
+		return comment.getReplies().stream().anyMatch(it -> it.getUser().equals(user) && it.isVisibleTo(viewer));
 	}
 
 	@Override

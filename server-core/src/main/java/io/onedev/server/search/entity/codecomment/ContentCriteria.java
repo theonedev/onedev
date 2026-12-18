@@ -28,13 +28,13 @@ public class ContentCriteria extends Criteria<CodeComment> {
 	@Override
 	public Predicate getPredicate(@Nullable ProjectScope projectScope, CriteriaQuery<?> query, From<CodeComment, CodeComment> from, CriteriaBuilder builder) {
 		Expression<String> attribute = from.get(CodeComment.PROP_CONTENT);
-		return builder.like(builder.lower(attribute), "%" + value.toLowerCase().replace('*', '%') + "%");
+		return builder.and(builder.isFalse(from.get(CodeComment.PROP_DRAFT)),
+				builder.like(builder.lower(attribute), "%" + value.toLowerCase().replace('*', '%') + "%"));
 	}
 
 	@Override
 	public boolean matches(CodeComment comment) {
-		String content = comment.getContent();
-		return WildcardUtils.matchString("*" + value.toLowerCase() + "*", content);
+		return !comment.isDraft() && WildcardUtils.matchString("*" + value.toLowerCase() + "*", comment.getContent());
 	}
 
 	@Override

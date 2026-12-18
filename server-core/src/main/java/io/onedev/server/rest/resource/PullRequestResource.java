@@ -203,7 +203,7 @@ public class PullRequestResource {
 		PullRequest pullRequest = pullRequestService.load(requestId);
 		if (!SecurityUtils.canReadCode(pullRequest.getProject()))
 			throw new UnauthorizedException();
-		return pullRequest.getCodeComments();
+		return pullRequest.getVisibleCodeComments(SecurityUtils.getUser());
 	}
 
 	@Api(order=600)

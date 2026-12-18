@@ -293,7 +293,7 @@ onedev.server.markdown = {
 
 		function getSubmit() {
 			return getForm()
-					.find(">.btn-primary, :last-child>.btn-primary")
+					.find(">.btn-primary, :last-child>.btn-primary, >.default-submit")
 					.not("[disabled=disabled]");
 		}
 		

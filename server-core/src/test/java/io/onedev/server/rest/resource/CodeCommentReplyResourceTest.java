@@ -105,6 +105,19 @@ class CodeCommentReplyResourceTest extends HibernateValidationTestSupport {
 	}
 
 	@Test
+	void directDraftReplyAccessRequiresCodeReadPermission() {
+		var reply = existingReply();
+		reply.setDraft(true);
+		assertSame(reply, resource.getReply(3L));
+		var other = new User();
+		security.when(SecurityUtils::getUser).thenReturn(other);
+		security.when(SecurityUtils::getAuthUser).thenReturn(other);
+		assertSame(reply, resource.getReply(3L));
+		security.when(() -> SecurityUtils.canReadCode(comment.getProject())).thenReturn(false);
+		assertThrows(UnauthorizedException.class, () -> resource.getReply(3L));
+	}
+
+	@Test
 	void enforcesReadAndModificationPermissions() {
 		var reply = existingReply();
 		assertThrows(UnauthorizedException.class, () -> resource.updateReply(3L, "Updated"));
