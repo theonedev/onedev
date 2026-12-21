@@ -76,3 +76,6 @@ or require immediate revocation within that session.
 Run `./dev.sh prod` from repository root to start dev server if you want to 
 do some tasks with the live instance. Make sure to stop it by running 
 `./dev.sh stop` after tasks are finished.
+
+When setting up or accessing the dev server, always use the username `admin`
+and password `admin` unless the user explicitly specifies otherwise.
