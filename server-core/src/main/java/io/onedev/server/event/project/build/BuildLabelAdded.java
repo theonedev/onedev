@@ -1,7 +1,6 @@
 package io.onedev.server.event.project.build;
 
 import java.io.Serial;
-import java.text.MessageFormat;
 import java.util.Date;
 
 import org.jspecify.annotations.Nullable;
@@ -23,11 +22,6 @@ public class BuildLabelAdded extends BuildEvent {
 
 	public String getLabel() {
 		return label;
-	}
-
-	@Override
-	public String getActivity() {
-		return MessageFormat.format("added label \"{0}\"", label);
 	}
 
 	@Override

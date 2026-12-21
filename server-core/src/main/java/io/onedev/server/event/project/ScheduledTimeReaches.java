@@ -21,9 +21,4 @@ public class ScheduledTimeReaches extends ProjectEvent {
 		return branch;
 	}
 
-	@Override
-	public String getActivity() {
-		return "Scheduled time reaches ";
-	}
-
 }

@@ -7,10 +7,11 @@ import io.onedev.server.OneDev;
 import io.onedev.server.event.project.ProjectEvent;
 import io.onedev.server.model.Workspace;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.Activity;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.workspace.WorkspaceService;
 
-public abstract class WorkspaceEvent extends ProjectEvent {
+public abstract class WorkspaceEvent extends ProjectEvent implements Activity {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
@@ -24,6 +25,11 @@ public abstract class WorkspaceEvent extends ProjectEvent {
 
 	public Workspace getWorkspace() {
 		return OneDev.getInstance(WorkspaceService.class).load(workspaceId);
+	}
+
+	protected String getWorkspaceDescription() {
+		var workspace = getWorkspace();
+		return workspace.getUser().getDisplayName() + "'s workspace on " + workspace.getOnDescription();
 	}
 
 	@Override

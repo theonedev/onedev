@@ -1,10 +1,12 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
-import java.text.MessageFormat;
 import java.util.Date;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.UserService;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
@@ -22,8 +24,13 @@ public class PullRequestReviewRequested extends PullRequestEvent {
 	}
 	
 	@Override
-	public String getActivity() {
-		return MessageFormat.format("requested review from {0}", getReviewer().getDisplayName());
+	public String getActivityTitle() {
+		return "Review requested";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("requested a review from " + getReviewer().getDisplayName());
 	}
 
 	public User getReviewer() {

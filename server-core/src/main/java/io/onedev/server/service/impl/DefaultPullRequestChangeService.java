@@ -39,6 +39,7 @@ import io.onedev.server.model.support.pullrequest.changedata.PullRequestTitleCha
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestWorkInProgressChangeData;
 import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.service.PullRequestChangeService;
+import io.onedev.server.service.PullRequestCommentService;
 import io.onedev.server.service.PullRequestService;
 
 @Singleton
@@ -51,23 +52,32 @@ public class DefaultPullRequestChangeService extends BaseEntityService<PullReque
 	@Inject
 	private ListenerRegistry listenerRegistry;
 
+	@Inject
+	private PullRequestCommentService commentService;
+
 	@Transactional
 	@Override
 	public void create(PullRequestChange change, @Nullable String note) {
+		createWithoutEvent(change, note);
+		listenerRegistry.post(new PullRequestChanged(change, note));
+	}
+
+	@Transactional
+	@Override
+	public @Nullable PullRequestComment createWithoutEvent(PullRequestChange change, @Nullable String note) {
 		Preconditions.checkState(change.isNew());
 		dao.persist(change);
 		change.getRequest().getChanges().add(change);
-		if (note != null && change.getUser() != null) {
+		if (note != null) {
 			PullRequestComment comment = new PullRequestComment();
 			comment.setContent(note);
 			comment.setUser(change.getUser());
 			comment.setRequest(change.getRequest());
 			comment.setDate(new DateTime(change.getDate()).minusSeconds(1).toDate());
-			dao.persist(comment);
-			comment.getRequest().setCommentCount(comment.getRequest().getCommentCount()+1);
+			commentService.createWithoutEvent(comment);
+			return comment;
 		}
-		
-		listenerRegistry.post(new PullRequestChanged(change, note));
+		return null;
 	}
 	
 	@Transactional

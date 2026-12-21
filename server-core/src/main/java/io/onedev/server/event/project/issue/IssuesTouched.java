@@ -23,10 +23,5 @@ public class IssuesTouched extends ProjectEvent {
 	public Collection<Long> getIssueIds() {
 		return issueIds;
 	}
-
-	@Override
-	public String getActivity() {
-		return "touched";
-	}
 	
 }

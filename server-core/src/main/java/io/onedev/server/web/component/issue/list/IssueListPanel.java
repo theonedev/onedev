@@ -81,7 +81,6 @@ import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueSchedule;
 import io.onedev.server.model.Iteration;
 import io.onedev.server.model.Project;
-import io.onedev.server.model.support.LastActivity;
 import io.onedev.server.model.support.administration.GlobalIssueSetting;
 import io.onedev.server.model.support.issue.field.spec.DateField;
 import io.onedev.server.model.support.issue.field.spec.FieldSpec;
@@ -103,7 +102,6 @@ import io.onedev.server.service.IssueWatchService;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.timetracking.TimeTrackingService;
-import io.onedev.server.util.DateUtils;
 import io.onedev.server.util.LinkDescriptor;
 import io.onedev.server.util.ProjectScope;
 import io.onedev.server.util.facade.ProjectCache;
@@ -126,6 +124,7 @@ import io.onedev.server.web.component.issue.operation.TransitionMenuLink;
 import io.onedev.server.web.component.issue.progress.IssueProgressPanel;
 import io.onedev.server.web.component.issue.progress.QueriedIssuesProgressPanel;
 import io.onedev.server.web.component.issue.title.IssueTitlePanel;
+import io.onedev.server.web.component.lastactivity.LastActivityPanel;
 import io.onedev.server.web.component.link.DropdownLink;
 import io.onedev.server.web.component.menu.MenuItem;
 import io.onedev.server.web.component.menu.MenuLink;
@@ -138,7 +137,6 @@ import io.onedev.server.web.component.savedquery.SavedQueriesLink;
 import io.onedev.server.web.component.savedquery.SavedQueriesOpened;
 import io.onedev.server.web.component.sortedit.SortEditPanel;
 import io.onedev.server.web.component.user.ident.Mode;
-import io.onedev.server.web.component.user.ident.UserIdentPanel;
 import io.onedev.server.web.component.watchstatus.WatchStatusPanel;
 import io.onedev.server.web.editable.BeanContext;
 import io.onedev.server.web.page.project.issues.create.NewIssuePage;
@@ -2054,14 +2052,7 @@ public abstract class IssueListPanel extends Panel {
 				}
 				fragment.add(fieldsView);
 				
-				LastActivity lastActivity = issue.getLastActivity();
-				if (lastActivity.getUser() != null)
-					fragment.add(new UserIdentPanel("user", lastActivity.getUser(), Mode.NAME));
-				else
-					fragment.add(new WebMarkupContainer("user").setVisible(false));
-				fragment.add(new Label("activity", lastActivity.getDescription()));
-				fragment.add(new Label("date", DateUtils.formatAge(lastActivity.getDate()))
-						.add(new AttributeAppender("data-tippy-content", DateUtils.formatDateTime(lastActivity.getDate()))));
+				fragment.add(new LastActivityPanel("lastActivity", issue.getLastActivity()));
 
 				fragment.add(new ListView<Issue>("linkedIssues", new LoadableDetachableModel<>() {
 

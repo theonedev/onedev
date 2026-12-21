@@ -1,26 +1,24 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 
-import org.jspecify.annotations.Nullable;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class PullRequestMergeData extends PullRequestChangeData {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	private final String reason;
-	
-	public PullRequestMergeData(@Nullable String reason) {
-		this.reason = reason;
-	}
-	
 	@Override
-	public String getActivity() {
-		if (reason != null) 
-			return reason;
-		else 
-			return "merged";
+	public String getActivityTitle() {
+		return "Merged";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("merged");
 	}
 
 }

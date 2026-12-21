@@ -1,7 +1,6 @@
 package io.onedev.server.notification;
 
 import com.google.common.collect.Lists;
-import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.project.RefUpdated;
 import io.onedev.server.git.GitUtils;
@@ -112,17 +111,18 @@ public class CommitNotificationManager {
 						project.getPath(), 
 						GitUtils.abbreviateSHA(commit.name()), 
 						commit.getShortMessage(),
-						StringUtils.capitalize(event.getActivity()));
+						event.getActivityTitle());
 
 				String url = urlService.urlFor(project, commit, true);
-				String summary = String.format("Commit authored by %s", commit.getAuthorIdent().getName());
+				String summary = "%s with a commit by %s".formatted(
+						event.getActivityDescription().withoutActor(), commit.getAuthorIdent().getName());
 
 				String threadingReferences = "<commit-" + commit.name() + "@onedev>";
 				
 				if (!notifyEmails.isEmpty()) {
+					var body = getEmailBody(event, summary, url, false, null);
 					mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), notifyEmails, subject,
-							getEmailBody(true, event, summary, event.getHtmlBody(), url, false, null),
-							getEmailBody(false, event, summary, event.getTextBody(), url, false, null),
+							body.html(), body.text(),
 							null, commit.getAuthorIdent().getName(), threadingReferences);
 				}
 			}

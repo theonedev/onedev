@@ -25,15 +25,10 @@ import com.vladsch.flexmark.formatter.NodeFormatterContext;
 import com.vladsch.flexmark.formatter.NodeFormattingHandler;
 import com.vladsch.flexmark.formatter.NodeFormattingHandler.CustomNodeFormatter;
 
-import io.onedev.server.event.project.ProjectEvent;
 import io.onedev.server.markdown.MarkdownFormatter;
-import io.onedev.server.notification.ActivityDetail;
 import io.onedev.server.notification.ChannelNotificationManager;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.util.CollectionUtils;
-import io.onedev.server.util.commenttext.CommentText;
-import io.onedev.server.util.commenttext.MarkdownText;
-import io.onedev.server.util.commenttext.PlainText;
 
 @Singleton
 public class SlackNotificationManager extends ChannelNotificationManager<SlackNotificationSetting> {
@@ -53,93 +48,97 @@ public class SlackNotificationManager extends ChannelNotificationManager<SlackNo
 		markdown.append(">");
 	}
 
+	private String formatMarkdown(String markdown) {
+		Set<NodeFormattingHandler<?>> handlers = new HashSet<>();
+		handlers.add(new NodeFormattingHandler<>(Emphasis.class, new CustomNodeFormatter<Emphasis>() {
+
+			@Override
+			public void render(@NotNull Emphasis node, @NotNull NodeFormatterContext context,
+							   @NotNull MarkdownWriter markdown) {
+				markdown.append("_");
+				context.renderChildren(node);
+				markdown.append("_");
+			}
+
+		}));
+		handlers.add(new NodeFormattingHandler<>(StrongEmphasis.class, new CustomNodeFormatter<StrongEmphasis>() {
+
+			@Override
+			public void render(@NotNull StrongEmphasis node, @NotNull NodeFormatterContext context,
+							   @NotNull MarkdownWriter markdown) {
+				markdown.append("*");
+				context.renderChildren(node);
+				markdown.append("*");
+			}
+
+		}));
+		handlers.add(new NodeFormattingHandler<>(Link.class, new CustomNodeFormatter<Link>() {
+
+			@Override
+			public void render(@NotNull Link node, @NotNull NodeFormatterContext context,
+							   @NotNull MarkdownWriter markdown) {
+				renderInlineLink(node, context, markdown);
+			}
+
+		}));
+		handlers.add(new NodeFormattingHandler<>(Image.class, new CustomNodeFormatter<Image>() {
+
+			@Override
+			public void render(@NotNull Image node, @NotNull NodeFormatterContext context,
+							   @NotNull MarkdownWriter markdown) {
+				renderInlineLink(node, context, markdown);
+			}
+
+		}));
+
+		return MarkdownFormatter.format(markdown, handlers);
+	}
+
+	private List<Section> renderSections(List<Section> sections) {
+		var formatted = new ArrayList<Section>();
+		for (var section : sections) {
+			var text = switch (section.type()) {
+				case TEXT -> section.text();
+				case MARKDOWN -> formatMarkdown(section.text());
+				case CODE -> fencedCode(section.text().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"));
+			};
+			formatted.add(section.withText(text));
+		}
+		return formatted;
+	}
+
 	@Override
-	protected void post(HttpPost post, String title, ProjectEvent event) {
+	protected void post(HttpPost post, Message message) {
 		List<Object> blocks = new ArrayList<>();
 
+		// Slack limits header blocks to 150 characters. Keep longer titles intact.
+		var useHeader = message.summary() != null && message.title().length() <= 150;
 		blocks.add(CollectionUtils.newHashMap(
-				"type", "section",
+				"type", useHeader ? "header" : "section",
 				"text", CollectionUtils.newHashMap(
 						"type", "plain_text",
-						"text", title)));
+						"text", message.title())));
 
-		ActivityDetail activityDetail = event.getActivityDetail();
-		if (activityDetail != null) {
+		// Reserve a block each for the title and the link.
+		var body = renderBody(message, this::renderSections, sections ->
+				sections.size() <= 48 && sections.stream().allMatch(it -> it.text().length() <= 3000));
+		for (var section : body) {
 			blocks.add(CollectionUtils.newHashMap(
 					"type", "section",
 					"text", CollectionUtils.newHashMap(
-							"type", "plain_text",
-							"text", activityDetail.getTextVersion())));
-		}
-
-		CommentText commentText = event.getCommentText();
-		if (commentText instanceof MarkdownText) {
-			String markdown = commentText.getPlainContent();
-
-			Set<NodeFormattingHandler<?>> handlers = new HashSet<>();
-			handlers.add(new NodeFormattingHandler<>(Emphasis.class, new CustomNodeFormatter<Emphasis>() {
-
-				@Override
-				public void render(@NotNull Emphasis node, @NotNull NodeFormatterContext context,
-								   @NotNull MarkdownWriter markdown) {
-					markdown.append("_");
-					context.renderChildren(node);
-					markdown.append("_");
-				}
-
-			}));
-			handlers.add(new NodeFormattingHandler<>(StrongEmphasis.class, new CustomNodeFormatter<StrongEmphasis>() {
-
-				@Override
-				public void render(@NotNull StrongEmphasis node, @NotNull NodeFormatterContext context,
-								   @NotNull MarkdownWriter markdown) {
-					markdown.append("*");
-					context.renderChildren(node);
-					markdown.append("*");
-				}
-
-			}));
-			handlers.add(new NodeFormattingHandler<>(Link.class, new CustomNodeFormatter<Link>() {
-
-				@Override
-				public void render(@NotNull Link node, @NotNull NodeFormatterContext context,
-								   @NotNull MarkdownWriter markdown) {
-					renderInlineLink(node, context, markdown);
-				}
-
-			}));
-			handlers.add(new NodeFormattingHandler<>(Image.class, new CustomNodeFormatter<Image>() {
-
-				@Override
-				public void render(@NotNull Image node, @NotNull NodeFormatterContext context,
-								   @NotNull MarkdownWriter markdown) {
-					renderInlineLink(node, context, markdown);
-				}
-
-			}));
-
-			blocks.add(CollectionUtils.newHashMap(
-					"type", "section",
-					"text", CollectionUtils.newHashMap(
-							"type", "mrkdwn",
-							"text", MarkdownFormatter.format(markdown, handlers))));
-		} else if (commentText instanceof PlainText) {
-			blocks.add(CollectionUtils.newHashMap(
-					"type", "section",
-					"text", CollectionUtils.newHashMap(
-							"type", "plain_text",
-							"text", commentText.getPlainContent())));
+							"type", section.type() == SectionType.TEXT ? "plain_text" : "mrkdwn",
+							"text", section.text())));
 		}
 
 		blocks.add(CollectionUtils.newHashMap(
 				"type", "section",
 				"text", CollectionUtils.newHashMap(
 						"type", "mrkdwn",
-						"text", "<" + event.getUrl() + "|Click here for details>")));
+						"text", "<" + message.event().getUrl() + "|Click here for details>")));
 
 		try {
 			var json = objectMapper.writeValueAsString(CollectionUtils.newHashMap(
-					"text", title,
+					"text", message.fallbackText(),
 					"blocks", blocks));
 			post.setEntity(new StringEntity(json, ContentType.APPLICATION_JSON));
 		} catch (JsonProcessingException e) {

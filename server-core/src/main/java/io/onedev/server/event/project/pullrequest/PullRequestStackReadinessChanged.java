@@ -24,12 +24,8 @@ public class PullRequestStackReadinessChanged extends ProjectEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "pull request stack readiness changed";
-	}
-
-	@Override
 	public boolean isMinor() {
 		return true;
 	}
+
 }

@@ -40,10 +40,5 @@ public class IssuesCopied extends ProjectEvent {
 	public Map<Long, Long> getIssueIdMapping() {
 		return issueIdMapping;
 	}
-
-	@Override
-	public String getActivity() {
-		return "copied";
-	}
 	
 }

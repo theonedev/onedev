@@ -1,10 +1,13 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.onedev.server.buildspecmodel.inputspec.Input;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 public class IssueStateChangeData extends IssueFieldChangeData {
@@ -48,8 +51,13 @@ public class IssueStateChangeData extends IssueFieldChangeData {
 	}
 
 	@Override
-	public String getActivity() {
-		return "changed state to '" + newState + "'";
+	public String getActivityTitle() {
+		return "State changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the state");
 	}
 	
 	@Override

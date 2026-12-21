@@ -1,9 +1,12 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.HashMap;
 import java.util.Map;
 
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.notification.ActivityDetail;
 
@@ -22,8 +25,13 @@ public class PullRequestMergeStrategyChangeData extends PullRequestChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed merge strategy";
+	public String getActivityTitle() {
+		return "Merge strategy changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the merge strategy");
 	}
 
 	@Override

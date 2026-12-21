@@ -1,9 +1,12 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.statement;
+
 import java.io.Serial;
 import java.util.Date;
 
 import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class PullRequestReconciliationFailed extends PullRequestEvent {
 	
@@ -20,8 +23,13 @@ public class PullRequestReconciliationFailed extends PullRequestEvent {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "reconciliation failed";
+	public String getActivityTitle() {
+		return "Reconciliation failed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return statement("Reconciliation failed");
 	}
 
 }

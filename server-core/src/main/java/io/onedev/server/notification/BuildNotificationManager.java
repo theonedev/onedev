@@ -106,10 +106,9 @@ public class BuildNotificationManager implements Serializable {
 			
 			String url = urlService.urlFor(build, true);
 			String threadingReferences = "<" + build.getProject().getPath() + "-build-" + build.getNumber() + "@onedev>";
-			String htmlBody = getEmailBody(true, event, summary, null, url, false, null);
-			String textBody = getEmailBody(false, event, summary, null, url, false, null);
-			mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), emails, subject, htmlBody,
-					textBody, null, null, threadingReferences);
+			var body = getEmailBody(event, summary, url, false, null);
+			mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), emails, subject,
+					body.html(), body.text(), null, null, threadingReferences);
 		}
 	}
 	

@@ -3,10 +3,9 @@ package io.onedev.server.rest.resource;
 import static org.mockito.Mockito.*;
 
 import org.apache.commons.lang3.reflect.FieldUtils;
+import org.apache.shiro.subject.Subject;
 import org.junit.jupiter.api.Test;
 
-import io.onedev.server.model.Project;
-import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.model.User;
 import io.onedev.server.security.SecurityUtils;
@@ -22,21 +21,17 @@ class PullRequestResourceTest {
 		var reviews = mock(PullRequestReviewService.class);
 		FieldUtils.writeField(resource, "pullRequestUpdateService", updates, true);
 		FieldUtils.writeField(resource, "pullRequestReviewService", reviews, true);
-		var user = new User();
-		var project = new Project();
-		var request = new PullRequest();
-		request.setTargetProject(project);
+		var subject = mock(Subject.class);
 		var update = new PullRequestUpdate();
 		update.setId(3L);
-		update.setRequest(request);
 		when(updates.load(3L)).thenReturn(update);
 		try (var security = mockStatic(SecurityUtils.class)) {
-			security.when(SecurityUtils::getUser).thenReturn(user);
+			security.when(SecurityUtils::getSubject).thenReturn(subject);
+			security.when(() -> SecurityUtils.getUser(subject)).thenReturn(new User());
 			resource.approve(3L, " looks good ");
 			resource.requestForChanges(3L, " please revise ");
-			security.verify(() -> SecurityUtils.checkWorkOnProject(project), times(2));
-			verify(reviews).approve(user, update, "looks good");
-			verify(reviews).requestChanges(user, update, "please revise");
+			verify(reviews).submitDecision(eq(subject), eq(update), eq(true), argThat(note -> "looks good".equals(note.get())));
+			verify(reviews).submitDecision(eq(subject), eq(update), eq(false), argThat(note -> "please revise".equals(note.get())));
 		}
 	}
 

@@ -1,5 +1,7 @@
 package io.onedev.server.event.project.issue;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Date;
 
@@ -8,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import io.onedev.server.OneDev;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.UserService;
 
 public class IssueBranchCreated extends IssueEvent {
@@ -32,8 +35,13 @@ public class IssueBranchCreated extends IssueEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "branch '" + branch + "' created";
+	public String getActivityTitle() {
+		return "Branch created";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("created branch '" + branch + "'");
 	}
 
 	@Override

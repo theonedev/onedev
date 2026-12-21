@@ -1,6 +1,9 @@
 package io.onedev.server.event.project.codecomment;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import io.onedev.server.model.CodeCommentReply;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.security.SecurityUtils;
 
 import java.io.Serial;
@@ -28,8 +31,13 @@ public class CodeCommentReplyDeleted extends CodeCommentEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "reply deleted";
+	public String getActivityTitle() {
+		return "Reply deleted";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("deleted a reply", "A reply was deleted");
 	}
 
 }

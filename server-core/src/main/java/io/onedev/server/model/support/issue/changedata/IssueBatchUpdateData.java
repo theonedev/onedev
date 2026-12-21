@@ -1,5 +1,7 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,6 +11,7 @@ import java.util.stream.Collectors;
 import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.model.Iteration;
 import io.onedev.server.buildspecmodel.inputspec.Input;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class IssueBatchUpdateData extends IssueFieldChangeData {
 
@@ -87,8 +90,18 @@ public class IssueBatchUpdateData extends IssueFieldChangeData {
 	}
 
 	@Override
-	public String getActivity() {
-		return "batch edited";
+	public String getActivityTitle() {
+		return "Batch edited";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("edited this issue as part of a batch");
+	}
+
+	@Override
+	public ActivityDescription getShortActivityDescription() {
+		return action("made a batch edit");
 	}
 	
 }

@@ -4,12 +4,13 @@ import java.io.Serial;
 import java.util.Date;
 
 import io.onedev.server.OneDev;
-import io.onedev.server.service.CodeCommentService;
+import io.onedev.server.event.project.CodeSnippetSupport;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
+import io.onedev.server.service.CodeCommentService;
 
-public abstract class PullRequestCodeCommentEvent extends PullRequestEvent {
+public abstract class PullRequestCodeCommentEvent extends PullRequestEvent implements CodeSnippetSupport.SingleComment {
 
 	@Serial
 	private static final long serialVersionUID = 1L;

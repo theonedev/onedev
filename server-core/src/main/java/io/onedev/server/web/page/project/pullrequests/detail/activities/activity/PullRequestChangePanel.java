@@ -34,7 +34,7 @@ class PullRequestChangePanel extends Panel {
 		PullRequestChange change = getChange();
 
 		add(new UserIdentPanel("user", change.getUser(), Mode.AVATAR_AND_NAME));
-		add(new Label("description", change.getData().getActivity()));
+		add(new Label("description", change.getData().getActivityDescription().action()));
 
 		add(new Label("age", DateUtils.formatAge(change.getDate()))
 			.add(new AttributeAppender("data-tippy-content", DateUtils.formatDateTime(change.getDate()))));

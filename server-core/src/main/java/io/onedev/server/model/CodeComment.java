@@ -6,11 +6,13 @@ import static io.onedev.server.search.entity.EntitySort.Direction.DESCENDING;
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import io.onedev.server.model.support.CompareContext;
@@ -39,6 +41,7 @@ import io.onedev.server.model.support.ProjectBelonging;
 import io.onedev.server.search.entity.SortField;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.UserService;
+import io.onedev.server.util.CodeCommentSnippet;
 import io.onedev.server.xodus.VisitInfoService;
 
 @Entity
@@ -139,6 +142,8 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	private String uuid = UUID.randomUUID().toString();
 	
 	private transient Collection<User> participants;
+
+	private transient Optional<CodeCommentSnippet> snippet;
 	
 	@Override
 	public Project getProject() {
@@ -179,6 +184,22 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 
 	public void setMark(Mark mark) {
 		this.mark = mark;
+		snippet = null;
+	}
+
+	public String getFileLocation() {
+		var range = mark.getRange();
+		var location = mark.getPath() + ":" + (range.getFromRow() + 1);
+		if (range.getToRow() != range.getFromRow())
+			location += "-" + (range.getToRow() + 1);
+		return location;
+	}
+
+	@Nullable
+	public CodeCommentSnippet getSnippet() {
+		if (snippet == null)
+			snippet = Optional.ofNullable(CodeCommentSnippet.of(getProject(), getMark()));
+		return snippet.orElse(null);
 	}
 
 	public Collection<CodeCommentReply> getReplies() {
@@ -187,6 +208,11 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 
 	public void setReplies(Collection<CodeCommentReply> replies) {
 		this.replies = replies;
+	}
+
+	public List<CodeCommentReply> getVisibleReplies(@Nullable User user) {
+		return getReplies().stream().filter(reply -> reply.isVisibleTo(user))
+				.sorted(Comparator.comparing(CodeCommentReply::getDate)).toList();
 	}
 
 	public Collection<PendingSuggestionApply> getPendingSuggestionApplies() {
@@ -273,10 +299,6 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 		return !gitService.hasObjects(project, mark.getCommitId());
 	}
 
-	public static String getChangeObservable(Long commentId) {
-		return CodeComment.class.getName() + ":" + commentId;
-	}
-	
 	@Override
 	public Project getAttachmentProject() {
 		return project;

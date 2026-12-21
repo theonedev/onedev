@@ -38,7 +38,6 @@ import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
-import io.onedev.server.OneDev;
 import io.onedev.server.persistence.dao.Order;
 import io.onedev.server.persistence.dao.Restrictions;
 import org.hibernate.query.Query;
@@ -264,11 +263,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 		issue.setTotalEstimatedTime(issue.getOwnEstimatedTime());
 		issue.setSubmitDate(new Date());
 		
-		LastActivity lastActivity = new LastActivity();
-		lastActivity.setUser(issue.getSubmitter());
-		lastActivity.setDescription("opened");
-		lastActivity.setDate(issue.getSubmitDate());
-		issue.setLastActivity(lastActivity);
+		issue.setLastActivity(new LastActivity(issue.getSubmitter(), issue.getSubmitDate(), IssueOpened.DESCRIPTION));
 
 		issue.addMissingFields(settingService.getIssueSetting().getPromptFieldsUponIssueOpen(issue.getProject()));
 		issue.validateFields();
@@ -400,7 +395,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 	@Listen
 	public void on(IssueEvent event) {
 		if (!(event instanceof IssueOpened || event.isMinor()))
-			event.getIssue().setLastActivity(event.getLastUpdate());
+			event.getIssue().setLastActivity(event.getLastActivity());
 	}
 	
 	@Sessional
@@ -1209,11 +1204,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 			stub.setSubmitter(stubInfo.getSubmitter());
 			stub.setSubmitDate(stubInfo.getSubmitDate());
 			stub.setConfidential(stubInfo.isConfidential());
-			LastActivity stubLastActivity = new LastActivity();
-			stubLastActivity.setUser(user);
-			stubLastActivity.setDescription("moved");
-			stubLastActivity.setDate(new Date());
-			stub.setLastActivity(stubLastActivity);
+			stub.setLastActivity(new LastActivity(user, new Date(), IssuesMoved.DESCRIPTION));
 			stub.setMovedTo(movedIssue);
 			movedIssue.getMovedFrom().add(stub);
 			dao.persist(stub);

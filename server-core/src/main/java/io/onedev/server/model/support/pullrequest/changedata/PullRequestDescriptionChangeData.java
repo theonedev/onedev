@@ -1,5 +1,8 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 import org.jspecify.annotations.Nullable;
@@ -34,8 +37,13 @@ public class PullRequestDescriptionChangeData extends PullRequestChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed description";
+	public String getActivityTitle() {
+		return "Description changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the description");
 	}
 
 	@Override

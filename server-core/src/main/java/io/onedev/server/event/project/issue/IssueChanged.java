@@ -1,6 +1,7 @@
 package io.onedev.server.event.project.issue;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.IssueChangeService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.model.Group;
@@ -67,8 +68,18 @@ public class IssueChanged extends IssueEvent implements ProjectScopedCommitAware
 	}
 
 	@Override
-	public String getActivity() {
-		return getChange().getData().getActivity();
+	public String getActivityTitle() {
+		return getChange().getData().getActivityTitle();
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return getChange().getData().getActivityDescription();
+	}
+
+	@Override
+	public ActivityDescription getShortActivityDescription() {
+		return getChange().getData().getShortActivityDescription();
 	}
 
 	@Override

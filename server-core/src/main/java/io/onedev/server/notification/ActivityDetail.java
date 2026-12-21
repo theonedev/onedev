@@ -31,6 +31,10 @@ import io.onedev.server.web.component.issue.referencedfrom.ReferencedFromIssuePa
 import io.onedev.server.web.component.pullrequest.referencedfrom.ReferencedFromPullRequestPanel;
 import io.onedev.server.web.page.project.ProjectPage;
 
+/**
+ * Describes an activity for the timeline and notifications. The event supplies
+ * the user's comment separately so each channel can format it independently.
+ */
 public class ActivityDetail implements Serializable {
 
 	@Serial
@@ -42,7 +46,7 @@ public class ActivityDetail implements Serializable {
 	
 	public ActivityDetail(String htmlVersion, String textVersion) {
 		this.htmlVersion = htmlVersion;
-		this.textVersion = textVersion;
+		this.textVersion = textVersion.stripTrailing();
 	}
 	
 	public String getHtmlVersion() {
@@ -52,7 +56,7 @@ public class ActivityDetail implements Serializable {
 	public String getTextVersion() {
 		return textVersion;
 	}
-	
+
 	public Component render(String componentId) {
 		return new Label(componentId, Emojis.getInstance().apply(htmlVersion)) {
 
@@ -78,9 +82,9 @@ public class ActivityDetail implements Serializable {
 		builder.append("  <thead>");
 		builder.append("    <tr>");
 		if (changes.size() != 1 || !hideNameIfOnlyOneRow) 
-			builder.append("      <th style='padding:0.4em 0.6em; border-bottom:1px solid #EBEDF3; font-size:0.9em; text-align:left;'>" + _T("Name") + "</th>");
-		builder.append("      <th style='padding:0.4em 0.6em; border-bottom:1px solid #EBEDF3; font-size:0.9em; text-align:left;'>" + _T("Previous Value") + "</th>");
-		builder.append("      <th style='padding:0.4em 0.6em; border-bottom:1px solid #EBEDF3; font-size:0.9em; text-align:left;'>" + _T("Current Value") + "</th>");
+			builder.append("      <th style='padding:0.4em 0.6em; border-bottom:1px solid #EBEDF3; font-size:0.9em; text-align:left;'>").append(_T("Name")).append("</th>");
+		builder.append("      <th style='padding:0.4em 0.6em; border-bottom:1px solid #EBEDF3; font-size:0.9em; text-align:left;'>").append(_T("Previous Value")).append("</th>");
+		builder.append("      <th style='padding:0.4em 0.6em; border-bottom:1px solid #EBEDF3; font-size:0.9em; text-align:left;'>").append(_T("Current Value")).append("</th>");
 		builder.append("    </tr>");
 		builder.append("  </thead>");
 		builder.append("  <tbody>");
@@ -88,18 +92,18 @@ public class ActivityDetail implements Serializable {
 			builder.append("<tr>");
 			if (changes.size() != 1 || !hideNameIfOnlyOneRow) { 
 				builder.append("  <td style='padding:0.4em 0.6em; font-size:0.9em; border-bottom:1px solid #EBEDF3; text-align:left;'>");
-				builder.append("<pre style='margin:0;'>" + HtmlEscape.escapeHtml5(change.getName()) + "</pre>");
+				builder.append("<pre style='margin:0;'>").append(HtmlEscape.escapeHtml5(change.getName())).append("</pre>");
 				builder.append("  </td>");
 			}
 			builder.append("  <td style='padding:0.4em 0.6em; font-size:0.9em; border-bottom:1px solid #EBEDF3; text-align:left;'>");
 			if (change.getOldValue() != null)
-				builder.append("<pre style='margin:0;'>" + HtmlEscape.escapeHtml5(change.getOldValue()) + "</pre>");
+				builder.append("<pre style='margin:0;'>").append(HtmlEscape.escapeHtml5(change.getOldValue())).append("</pre>");
 			else
 				builder.append("<i>empty</i>");
 			builder.append("  </td>");
 			builder.append("  <td style='padding:0.4em 0.6em; font-size:0.9em; border-bottom:1px solid #EBEDF3; font-size:0.9em; text-align:left;'>");
 			if (change.getNewValue() != null)
-				builder.append("<pre style='margin:0;'>" + HtmlEscape.escapeHtml5(change.getNewValue()) + "</pre>");
+				builder.append("<pre style='margin:0;'>").append(HtmlEscape.escapeHtml5(change.getNewValue())).append("</pre>");
 			else
 				builder.append("<i>empty</i>");
 			builder.append("  </td>");
@@ -211,8 +215,9 @@ public class ActivityDetail implements Serializable {
 
 	public static ActivityDetail referencedFrom(ProjectScopedCommit commit) {
 		RevCommit revCommit = commit.getProject().getRevCommit(commit.getCommitId(), true);
+		assert revCommit != null;
 		String url = OneDev.getInstance(UrlService.class).urlFor(commit.getProject(), commit.getCommitId(), true);
-		String htmlVersion = String.format("<div><a href='%s'>[%s] %s</a></div>",
+        String htmlVersion = String.format("<div><a href='%s'>[%s] %s</a></div>",
 				url, commit.getFQN(), HtmlEscape.escapeHtml5(revCommit.getShortMessage()));
 		String textVersion = String.format("[%s] %s\n", commit.getFQN(), revCommit.getShortMessage());
 

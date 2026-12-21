@@ -13,6 +13,7 @@ import io.onedev.server.web.component.taskbutton.TaskResult;
 import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 import jakarta.inject.Inject;
 import org.apache.shiro.authz.UnauthorizedException;
+import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.jspecify.annotations.Nullable;
@@ -47,10 +48,13 @@ public abstract class ManualMergePanel extends MergeOptionsPanel {
 	}
 
 	@Override
-	protected AjaxButton newSubmitButton(String id) {
-		if (!stacked)
-			return super.newSubmitButton(id);
+	protected Component newFooter(String id) {
+		if (stacked)
+			return newDefaultFooter(id, this::newMergeButton);
+		return super.newFooter(id);
+	}
 
+	private AjaxButton newMergeButton(String id) {
 		return new TaskButton(id) {
 
 			private @Nullable String commitMessage;

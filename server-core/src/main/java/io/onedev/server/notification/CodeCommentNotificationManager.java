@@ -1,13 +1,16 @@
 package io.onedev.server.notification;
 
+import static io.onedev.server.notification.NotificationUtils.canReceiveFullBody;
+import static io.onedev.server.notification.NotificationUtils.formatActivity;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toSet;
 
 import java.io.ObjectStreamException;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.Set;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -15,7 +18,6 @@ import jakarta.inject.Singleton;
 import com.google.common.collect.Lists;
 
 import io.onedev.commons.loader.ManagedSerializedForm;
-import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
@@ -65,35 +67,33 @@ public class CodeCommentNotificationManager implements Serializable {
 				}
 			}
 
-			Set<String> emailAddresses = notifyUsers.stream()
+			var addressesByAccess = notifyUsers.stream()
 					.filter(it -> it.getId() > 0
 							&& it.getType() != User.Type.AI
 							&& (!it.equals(event.getUser()) || it.isNotifyOwnEvents())
 							&& it.getPrimaryEmailAddress() != null
 							&& it.getPrimaryEmailAddress().isVerified())
-					.map(it -> it.getPrimaryEmailAddress().getValue())
-					.collect(toSet());
+					.collect(groupingBy(it -> canReceiveFullBody(event, it),
+							mapping(it -> it.getPrimaryEmailAddress().getValue(), toSet())));
 
-			if (!emailAddresses.isEmpty() && !(event instanceof CodeCommentEdited)) {
+			if (!addressesByAccess.isEmpty() && !(event instanceof CodeCommentEdited)) {
 				String url = event.getUrl();
 				String subject = String.format(
 						"[Code Comment %s:%s] %s",
 						event.getProject().getPath(), 
 						comment.getMark().getPath(),
-						StringUtils.capitalize(event.getActivity()));
+						event.getActivityTitle());
 
-				String summary = String.format(
-						"%s %s", 
-						event.getUser().getDisplayName(), event.getActivity());
+				var summary = formatActivity(event);
 
 				String threadingReferences = "<" + comment.getProject().getPath()
 						+ "-codecomment-" + comment.getId() + "@onedev>";
 
-				mailService.sendMailAsync(emailAddresses, Lists.newArrayList(),
-						Lists.newArrayList(), subject,
-						getEmailBody(true, event, summary, markdown != null ? markdown.getHtmlContent() : null, url, false, null),
-						getEmailBody(false, event, summary, markdown != null ? markdown.getContent() : null, url, false, null),
-						null, event.getUser().getDisplayName(), threadingReferences);
+				addressesByAccess.forEach((includeCode, addresses) -> {
+					var body = getEmailBody(event, summary, url, false, null, includeCode);
+					mailService.sendMailAsync(addresses, Lists.newArrayList(), Lists.newArrayList(), subject,
+							body.html(), body.text(), null, event.getUser().getDisplayName(), threadingReferences);
+				});
 			}
 		}
 	}

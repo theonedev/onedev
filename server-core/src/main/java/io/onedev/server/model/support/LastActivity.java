@@ -2,6 +2,7 @@ package io.onedev.server.model.support;
 
 import io.onedev.server.model.User;
 import jakarta.persistence.*;
+import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
@@ -13,6 +14,8 @@ public class LastActivity implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
+
+	private static final int MAX_DESCRIPTION_LEN = 255;
 
 	public static final String COLUMN_USER = "LAST_ACTIVITY_USER";
 	
@@ -29,8 +32,17 @@ public class LastActivity implements Serializable {
 	@Column(name=COLUMN_DATE, nullable=false)
 	private Date date;
 	
-	@Column(name= COLUMN_DESCRIPTION, nullable=false)
+	@Column(name=COLUMN_DESCRIPTION, nullable=false, length=MAX_DESCRIPTION_LEN)
 	private String description;
+
+	public LastActivity() {
+	}
+
+	public LastActivity(@Nullable User user, Date date, ActivityDescription description) {
+		this.user = user;
+		this.date = date;
+		setDescription(user != null ? description.action() : description.withoutActor());
+	}
 
 	@Nullable
 	public User getUser() {
@@ -54,7 +66,7 @@ public class LastActivity implements Serializable {
 	}
 
 	public void setDescription(String description) {
-		this.description = description;
+		this.description = StringUtils.abbreviate(description, MAX_DESCRIPTION_LEN);
 	}
 
 }

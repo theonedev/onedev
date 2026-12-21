@@ -1,11 +1,14 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.entityreference.ReferencedFromAware;
 import io.onedev.server.model.Group;
@@ -29,8 +32,13 @@ public class IssueReferencedFromPullRequestData extends IssueChangeData implemen
 	}
 
 	@Override
-	public String getActivity() {
-		return "referenced from pull request";
+	public String getActivityTitle() {
+		return "Referenced from a pull request";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("referenced this issue in a pull request");
 	}
 
 	@Override

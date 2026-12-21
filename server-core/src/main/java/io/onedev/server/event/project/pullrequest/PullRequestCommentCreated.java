@@ -1,9 +1,12 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.PullRequestCommentService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.model.PullRequestComment;
@@ -39,8 +42,13 @@ public class PullRequestCommentCreated extends PullRequestEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "commented";
+	public String getActivityTitle() {
+		return "Commented";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("commented", "A comment was added");
 	}
 
 	@Override

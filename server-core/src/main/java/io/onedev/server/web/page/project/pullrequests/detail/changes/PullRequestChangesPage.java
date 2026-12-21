@@ -595,10 +595,6 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 		pushState(partialPageRequestHandler, url.toString(), state);
 	}
 		
-	private RevisionDiffPanel getRevisionDiff() {
-		return (RevisionDiffPanel) get("content:revisionDiff");
-	}
-
 	private void newRevisionDiff(@Nullable AjaxRequestTarget target, WebMarkupContainer container) {
 		IModel<Boolean> blameModel = new IModel<>() {
 
@@ -710,6 +706,13 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 			@Override
 			protected PullRequest getPullRequest() {
 				return requestModel.getObject();
+			}
+
+			@Override
+			protected Component newToolbarExtension(String id) {
+				var fragment = new Fragment(id, "toolbarExtensionFrag", PullRequestChangesPage.this);
+				fragment.add(newPublishDraftsLink("publishDrafts", true));
+				return fragment;
 			}
 
 			@Override

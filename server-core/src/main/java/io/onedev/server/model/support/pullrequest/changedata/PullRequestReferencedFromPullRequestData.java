@@ -1,8 +1,11 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.entityreference.ReferencedFromAware;
 import io.onedev.server.model.PullRequest;
@@ -30,8 +33,13 @@ public class PullRequestReferencedFromPullRequestData
 	}
 	
 	@Override
-	public String getActivity() {
-		return "referenced from other pull request";
+	public String getActivityTitle() {
+		return "Referenced from another pull request";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("referenced this pull request in another pull request");
 	}
 
 	@Override

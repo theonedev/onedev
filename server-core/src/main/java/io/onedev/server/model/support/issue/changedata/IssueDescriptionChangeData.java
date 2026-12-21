@@ -1,7 +1,10 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import io.onedev.server.model.Group;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 import org.jspecify.annotations.Nullable;
@@ -33,8 +36,13 @@ public class IssueDescriptionChangeData extends IssueChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed description";
+	public String getActivityTitle() {
+		return "Description changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the description");
 	}
 
 	@Override

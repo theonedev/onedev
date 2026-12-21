@@ -118,7 +118,7 @@ class ContributingBranchesTest {
 		preview.setContributingBranches(Set.of(new ProjectScopedBranch(project, "feature"),
 				new ProjectScopedBranch(project, "topic"), new ProjectScopedBranch(project, "main")));
 		request.setMergePreview(preview);
-		change.setData(new PullRequestMergeData(null));
+		change.setData(new PullRequestMergeData());
 		var merge = spy(new PullRequestChanged(change, null));
 		doReturn(project).when(merge).getProject();
 

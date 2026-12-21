@@ -70,45 +70,20 @@ public class Mark implements Serializable {
 	public void setRange(PlanarRange range) {
 		this.range = range;
 	}
-	
-	public Mark() {
-	}
-	
-	public Mark(String commitHash, @Nullable String path, @Nullable PlanarRange range) {
-		this.commitHash = commitHash;
-		this.path = path;
-		this.range = range;
+
+	public static Mark of(String commitHash, String path, PlanarRange range) {
+		var  mark = new Mark();
+		mark.setCommitHash(commitHash);
+		mark.setPath(path);
+		mark.setRange(range);
+		return mark;
 	}
 	
 	@Override
 	public String toString() {
-		if (range != null) 
-			return commitHash + "~" + path + "~" + range;
-		else if (path != null)
-			return commitHash + "~" + path;
-		else
-			return commitHash;
+		return commitHash + "~" + path + "~" + range;
 	}
-	
-	@Nullable
-	public static Mark fromString(@Nullable String string) {
-		if (string != null) {
-			String commit = StringUtils.substringBefore(string, "~");
-			String path = null;
-			PlanarRange range = null;
-			String pathAndRange = StringUtils.substringAfter(string, "~");
-			if (pathAndRange.length() != 0) {
-				path = StringUtils.substringBeforeLast(pathAndRange, "~");
-				String rangeString = StringUtils.substringAfterLast(pathAndRange, "~");
-				if (rangeString.length() != 0)
-					range = new PlanarRange(rangeString);
-			}
-			return new Mark(commit, path, range);
-		} else {
-			return null;
-		}
-	}
-	
+
 	public BlobIdent getBlobIdent() {
 		return new BlobIdent(commitHash, path);
 	}

@@ -1,11 +1,14 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.IssueService;
 import io.onedev.server.entityreference.ReferencedFromAware;
 import io.onedev.server.model.Group;
@@ -29,8 +32,13 @@ public class IssueReferencedFromIssueData extends IssueChangeData implements Ref
 	}
 
 	@Override
-	public String getActivity() {
-		return "referenced from other issue";
+	public String getActivityTitle() {
+		return "Referenced from another issue";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("referenced this issue in another issue");
 	}
 
 	@Override

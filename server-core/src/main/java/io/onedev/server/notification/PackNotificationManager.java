@@ -74,10 +74,9 @@ public class PackNotificationManager {
 
 			String url = urlService.urlFor(pack, true);
 			String threadingReferences = "<" + pack.getProject().getPath() + "-pack-" + pack.getId() + "@onedev>";
-			String htmlBody = getEmailBody(true, event, summary, null, url, false, null);
-			String textBody = getEmailBody(false, event, summary, null, url, false, null);
-			mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), emails, subject, htmlBody,
-					textBody, null, null, threadingReferences);
+			var body = getEmailBody(event, summary, url, false, null);
+			mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), emails, subject,
+					body.html(), body.text(), null, null, threadingReferences);
 		}
 	}
 	

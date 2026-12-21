@@ -9,12 +9,12 @@ import java.util.Map;
 import io.onedev.server.OneDev;
 import io.onedev.server.service.IssueService;
 import io.onedev.server.service.UrlService;
-import io.onedev.server.event.project.ProjectEvent;
+import io.onedev.server.event.project.ActivityEvent;
 import io.onedev.server.model.Group;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.User;
 
-public abstract class IssueEvent extends ProjectEvent {
+public abstract class IssueEvent extends ActivityEvent {
 
 	@Serial
 	private static final long serialVersionUID = 1L;

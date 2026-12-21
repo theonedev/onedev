@@ -31,10 +31,5 @@ public class PullRequestDeleted extends ProjectEvent {
 	public Long getRequestId() {
 		return requestId;
 	}
-
-	@Override
-	public String getActivity() {
-		return "pull request deleted";
-	}
 	
 }

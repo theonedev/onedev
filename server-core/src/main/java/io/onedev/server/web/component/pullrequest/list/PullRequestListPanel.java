@@ -63,7 +63,6 @@ import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestLabel;
 import io.onedev.server.model.PullRequestReview;
 import io.onedev.server.model.PullRequestReview.Status;
-import io.onedev.server.model.support.LastActivity;
 import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.search.entity.EntityQuery;
 import io.onedev.server.search.entity.EntitySort;
@@ -77,7 +76,6 @@ import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.PullRequestReviewService;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.PullRequestWatchService;
-import io.onedev.server.util.DateUtils;
 import io.onedev.server.util.watch.WatchStatus;
 import io.onedev.server.web.WebConstants;
 import io.onedev.server.web.WebSession;
@@ -90,6 +88,7 @@ import io.onedev.server.web.component.datatable.ListNavigationToolbar;
 import io.onedev.server.web.component.datatable.selectioncolumn.SelectionColumn;
 import io.onedev.server.web.component.entity.labels.EntityLabelsPanel;
 import io.onedev.server.web.component.floating.FloatingPanel;
+import io.onedev.server.web.component.lastactivity.LastActivityPanel;
 import io.onedev.server.web.component.link.ActionablePageLink;
 import io.onedev.server.web.component.link.DropdownLink;
 import io.onedev.server.web.component.menu.MenuItem;
@@ -103,8 +102,6 @@ import io.onedev.server.web.component.savedquery.SavedQueriesClosed;
 import io.onedev.server.web.component.savedquery.SavedQueriesLink;
 import io.onedev.server.web.component.savedquery.SavedQueriesOpened;
 import io.onedev.server.web.component.sortedit.SortEditPanel;
-import io.onedev.server.web.component.user.ident.Mode;
-import io.onedev.server.web.component.user.ident.UserIdentPanel;
 import io.onedev.server.web.component.watchstatus.WatchStatusPanel;
 import io.onedev.server.web.page.project.pullrequests.create.NewPullRequestPage;
 import io.onedev.server.web.page.project.pullrequests.detail.activities.PullRequestActivitiesPage;
@@ -1020,14 +1017,7 @@ public abstract class PullRequestListPanel extends Panel {
 					});
 				}
 								
-				LastActivity lastActivity = request.getLastActivity();
-				if (lastActivity.getUser() != null) 
-					fragment.add(new UserIdentPanel("user", lastActivity.getUser(), Mode.NAME));
-				else 
-					fragment.add(new WebMarkupContainer("user").setVisible(false));
-				fragment.add(new Label("activity", _T(lastActivity.getDescription())));
-				fragment.add(new Label("date", DateUtils.formatAge(lastActivity.getDate()))
-					.add(new AttributeAppender("data-tippy-content", DateUtils.formatDateTime(lastActivity.getDate()))));
+				fragment.add(new LastActivityPanel("lastActivity", request.getLastActivity()));
 				
 				cellItem.add(fragment);
 			}

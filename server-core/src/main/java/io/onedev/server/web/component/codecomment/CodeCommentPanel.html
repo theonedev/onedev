@@ -1,9 +1,9 @@
 <wicket:panel>
-	<div class="code-comment">
+	<div wicket:id="messages" class="code-comment">
 		<div wicket:id="comment" class="comment d-flex pl-2 py-3 flex-nowrap"></div>
 		<div wicket:id="replies" class="activity d-flex pl-2 py-3 flex-nowrap" data-manual-anchor-scroll="true"/>
-		<div wicket:id="actions" class="actions d-flex pl-2 py-3 flex-nowrap"></div>
 	</div>
+	<div wicket:id="actions" class="actions d-flex border-top ml-1 pl-2 py-3 flex-nowrap"></div>
 	<wicket:fragment wicket:id="commentOrReplyViewFrag">
 		<div class="user-avatar flex-shrink-0"><a wicket:id="userAvatar"></a></div>
 		<div class="detail ml-3 flex-grow-1">

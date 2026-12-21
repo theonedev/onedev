@@ -27,6 +27,8 @@ import io.onedev.server.event.project.pullrequest.PullRequestReviewRequested;
 import io.onedev.server.event.project.pullrequest.PullRequestReviewerRemoved;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.git.service.GitService;
+import io.onedev.server.model.EmailAddress;
+import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestChange;
 import io.onedev.server.model.PullRequestReview;
@@ -327,7 +329,7 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 					if (--remaining == 0)
 						break;
 				} else if (review == null) {
-					candidates.put(user.getId(), user.getEmailAddresses().stream().map(it -> it.getFacade()).toList());
+					candidates.put(user.getId(), user.getEmailAddresses().stream().map(EmailAddress::getFacade).toList());
 				} else {
 					previouslyExcluded.add(user);
 				}
@@ -351,48 +353,45 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 		return selected;
 	}
 
-	@Transactional
+	@Sessional
 	@Override
-	public void approve(User reviewer, PullRequestUpdate update, @Nullable String note) {
-		recordDecision(reviewer, update, Status.APPROVED, () -> note);
-	}
-
-	@Transactional
-	@Override
-	public void requestChanges(User reviewer, PullRequestUpdate update, @Nullable String note) {
-		recordDecision(reviewer, update, Status.REQUESTED_FOR_CHANGES, () -> note);
+	public User checkAccess(Subject subject, Project project) {
+		var reviewer = SecurityUtils.getUser(subject);
+		if (reviewer == null)
+			throw new UnauthenticatedException();
+		if (!SecurityUtils.canReadCode(subject, project))
+			throw new UnauthorizedException("No permission to read code in this project");
+		SecurityUtils.checkWorkOnProject(subject, project);
+		return reviewer;
 	}
 
 	@Transactional
 	@Override
 	public void submitDecision(Subject subject, PullRequestUpdate update, boolean approved, Supplier<@Nullable String> note) {
-		var reviewer = SecurityUtils.getUser(subject);
-		if (reviewer == null)
-			throw new UnauthenticatedException();
-		var project = update.getRequest().getProject();
-		if (!SecurityUtils.canReadCode(subject, project))
-			throw new UnauthorizedException("No permission to access pull request update: " + update.getId());
-		SecurityUtils.checkWorkOnProject(subject, project);
-		recordDecision(reviewer, update, approved ? Status.APPROVED : Status.REQUESTED_FOR_CHANGES, note);
+		var reviewer = checkAccess(subject, update.getRequest().getProject());
+		var change = applyDecision(reviewer, update, approved);
+		changeService.create(change, note.get());
 	}
 
-	private void recordDecision(User reviewer, PullRequestUpdate update, Status decision, Supplier<@Nullable String> note) {
+	@Transactional
+	@Override
+	public PullRequestChange applyDecision(User reviewer, PullRequestUpdate update, boolean approved) {
 		Preconditions.checkArgument(!update.isNew(), "Only a saved pull request update can be reviewed");
 		var request = update.getRequest();
 		lockOpenRequest(request);
 		if (!request.getLatestUpdate().equals(update))
 			throw new NotAcceptableException("Pull request has a newer update. Refresh before submitting your review");
+
 		var review = getActiveReview(request, reviewer);
-		var content = note.get();
 		review.setUpdate(update);
-		review.setStatus(decision);
+		review.setStatus(approved ? Status.APPROVED : Status.REQUESTED_FOR_CHANGES);
 		dao.persist(review);
 
 		var change = new PullRequestChange();
 		change.setRequest(request);
-		change.setUser(reviewer);
-		change.setData(decision == Status.APPROVED ? new PullRequestApproveData() : new PullRequestRequestedForChangesData());
-		changeService.create(change, content);
+		change.setUser(review.getUser());
+		change.setData(approved ? new PullRequestApproveData() : new PullRequestRequestedForChangesData());
+		return change;
 	}
 
 }

@@ -1,6 +1,9 @@
 package io.onedev.server.event.project.codecomment;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.security.SecurityUtils;
@@ -30,8 +33,13 @@ public class CodeCommentReplyEdited extends CodeCommentEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "reply edited";
+	public String getActivityTitle() {
+		return "Reply edited";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("edited a reply", "A reply was edited");
 	}
 
 }

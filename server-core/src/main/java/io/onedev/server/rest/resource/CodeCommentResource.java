@@ -102,7 +102,7 @@ public class CodeCommentResource {
 			if (oldLines == null)
 				return null;
 			var range = DiffUtils.mapRange(DiffUtils.mapLines(oldLines, newLines), mark.getRange());
-			return range != null ? new Mark(commitHash, mark.getPath(), range) : null;
+			return range != null ? Mark.of(commitHash, mark.getPath(), range) : null;
 		} else {
 			return mark;
 		}
@@ -112,8 +112,7 @@ public class CodeCommentResource {
 	@Path("/{commentId}/replies")
 	@GET
 	public Collection<CodeCommentReply> getReplies(@PathParam("commentId") Long commentId) {
-		var user = SecurityUtils.getUser();
-		return getComment(commentId).getReplies().stream().filter(it -> it.isVisibleTo(user)).toList();
+		return getComment(commentId).getVisibleReplies(null);
 	}
 
 	@Api(order=175, description="Query code comments in a project")
@@ -130,7 +129,7 @@ public class CodeCommentResource {
 		if (!SecurityUtils.isAdministrator(subject) && count > RestConstants.MAX_PAGE_SIZE)
 			throw new NotAcceptableException("Count should not be greater than " + RestConstants.MAX_PAGE_SIZE);
 		var parsedQuery = CodeCommentQuery.parse(project, query, true);
-		return commentService.query(SecurityUtils.getUser(subject), project, null, parsedQuery, offset, count);
+		return commentService.query(project, null, parsedQuery, offset, count);
 	}
 
 	@Api(order=200, description="Create a code comment as the authenticated user")

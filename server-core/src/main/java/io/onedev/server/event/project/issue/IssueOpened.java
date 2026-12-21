@@ -1,5 +1,7 @@
 package io.onedev.server.event.project.issue;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
@@ -9,6 +11,7 @@ import java.util.stream.Collectors;
 
 import io.onedev.server.OneDev;
 import io.onedev.server.buildspecmodel.inputspec.Input;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.GroupService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.model.Group;
@@ -24,6 +27,9 @@ public class IssueOpened extends IssueEvent implements ProjectScopedCommitAware 
 
 	@Serial
 	private static final long serialVersionUID = 1L;
+
+	public static final ActivityDescription DESCRIPTION =
+			action("opened", "This issue was opened");
 
 	private final Collection<String> listeningEmailAddresses;
 	
@@ -81,8 +87,13 @@ public class IssueOpened extends IssueEvent implements ProjectScopedCommitAware 
 	}
 
 	@Override
-	public String getActivity() {
-		return "opened";
+	public String getActivityTitle() {
+		return "Opened";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return DESCRIPTION;
 	}
 
 	@Override

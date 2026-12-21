@@ -45,11 +45,6 @@ public abstract class BuildEvent extends ProjectEvent implements ContributingBra
 	}
 
 	@Override
-	public String getActivity() {
-		return getBuild().getStatus().toString();
-	}
-
-	@Override
 	public String getLockName() {
 		return Build.getSerialLockName(buildId);
 	}

@@ -34,10 +34,5 @@ public class PullRequestsDeleted extends ProjectEvent {
 	public Collection<Long> getRequestIds() {
 		return requestIds;
 	}
-
-	@Override
-	public String getActivity() {
-		return "pull requests deleted";
-	}
 	
 }

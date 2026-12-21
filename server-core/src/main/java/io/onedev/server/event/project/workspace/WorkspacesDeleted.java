@@ -47,9 +47,4 @@ public class WorkspacesDeleted extends ProjectEvent {
 		return pullRequestIds;
 	}
 
-	@Override
-	public String getActivity() {
-		return "workspaces deleted";
-	}
-
 }

@@ -12,6 +12,20 @@ onedev.server.pullRequestDetail = {
 		});
 	},
 	onSummaryDomReady: function() {
+		const detail = document.querySelector(".pull-request-detail");
+		const notice = detail.querySelector(".drafts-notice");
+
+		// Wicket replaces the notice on each summary update. The diff toolbar can refresh independently.
+		this.draftsObserver?.disconnect();
+		if (notice) {
+			this.draftsObserver = new IntersectionObserver(([entry]) => {
+				detail.classList.toggle("drafts-offscreen", !entry.isIntersecting);
+			}, {root: detail.closest(".autofit")});
+			this.draftsObserver.observe(notice);
+		} else {
+			detail.classList.remove("drafts-offscreen");
+		}
+
 		$(".pull-request-detail .card-body .main .more-info").click(function() {
 			$(".pull-request-detail .card-header .side-info").click();
 		});

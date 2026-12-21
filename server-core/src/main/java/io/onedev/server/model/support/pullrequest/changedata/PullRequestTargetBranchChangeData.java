@@ -1,9 +1,12 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.HashMap;
 import java.util.Map;
 
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 public class PullRequestTargetBranchChangeData extends PullRequestChangeData {
@@ -25,8 +28,13 @@ public class PullRequestTargetBranchChangeData extends PullRequestChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed target branch";
+	public String getActivityTitle() {
+		return "Target branch changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the target branch");
 	}
 
 	@Override

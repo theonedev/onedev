@@ -26,11 +26,6 @@ public class TrunkBranchesChanged extends ProjectEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "Pull request trunk branches changed";
-	}
-
-	@Override
 	public boolean isMinor() {
 		return true;
 	}

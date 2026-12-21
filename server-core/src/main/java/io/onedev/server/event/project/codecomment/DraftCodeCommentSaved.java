@@ -26,8 +26,4 @@ public class DraftCodeCommentSaved extends ProjectEvent {
 		return attachmentGroup;
 	}
 
-	@Override
-	public String getActivity() {
-		return "draft code comment or reply saved";
-	}
 }

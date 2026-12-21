@@ -8,12 +8,11 @@ import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-import io.onedev.server.persistence.dao.Restrictions;
-
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.ListenerRegistry;
 import io.onedev.server.event.entity.EntityRemoved;
 import io.onedev.server.event.project.pullrequest.PullRequestChanged;
+import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentDraftsPublished;
 import io.onedev.server.event.project.pullrequest.PullRequestCommentCreated;
 import io.onedev.server.event.project.pullrequest.PullRequestCommentEdited;
 import io.onedev.server.event.project.pullrequest.PullRequestOpened;
@@ -27,6 +26,7 @@ import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.persistence.dao.EntityCriteria;
+import io.onedev.server.persistence.dao.Restrictions;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.PullRequestTouchService;
 
@@ -78,6 +78,13 @@ public class DefaultPullRequestTouchService extends BaseEntityService<PullReques
 	@Listen
 	public void on(PullRequestOpened event) {
 		touch(event.getProject(), event.getRequest().getId(), true);
+	}
+
+	@Transactional
+	@Listen
+	public void on(PullRequestCodeCommentDraftsPublished event) {
+		if (event.getNote() != null || event.getChange() != null)
+			touch(event.getProject(), event.getRequest().getId(), false);
 	}
 
 	@Transactional

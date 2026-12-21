@@ -1,5 +1,7 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
@@ -7,6 +9,7 @@ import java.util.Map;
 
 import io.onedev.server.model.Group;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class IssueIterationAddData extends IssueChangeData {
 
@@ -20,8 +23,18 @@ public class IssueIterationAddData extends IssueChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "added to iteration \"" + iteration + "\"";
+	public String getActivityTitle() {
+		return "Iteration added";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("added this issue to iteration '" + iteration + "'");
+	}
+
+	@Override
+	public ActivityDescription getShortActivityDescription() {
+		return action("added an iteration");
 	}
 
 	@Override

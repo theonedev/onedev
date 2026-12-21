@@ -1,5 +1,7 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -14,6 +16,7 @@ import java.util.stream.Collectors;
 import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.OneDev;
 import io.onedev.server.buildspecmodel.inputspec.InputSpec;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.GroupService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.model.Group;
@@ -95,8 +98,13 @@ public class IssueFieldChangeData extends IssueChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed fields";
+	public String getActivityTitle() {
+		return "Fields changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the fields");
 	}
 
 	public List<String> getLines(Map<String, Input> fields) {

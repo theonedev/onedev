@@ -3,6 +3,7 @@ package io.onedev.server.web.util;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +56,7 @@ public class CodeCommentInfo implements Serializable {
 			commentsAtLine.add(commentInfo);
 		}
 		for (List<CodeCommentInfo> value: commentsByLine.values()) {
-			value.sort((o1, o2)->(int)(o1.getId()-o2.getId()));
+			value.sort(Comparator.comparingLong(CodeCommentInfo::getId));
 		}
 		return commentsByLine;
 	}

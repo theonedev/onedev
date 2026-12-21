@@ -11,9 +11,4 @@ public class ProjectCreated extends ProjectEvent {
 		super(SecurityUtils.getUser(), new Date(), project);
 	}
 
-	@Override
-	public String getActivity() {
-		return "created";
-	}
-
 }

@@ -1,5 +1,7 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
@@ -7,6 +9,7 @@ import java.util.Map;
 
 import io.onedev.server.model.Group;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 public class IssueProjectChangeData extends IssueChangeData {
@@ -24,8 +27,13 @@ public class IssueProjectChangeData extends IssueChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "moved";
+	public String getActivityTitle() {
+		return "Moved";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("moved this issue");
 	}
 
 	@Override

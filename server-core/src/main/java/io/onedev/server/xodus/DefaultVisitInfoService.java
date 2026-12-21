@@ -1,29 +1,6 @@
 package io.onedev.server.xodus;
 
-import static java.lang.Long.valueOf;
-
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.ObjectStreamException;
-import java.io.Serializable;
-import java.util.Date;
-
-import jakarta.inject.Inject;
-import jakarta.inject.Singleton;
-import jakarta.ws.rs.client.Client;
-import jakarta.ws.rs.client.ClientBuilder;
-import jakarta.ws.rs.client.Invocation;
-import jakarta.ws.rs.client.WebTarget;
-import jakarta.ws.rs.core.HttpHeaders;
-import jakarta.ws.rs.core.Response;
-
-import org.joda.time.DateTime;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.google.common.collect.Lists;
-
 import io.onedev.commons.loader.ManagedSerializedForm;
 import io.onedev.commons.utils.FileUtils;
 import io.onedev.commons.utils.TarUtils;
@@ -33,17 +10,30 @@ import io.onedev.server.event.Listen;
 import io.onedev.server.event.entity.EntityRemoved;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
 import io.onedev.server.event.project.issue.IssueEvent;
+import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentDraftsPublished;
 import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestEvent;
-import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.Issue;
-import io.onedev.server.model.Project;
-import io.onedev.server.model.PullRequest;
-import io.onedev.server.model.User;
+import io.onedev.server.model.*;
 import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.service.ProjectService;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.ws.rs.client.Invocation;
+import jakarta.ws.rs.client.WebTarget;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.Response;
 import jetbrains.exodus.env.Environment;
 import jetbrains.exodus.env.Store;
+import org.joda.time.DateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.*;
+import java.util.Date;
+import java.util.Set;
+
+import static java.lang.Long.valueOf;
 
 /**
  * Store project visit information here as we only need to load a single database to sort projects based on user 
@@ -74,7 +64,8 @@ public class DefaultVisitInfoService extends AbstractEnvironmentService
 	@Inject
 	private ClusterService clusterService;
 		
-	public Object writeReplace() throws ObjectStreamException {
+	@Serial
+    public Object writeReplace() throws ObjectStreamException {
 		return new ManagedSerializedForm(VisitInfoService.class);
 	}
 	
@@ -147,16 +138,18 @@ public class DefaultVisitInfoService extends AbstractEnvironmentService
 	
 	@Override
 	public void visitCodeComment(User user, CodeComment comment) {
-		Long projectId = comment.getProject().getId();
-		Long userId = user.getId();
-		Long commentId = comment.getId();
+		visitCodeComments(user.getId(), comment.getProject().getId(), Set.of(comment.getId()));
+	}
+
+	private void visitCodeComments(Long userId, Long projectId, Set<Long> commentIds) {
 		projectService.submitToReplicaServers(projectId, () -> {
 			try {
 				Environment env = getEnv(projectId.toString());
 				Store store = getStore(env, CODE_COMMENT_STORE);
 				env.executeInTransaction(txn -> {
 					long time = new DateTime().plusSeconds(1).getMillis();
-					writeLong(store, txn, new LongsByteIterable(Lists.newArrayList(userId, commentId)), time);
+					for (var commentId : commentIds)
+						writeLong(store, txn, new LongsByteIterable(Lists.newArrayList(userId, commentId)), time);
 				});
 			} catch (Throwable e) {
 				logger.error("Error writing code comment visit timestamp", e);
@@ -243,26 +236,23 @@ public class DefaultVisitInfoService extends AbstractEnvironmentService
 	public void syncVisitInfo(Long projectId, String syncWithServer) {
 		var envDir = getEnvDir(projectId.toString());
 		if (!getVersionFile(envDir).exists()) {
-			Client client = ClientBuilder.newClient();
-			try {
-				String serverUrl = clusterService.getServerUrl(syncWithServer);
-				WebTarget target = client.target(serverUrl)
-						.path("~api/cluster/visit-info")
-						.queryParam("projectId", projectId);
-				Invocation.Builder builder = target.request();
-				builder.header(HttpHeaders.AUTHORIZATION,
-						KubernetesHelper.BEARER + " " + clusterService.getCredential());
-				try (Response response = builder.get()) {
-					KubernetesHelper.checkStatus(response);
-					try (var is = response.readEntity(InputStream.class)) {
-						TarUtils.untar(is, getEnvDir(projectId.toString()), false);
-					} catch (IOException e) {
-						throw new RuntimeException(e);
-					}
-				}
-			} finally {
-				client.close();
-			}
+            try (var client = ClientBuilder.newClient()) {
+                String serverUrl = clusterService.getServerUrl(syncWithServer);
+                WebTarget target = client.target(serverUrl)
+                        .path("~api/cluster/visit-info")
+                        .queryParam("projectId", projectId);
+                Invocation.Builder builder = target.request();
+                builder.header(HttpHeaders.AUTHORIZATION,
+                        KubernetesHelper.BEARER + " " + clusterService.getCredential());
+                try (Response response = builder.get()) {
+                    KubernetesHelper.checkStatus(response);
+                    try (var is = response.readEntity(InputStream.class)) {
+                        TarUtils.untar(is, getEnvDir(projectId.toString()), false);
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+            }
 		}
 	}
 
@@ -300,8 +290,10 @@ public class DefaultVisitInfoService extends AbstractEnvironmentService
 	public void on(PullRequestEvent event) {
 		if (event.getUser() != null) {
 			visitPullRequest(event.getUser(), event.getRequest());
-			if (event instanceof PullRequestCodeCommentEvent)
+			if (event instanceof PullRequestCodeCommentEvent || event instanceof PullRequestCodeCommentDraftsPublished)
 				visitPullRequestCodeComments(event.getUser(), event.getRequest());
+			if (event instanceof PullRequestCodeCommentDraftsPublished published)
+				visitCodeComments(event.getUser().getId(), event.getProjectId(), published.getThreadIds());
 		}
 	}
 

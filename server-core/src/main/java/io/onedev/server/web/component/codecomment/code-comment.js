@@ -1,4 +1,11 @@
 onedev.server.codeComment = {
+	highlightSnippet: function(id) {
+		const panel = document.getElementById(id);
+		const source = panel.querySelector(".source");
+		const mode = onedev.server.codemirror.findModeByFileName(panel.dataset.file);
+		if (mode)
+			onedev.server.codemirror.highlightSyntax(source.textContent, mode, source);
+	},
 	getLinkedActivity: function() {
 		const activity = document.getElementById(decodeURIComponent(location.hash.slice(1)));
 		if (activity?.matches(".code-comment>.activity"))

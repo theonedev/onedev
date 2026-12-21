@@ -556,8 +556,7 @@ public abstract class UserProfilePanel extends GenericPanel<User> {
         var viewer = SecurityUtils.getAuthUser();
         var codeCommentService = OneDev.getInstance(CodeCommentService.class);
         for (var comment: codeCommentService.query(user, fromDate, toDate)) {
-            if (comment.isVisibleTo(viewer))
-                activities.add(new CreateCodeComment(comment));
+            activities.add(new CreateCodeComment(comment));
         }
 
         var codeCommentReplyService = OneDev.getInstance(CodeCommentReplyService.class);

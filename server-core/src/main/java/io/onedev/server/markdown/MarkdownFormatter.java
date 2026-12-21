@@ -26,7 +26,7 @@ public class MarkdownFormatter {
 			}
 
 		}).build();
-		return formatter.render(Parser.builder().build().parse(markdown));
+		return formatter.render(Parser.builder().build().parse(markdown)).stripTrailing();
 	}
 
 }

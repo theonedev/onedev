@@ -70,22 +70,15 @@ public class WorkspaceNotificationManager {
 
 		if (!emails.isEmpty()) {
 			Workspace workspace = event.getWorkspace();
-			String subject = String.format("[Workspace #%d] %s",
-					workspace.getNumber(),
-					event.getActivity());
-
-			String summary = String.format("Workspace %s by user %s on %s",
-					event.getActivity(),
-					workspace.getUser().getDisplayName(),
-					workspace.getOnDescription());
+			String subject = "[Workspace #%d] %s".formatted(workspace.getNumber(), event.getActivityTitle());
+			var summary = event.getActivityDescription().withoutActor();
 
 			String url = urlService.urlFor(workspace, true);
 			String threadingReferences = "<" + workspace.getProject().getPath()
 					+ "-workspace-" + workspace.getNumber() + "@onedev>";
-			String htmlBody = getEmailBody(true, event, summary, null, url, false, null);
-			String textBody = getEmailBody(false, event, summary, null, url, false, null);
-			mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), emails, subject, htmlBody,
-					textBody, null, null, threadingReferences);
+			var body = getEmailBody(event, summary, url, false, null);
+			mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), emails, subject,
+					body.html(), body.text(), null, null, threadingReferences);
 		}
 	}
 

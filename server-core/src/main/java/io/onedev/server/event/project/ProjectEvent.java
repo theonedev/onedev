@@ -15,8 +15,10 @@ import io.onedev.server.OneDev;
 import io.onedev.server.event.Event;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
-import io.onedev.server.model.support.LastActivity;
 import io.onedev.server.notification.ActivityDetail;
+import io.onedev.server.notification.HtmlTextRenderer;
+import io.onedev.server.notification.NotificationBody;
+import io.onedev.server.notification.NotificationRenderer;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.service.UserService;
@@ -81,8 +83,6 @@ public abstract class ProjectEvent extends Event implements Serializable {
 		return participatingUserIds;
 	}
 	
-	public abstract String getActivity();
-	
 	@Nullable
 	public final CommentText getCommentText() {
 		if (commentText == null)
@@ -95,49 +95,41 @@ public abstract class ProjectEvent extends Event implements Serializable {
 		return null;
 	}
 	
+	/** The activity detail excludes the event comment and source snippets. */
 	@Nullable
 	public ActivityDetail getActivityDetail() {
 		return null;
 	}
 	
-	public LastActivity getLastUpdate() {
-		LastActivity lastActivity = new LastActivity();
-		lastActivity.setUser(getUser());
-		lastActivity.setDescription(getActivity());
-		lastActivity.setDate(getDate());
-		return lastActivity;
+	/**
+	 * Renders the body for both email and channels. Only request snippets for
+	 * a destination allowed to receive source code.
+	 */
+	public final void renderBody(NotificationRenderer renderer, boolean includeCode) {
+		if (includeCode && this instanceof CodeSnippetSupport.SingleComment single) {
+			var snippet = single.getComment().getSnippet();
+			if (snippet != null)
+				renderer.snippet(snippet);
+		}
+		var comment = getCommentText();
+		if (comment != null)
+			renderer.comment(comment);
+		renderDetail(renderer, includeCode);
 	}
-	
-	@Nullable
-	public String getTextBody() {
-		ActivityDetail activityDetail = getActivityDetail();
-		CommentText commentText = getCommentText();
-		
-		if (activityDetail != null && commentText != null)
-			return activityDetail.getTextVersion() + "\n\n" + commentText.getPlainContent();
-		else if (activityDetail != null)
-			return activityDetail.getTextVersion();
-		else if (commentText != null)
-			return commentText.getPlainContent();
-		else
-			return null;
-	}
-	
-	@Nullable
-	public String getHtmlBody() {
-		ActivityDetail activityDetail = getActivityDetail();
-		CommentText commentText = getCommentText();
 
-		if (activityDetail != null && commentText != null)
-			return activityDetail.getHtmlVersion() + "<br>" + commentText.getHtmlContent();
-		else if (activityDetail != null)
-			return activityDetail.getHtmlVersion();
-		else if (commentText != null)
-			return commentText.getHtmlContent();
-		else
-			return null;
+	protected void renderDetail(NotificationRenderer renderer, boolean includeCode) {
+		var detail = getActivityDetail();
+		if (detail != null)
+			renderer.detail(detail);
 	}
-	
+
+	/** Returns the body without source snippets, or {@code null} for a summary-only event. */
+	public @Nullable NotificationBody getBody() {
+		var renderer = new HtmlTextRenderer();
+		renderBody(renderer, false);
+		return renderer.getBody();
+	}
+
 	public String getUrl() {
 		return OneDev.getInstance(UrlService.class).urlFor(getProject(), true);
 	}

@@ -61,6 +61,7 @@ import io.onedev.server.event.project.issue.IssuesCopied;
 import io.onedev.server.event.project.issue.IssuesImported;
 import io.onedev.server.event.project.issue.IssuesMoved;
 import io.onedev.server.event.project.pullrequest.PullRequestChanged;
+import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentDraftsPublished;
 import io.onedev.server.event.project.pullrequest.PullRequestCommentCreated;
 import io.onedev.server.event.project.pullrequest.PullRequestCommentEdited;
 import io.onedev.server.event.project.pullrequest.PullRequestOpened;
@@ -436,12 +437,17 @@ public class DefaultAttachmentService implements AttachmentService, SchedulableT
 	@Listen
 	@Sessional
 	public void on(PullRequestChanged event) {
-		if (event.getChange().getData() instanceof PullRequestDescriptionChangeData) {
-			var request = event.getRequest();
-			permanentizeAttachmentGroup(request.getProject().getId(), request.getAttachmentGroup());
-		}
-	}	
+		if (requireNonNull(event.getChange()).getData() instanceof PullRequestDescriptionChangeData)
+			permanentizeAttachmentGroup(event.getProjectId(), event.getRequest().getAttachmentGroup());
+	}
 	
+	@Listen
+	@Sessional
+	public void on(PullRequestCodeCommentDraftsPublished event) {
+		if (event.getNote() != null)
+			permanentizeAttachmentGroup(event.getProjectId(), event.getRequest().getAttachmentGroup());
+	}
+
 	@Listen
 	@Sessional
 	public void on(PullRequestCommentCreated event) {

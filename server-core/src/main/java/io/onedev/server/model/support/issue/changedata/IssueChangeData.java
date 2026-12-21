@@ -9,14 +9,13 @@ import org.jspecify.annotations.Nullable;
 
 import io.onedev.server.model.Group;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.Activity;
 import io.onedev.server.notification.ActivityDetail;
 
-public abstract class IssueChangeData implements Serializable {
+public abstract class IssueChangeData implements Activity, Serializable {
 	
 	@Serial
 	private static final long serialVersionUID = 1L;
-
-	public abstract String getActivity();
 
 	public abstract Map<String, Collection<User>> getNewUsers();
 	

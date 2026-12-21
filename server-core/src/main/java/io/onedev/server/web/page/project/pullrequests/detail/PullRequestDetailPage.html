@@ -41,6 +41,10 @@
 						<div wicket:id="content"></div>
 					</div>        			
 					<div wicket:id="requestSummary" class="summary font-size-h6 pt-4 mt-4 mx-n4 px-4">
+						<div wicket:id="drafts" class="drafts-notice text-info">
+							<wicket:svg href="info-circle" class="icon"/>
+							<wicket:t>You have <a wicket:id="publish" class="link-primary"><span wicket:id="label"></span></a>.</wicket:t>
+						</div>
 						<div wicket:id="discarded" class="discarded text-info">
 							<wicket:svg href="info-circle" class="icon"></wicket:svg> <wicket:t>This pull request has been discarded</wicket:t>
 						</div>

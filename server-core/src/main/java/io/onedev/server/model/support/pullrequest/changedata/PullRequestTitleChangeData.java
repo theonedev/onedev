@@ -1,9 +1,12 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.HashMap;
 import java.util.Map;
 
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 public class PullRequestTitleChangeData extends PullRequestChangeData {
@@ -29,8 +32,13 @@ public class PullRequestTitleChangeData extends PullRequestChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed title";
+	public String getActivityTitle() {
+		return "Title changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the title");
 	}
 
 	@Override
@@ -42,5 +50,10 @@ public class PullRequestTitleChangeData extends PullRequestChangeData {
 		
 		return ActivityDetail.compare(oldProperties, newProperties, true);
 	}
-	
+
+	@Override
+	public boolean isMinor() {
+		return true;
+	}
+
 }

@@ -1,7 +1,10 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import io.onedev.server.model.Group;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 
 import java.io.Serial;
 import java.util.Collection;
@@ -14,8 +17,13 @@ public class IssueCommentRemoveData extends IssueChangeData {
 	private static final long serialVersionUID = 1L;
 	
 	@Override
-	public String getActivity() {
-		return "removed comment";
+	public String getActivityTitle() {
+		return "Comment removed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("removed a comment");
 	}
 
 	@Override

@@ -1,6 +1,5 @@
 package io.onedev.server.ai;
 
-import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,10 +65,8 @@ public class CodeCommentHelper {
         return data;
     }
 
-    public static List<Map<String, Object>> getReplies(CodeComment comment, @Nullable User user) {
-        return comment.getReplies().stream().filter(it -> it.isVisibleTo(user))
-                .sorted(Comparator.comparing(CodeCommentReply::getId))
-                .map(CodeCommentHelper::getDetail).toList();
+    public static List<Map<String, Object>> getReplies(CodeComment comment) {
+        return comment.getVisibleReplies(null).stream().map(CodeCommentHelper::getDetail).toList();
     }
 
     public static Map<String, Object> getDetail(CodeCommentReply reply) {

@@ -5,9 +5,11 @@ import static io.onedev.server.search.entity.EntitySort.Direction.ASCENDING;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -22,6 +24,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 import org.apache.commons.lang3.time.DateUtils;
+import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevCommit;
@@ -29,6 +32,7 @@ import org.hibernate.Session;
 import io.onedev.server.persistence.dao.Criterion;
 import io.onedev.server.persistence.dao.Restrictions;
 import org.hibernate.query.Query;
+import org.hibernate.query.SelectionQuery;
 import org.hibernate.query.sqm.tree.domain.SqmPath;
 import org.jspecify.annotations.Nullable;
 
@@ -42,15 +46,21 @@ import io.onedev.server.event.project.codecomment.CodeCommentCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentDeleted;
 import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
+import io.onedev.server.event.project.codecomment.CodeCommentReplyCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentsDeleted;
 import io.onedev.server.event.project.codecomment.DraftCodeCommentSaved;
 import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentCreated;
+import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentDraftsPublished;
 import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.command.RevListOptions;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
+import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.PullRequestChange;
+import io.onedev.server.model.PullRequestComment;
+import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.LastActivity;
 import io.onedev.server.model.support.Mark;
@@ -60,7 +70,12 @@ import io.onedev.server.persistence.dao.EntityCriteria;
 import io.onedev.server.search.entity.EntityQuery;
 import io.onedev.server.search.entity.EntitySort;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.CodeCommentService;
+import io.onedev.server.service.PullRequestChangeService;
+import io.onedev.server.service.PullRequestCommentService;
+import io.onedev.server.service.PullRequestReviewService;
+import io.onedev.server.util.CodeCommentDraft;
 import io.onedev.server.util.ProjectScope;
 import io.onedev.server.util.QueryUtils;
 import io.onedev.server.util.criteria.Criteria;
@@ -77,6 +92,18 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	@Inject
 	private ListenerRegistry listenerRegistry;
 
+	@Inject
+	private CodeCommentReplyService codeCommentReplyService;
+
+	@Inject
+	private PullRequestReviewService reviewService;
+
+	@Inject
+	private PullRequestChangeService changeService;
+
+	@Inject
+	private PullRequestCommentService commentService;
+
 	private Criterion visibleTo(@Nullable User user) {
 		var published = Restrictions.eq(CodeComment.PROP_DRAFT, false);
 		return user != null ? Restrictions.or(published, Restrictions.eq(CodeComment.PROP_USER, user)) : published;
@@ -87,11 +114,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	public void create(CodeComment comment) {
 		Preconditions.checkState(comment.isNew());
 		
-		LastActivity lastActivity = new LastActivity();
-		lastActivity.setUser(comment.getUser());
-		lastActivity.setDescription("added");
-		lastActivity.setDate(comment.getCreateDate());
-		comment.setLastActivity(lastActivity);
+		comment.setLastActivity(new LastActivity(comment.getUser(), comment.getCreateDate(), CodeCommentCreated.DESCRIPTION));
 		dao.persist(comment);
 
 		if (comment.isDraft()) {
@@ -116,6 +139,93 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 			listenerRegistry.post(new CodeCommentEdited(SecurityUtils.getUser(), comment));
 	}
 	
+	private SelectionQuery<CodeComment> draftComments(PullRequest request, User author) {
+		return getSession().createSelectionQuery("""
+				from CodeComment c where c.compareContext.pullRequest = :request and c.user = :author and c.draft = true
+				""", CodeComment.class).setParameter("request", request).setParameter("author", author);
+	}
+
+	private SelectionQuery<CodeCommentReply> draftReplies(PullRequest request, User author) {
+		return getSession().createSelectionQuery("""
+				select r from CodeCommentReply r join fetch r.comment c
+				where c.compareContext.pullRequest = :request and r.user = :author and r.draft = true
+				""", CodeCommentReply.class).setParameter("request", request).setParameter("author", author);
+	}
+
+	@Sessional
+	@Override
+	public long countDrafts(PullRequest request, User author) {
+		return draftComments(request, author).getResultCount() + draftReplies(request, author).getResultCount();
+	}
+
+	@Sessional
+	@Override
+	public List<CodeCommentDraft> queryDrafts(PullRequest request, User author) {
+		var dates = new LinkedHashMap<CodeCommentDraft, Date>();
+		for (var comment : draftComments(request, author).getResultList())
+			dates.put(new CodeCommentDraft(comment.getId(), null), comment.getCreateDate());
+		for (var reply : draftReplies(request, author).getResultList())
+			dates.put(new CodeCommentDraft(reply.getComment().getId(), reply.getId()), reply.getDate());
+		return dates.keySet().stream().sorted(Comparator.comparing(dates::get)).toList();
+	}
+
+	@Transactional
+	@Override
+	public void deleteDrafts(Subject subject, Project project, List<CodeCommentDraft> drafts) {
+		reviewService.checkAccess(subject, project);
+		var deletedThreads = new HashSet<Long>();
+		for (var draft : drafts) {
+			if (draft.replyId() == null) {
+				delete(draft.comment());
+				deletedThreads.add(draft.commentId());
+			}
+		}
+		// Deleting a thread already removes its replies.
+		for (var draft : drafts) {
+			if (draft.replyId() != null && !deletedThreads.contains(draft.commentId()))
+				codeCommentReplyService.delete(draft.reply());
+		}
+	}
+
+	@Transactional
+	@Override
+	public void publishDrafts(Subject subject, PullRequestUpdate update, List<CodeCommentDraft> drafts,
+			PublishAction action, @Nullable String note) {
+		var request = update.getRequest();
+		var author = reviewService.checkAccess(subject, request.getProject());
+		PullRequestChange change = null;
+		PullRequestComment comment = null;
+		if (action != PublishAction.PUBLISH) {
+			change = reviewService.applyDecision(author, update, action == PublishAction.APPROVE);
+			comment = changeService.createWithoutEvent(change, note);
+		} else if (note != null) {
+			comment = new PullRequestComment();
+			comment.setRequest(request);
+			comment.setUser(author);
+			comment.setContent(note);
+			commentService.createWithoutEvent(comment);
+		}
+
+		var publishDate = new Date();
+		// Preserve draft order with one millisecond per item, ending at publication time.
+		long timestamp = publishDate.getTime() - drafts.size() + 1;
+		for (var draft : drafts) {
+			var date = new Date(timestamp++);
+			var thread = draft.comment();
+			if (draft.replyId() == null) {
+				thread.setDraft(false);
+				thread.setCreateDate(date);
+				thread.setLastActivity(new LastActivity(author, date, CodeCommentCreated.DESCRIPTION));
+			} else {
+				var reply = draft.reply();
+				reply.setDraft(false);
+				reply.setDate(date);
+				thread.setLastActivity(new LastActivity(author, date, CodeCommentReplyCreated.DESCRIPTION));
+			}
+		}
+		listenerRegistry.post(new PullRequestCodeCommentDraftsPublished(author, publishDate, request, change, comment, drafts));
+	}
+
 	@Transactional
 	@Override
 	public void changeStatus(CodeComment comment, User user, boolean resolved) {
@@ -137,7 +247,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	@Listen
 	public void on(CodeCommentEvent event) {
 		if (!(event instanceof CodeCommentCreated))
-			event.getComment().setLastActivity(event.getLastUpdate());
+			event.getComment().setLastActivity(event.getLastActivity());
 	}
 	
 	@Sessional
@@ -243,10 +353,10 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		return comments;
 	}
 
-	private Predicate[] getPredicates(@Nullable User user, Project project, @Nullable Criteria<CodeComment> criteria, @Nullable PullRequest request,
+	private Predicate[] getPredicates(Project project, @Nullable Criteria<CodeComment> criteria, @Nullable PullRequest request,
 			CriteriaQuery<?> query, From<CodeComment, CodeComment> root, CriteriaBuilder builder) {
 		List<Predicate> predicates = new ArrayList<>();
-		predicates.add(visibleTo(user).toPredicate(builder, root::get));
+		predicates.add(visibleTo(null).toPredicate(builder, root::get));
 		if (request != null) 
 			predicates.add(builder.equal(QueryUtils.getPath(root, CodeComment.PROP_COMPARE_CONTEXT + "." + CompareContext.PROP_PULL_REQUEST), request));
 		else 
@@ -259,13 +369,13 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	}
 	
 	@SuppressWarnings("rawtypes")
-	private CriteriaQuery<CodeComment> buildCriteriaQuery(@Nullable User user, Project project, Session session,
+	private CriteriaQuery<CodeComment> buildCriteriaQuery(Project project, Session session,
 			@Nullable PullRequest request, EntityQuery<CodeComment> commentQuery) {
 		CriteriaBuilder builder = session.getCriteriaBuilder();
 		CriteriaQuery<CodeComment> query = builder.createQuery(CodeComment.class);
 		Root<CodeComment> root = query.from(CodeComment.class);
 		
-		query.where(getPredicates(user, project, commentQuery.getCriteria(), request, query, root, builder));
+		query.where(getPredicates(project, commentQuery.getCriteria(), request, query, root, builder));
 
 		List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
 		for (EntitySort sort: commentQuery.getSorts()) {
@@ -300,9 +410,9 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 
 	@Sessional
 	@Override
-	public List<CodeComment> query(@Nullable User user, Project project, @Nullable PullRequest request,
+	public List<CodeComment> query(Project project, @Nullable PullRequest request,
 			EntityQuery<CodeComment> commentQuery, int firstResult, int maxResults) {
-		CriteriaQuery<CodeComment> criteriaQuery = buildCriteriaQuery(user, project, getSession(), request, commentQuery);
+		CriteriaQuery<CodeComment> criteriaQuery = buildCriteriaQuery(project, getSession(), request, commentQuery);
 		Query<CodeComment> query = getSession().createQuery(criteriaQuery);
 		query.setFirstResult(firstResult);
 		query.setMaxResults(maxResults);
@@ -311,12 +421,12 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	
 	@Sessional
 	@Override
-	public int count(@Nullable User user, Project project, @Nullable PullRequest request, @Nullable Criteria<CodeComment> commentCriteria) {
+	public int count(Project project, @Nullable PullRequest request, @Nullable Criteria<CodeComment> commentCriteria) {
 		CriteriaBuilder builder = getSession().getCriteriaBuilder();
 		CriteriaQuery<Long> criteriaQuery = builder.createQuery(Long.class);
 		Root<CodeComment> root = criteriaQuery.from(CodeComment.class);
 
-		criteriaQuery.where(getPredicates(user, project, commentCriteria, request, criteriaQuery, root, builder));
+		criteriaQuery.where(getPredicates(project, commentCriteria, request, criteriaQuery, root, builder));
 
 		criteriaQuery.select(builder.count(root));
 		return getSession().createQuery(criteriaQuery).uniqueResult().intValue();
@@ -360,6 +470,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		
 		List<Predicate> predicates = new ArrayList<>();
 
+		predicates.add(visibleTo(null).toPredicate(builder, root::get));
 		predicates.add(builder.equal(root.get(CodeComment.PROP_USER), creator));
 		predicates.add(builder.greaterThanOrEqualTo(root.get(CodeComment.PROP_CREATE_DATE), fromDate));
 		predicates.add(builder.lessThanOrEqualTo(root.get(CodeComment.PROP_CREATE_DATE), toDate));

@@ -22,10 +22,5 @@ public class CodeCommentDeleted extends ProjectEvent {
 	public Long getCommentId() {
 		return commentId;
 	}
-
-	@Override
-	public String getActivity() {
-		return "code comment deleted";
-	}
 	
 }

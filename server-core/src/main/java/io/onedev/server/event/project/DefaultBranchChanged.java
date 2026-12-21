@@ -37,11 +37,6 @@ public class DefaultBranchChanged extends ProjectEvent implements ProjectScopedC
 	}
 
 	@Override
-	public String getActivity() {
-		return "Default branch changed";
-	}
-
-	@Override
 	public ProjectScopedCommit getProjectScopedCommit() {
 		return new ProjectScopedCommit(getProject(), getProject().getObjectId(defaultBranch, true));
 	}

@@ -25,6 +25,7 @@ import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.behavior.AttributeAppender;
 import org.apache.wicket.behavior.Behavior;
 import org.apache.wicket.core.request.handler.IPartialPageRequestHandler;
+import org.apache.wicket.event.IEvent;
 import org.apache.wicket.extensions.markup.html.repeater.tree.ITreeProvider;
 import org.apache.wicket.extensions.markup.html.repeater.tree.NestedTree;
 import org.apache.wicket.extensions.markup.html.repeater.tree.nested.BranchItem;
@@ -86,6 +87,7 @@ import io.onedev.server.model.support.Mark;
 import io.onedev.server.search.code.CodeIndexService;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.PendingSuggestionApplyService;
+import io.onedev.server.util.CodeCommentDraft;
 import io.onedev.server.util.Pair;
 import io.onedev.server.util.PathComparator;
 import io.onedev.server.util.diff.WhitespaceOption;
@@ -96,6 +98,7 @@ import io.onedev.server.web.ajaxlistener.TrackViewStateListener;
 import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.behavior.PatternSetAssistBehavior;
 import io.onedev.server.web.component.beaneditmodal.BeanEditModalPanel;
+import io.onedev.server.web.component.codecomment.CodeCommentDraftsChanged;
 import io.onedev.server.web.component.codecomment.CodeCommentPanel;
 import io.onedev.server.web.component.codecomment.CodeCommentStatusPanel;
 import io.onedev.server.web.component.codecomment.NewCodeCommentForm;
@@ -657,6 +660,8 @@ public abstract class RevisionDiffPanel extends Panel {
 		});
 		
 		add(pathFilterForm);
+
+		add(newToolbarExtension("toolbarExtension"));
 
 		navigation = new WebMarkupContainer("navigation");
 		navigation.setOutputMarkupId(true);
@@ -1337,6 +1342,10 @@ public abstract class RevisionDiffPanel extends Panel {
 		return commentContainer;
 	}
 	
+	protected Component newToolbarExtension(String id) {
+		return new WebMarkupContainer(id).setVisible(false);
+	}
+
 	protected abstract Project getProject();
 	
 	@Nullable
@@ -1389,6 +1398,22 @@ public abstract class RevisionDiffPanel extends Panel {
 		annotationSupport.onCommentClosed(target, currentBlobPath);
 	}
 	
+	@Override
+	public void onEvent(IEvent<?> event) {
+		super.onEvent(event);
+		if (event.getPayload() instanceof CodeCommentDraftsChanged changed
+				&& changed.getDeletedDrafts().stream().anyMatch(it -> it.replyId() == null)) {
+			var target = (AjaxRequestTarget) changed.getHandler();
+			if (commentContainer.get("body") instanceof CodeCommentPanel panel
+					&& changed.getDeletedDrafts().contains(new CodeCommentDraft(panel.getCommentId(), null))) {
+				clearComment(target);
+				unmark(target);
+				annotationSupport.onCommentClosed(target, currentBlobPath);
+			}
+			target.add(content.get("diff"));
+		}
+	}
+
 	private void clearComment(AjaxRequestTarget target) {
 		commentContainer.replace(new WebMarkupContainer("body"));
 		commentContainer.setVisible(false);

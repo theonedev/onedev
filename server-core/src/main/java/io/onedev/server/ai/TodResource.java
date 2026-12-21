@@ -1143,7 +1143,7 @@ public class TodResource {
 
         var pullRequest = getPullRequest(currentProject, pullRequestReference);
 
-        return PullRequestHelper.getCodeComments(pullRequest, user);
+        return PullRequestHelper.getCodeComments(pullRequest);
     }
 
     @Path("/get-pull-request-builds")

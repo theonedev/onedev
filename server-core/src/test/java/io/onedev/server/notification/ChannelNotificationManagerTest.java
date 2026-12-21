@@ -8,7 +8,6 @@ import java.util.List;
 import org.apache.http.client.methods.HttpPost;
 import org.junit.jupiter.api.Test;
 
-import io.onedev.server.event.project.ProjectEvent;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.support.channelnotification.ChannelNotification;
 import io.onedev.server.model.support.channelnotification.ChannelNotificationSetting;
@@ -17,7 +16,7 @@ public class ChannelNotificationManagerTest {
 
 	private static class NotificationManager extends ChannelNotificationManager<ChannelNotificationSetting> {
 		@Override
-		protected void post(HttpPost post, String title, ProjectEvent event) {
+		protected void post(HttpPost post, Message message) {
 			fail("This test must not send notifications");
 		}
 	}

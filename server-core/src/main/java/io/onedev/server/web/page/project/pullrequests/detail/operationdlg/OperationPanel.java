@@ -10,11 +10,14 @@ import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.feedback.FeedbackMessage;
 import org.apache.wicket.feedback.FencedFeedbackPanel;
+import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.jspecify.annotations.Nullable;
 import org.unbescape.html.HtmlEscape;
+
+import java.util.function.Function;
 
 public abstract class OperationPanel extends Panel {
 
@@ -47,12 +50,22 @@ public abstract class OperationPanel extends Panel {
 		});
 
 		form.add(newCloseLink("close"));
-		form.add(newCloseLink("cancel"));
-		form.add(newSubmitButton("ok"));
+		form.add(newFooter("footer"));
 		setOutputMarkupId(true);
 	}
 
-	private AjaxLink<Void> newCloseLink(String id) {
+	protected Component newFooter(String id) {
+		return newDefaultFooter(id, this::newSubmitButton);
+	}
+
+	protected final Component newDefaultFooter(String id, Function<String, AjaxButton> submitFactory) {
+		var footer = new WebMarkupContainer(id);
+		footer.add(submitFactory.apply("ok"));
+		footer.add(newCloseLink("cancel"));
+		return footer;
+	}
+
+	protected final AjaxLink<Void> newCloseLink(String id) {
 		return new AjaxLink<>(id) {
 
 			@Override
@@ -69,7 +82,7 @@ public abstract class OperationPanel extends Panel {
 		};
 	}
 
-	protected AjaxButton newSubmitButton(String id) {
+	protected final AjaxButton newSubmitButton(String id) {
 		return new AjaxButton(id) {
 
 			@Override

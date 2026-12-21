@@ -1,5 +1,7 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.statement;
+
 import java.io.Serial;
 import java.util.Date;
 import java.util.Set;
@@ -8,6 +10,7 @@ import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
 import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.util.ContributingBranchesAware;
 import io.onedev.server.util.ProjectScopedBranch;
 import io.onedev.server.util.ProjectScopedCommit;
@@ -34,8 +37,13 @@ public class PullRequestBuildCommitUpdated extends PullRequestEvent implements C
 	}
 
 	@Override
-	public String getActivity() {
-		return "build commit updated";
+	public String getActivityTitle() {
+		return "Build commit updated";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return statement("The build commit was updated");
 	}
 
 	@Override

@@ -95,6 +95,27 @@
 .pull-request-detail>.card-body>.main>.primary>.summary>div:last-child {
 	margin-bottom: 0;
 }
+.pull-request-detail:not(.drafts-offscreen) .revision-diff>.head>.publish-drafts {
+	display: none;
+}
+.operation-panel>form:has(.publish-draft-list) {
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100dvh - 3.5rem);
+}
+.operation-panel .modal-body:has(>.publish-draft-list) {
+	display: flex;
+	flex-direction: column;
+	overflow: auto;
+}
+.operation-panel .publish-draft-list {
+	min-height: 5rem;
+	max-height: 40vh;
+}
+.publish-draft-actions .radio>input:focus-visible+span {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
 .pull-request-detail>.card-body>.main>.operations>a {
 	margin-bottom: 1.2rem;
 	margin-right: 0.5rem;

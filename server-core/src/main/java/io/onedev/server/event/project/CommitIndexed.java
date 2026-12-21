@@ -26,10 +26,5 @@ public class CommitIndexed extends ProjectEvent {
 	public static String getChangeObservable(String commitId) {
 		return CommitIndexed.class.getName() + ":" + commitId;
 	}
-
-	@Override
-	public String getActivity() {
-		return "commit indexed";
-	}
 	
 }

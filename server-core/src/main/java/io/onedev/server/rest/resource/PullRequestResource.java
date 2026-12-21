@@ -203,7 +203,7 @@ public class PullRequestResource {
 		PullRequest pullRequest = pullRequestService.load(requestId);
 		if (!SecurityUtils.canReadCode(pullRequest.getProject()))
 			throw new UnauthorizedException();
-		return pullRequest.getVisibleCodeComments(SecurityUtils.getUser());
+		return pullRequest.getVisibleCodeComments(null);
 	}
 
 	@Api(order=600)
@@ -375,10 +375,7 @@ public class PullRequestResource {
 	@POST
 	public Response approve(
 			@PathParam("updateId") @Api(description="ID of the pull request update reviewed") Long updateId, String note) {
-		var user = SecurityUtils.getUser();
-		var update = getReviewUpdate(user, updateId);
-		pullRequestReviewService.approve(user, update, StringUtils.trimToNull(note));
-		return Response.ok().build();
+		return review(updateId, true, note);
 	}
 
 	@Api(order=1450)
@@ -386,18 +383,16 @@ public class PullRequestResource {
 	@POST
 	public Response requestForChanges(
 			@PathParam("updateId") @Api(description="ID of the pull request update reviewed") Long updateId, String note) {
-		var user = SecurityUtils.getUser();
-		var update = getReviewUpdate(user, updateId);
-		pullRequestReviewService.requestChanges(user, update, StringUtils.trimToNull(note));
-		return Response.ok().build();
+		return review(updateId, false, note);
 	}
 
-	private PullRequestUpdate getReviewUpdate(@Nullable User user, Long updateId) {
-		if (user == null)
+	private Response review(Long updateId, boolean approved, @Nullable String note) {
+		var subject = SecurityUtils.getSubject();
+		if (SecurityUtils.getUser(subject) == null)
 			throw new UnauthorizedException();
 		var update = pullRequestUpdateService.load(updateId);
-		SecurityUtils.checkWorkOnProject(update.getRequest().getProject());
-		return update;
+		pullRequestReviewService.submitDecision(subject, update, approved, () -> StringUtils.trimToNull(note));
+		return Response.ok().build();
 	}
 
 	@Api(order=1475)

@@ -5,14 +5,13 @@ import java.io.Serializable;
 
 import org.jspecify.annotations.Nullable;
 
+import io.onedev.server.model.support.Activity;
 import io.onedev.server.notification.ActivityDetail;
 
-public abstract class PullRequestChangeData implements Serializable {
+public abstract class PullRequestChangeData implements Activity, Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
-
-	public abstract String getActivity();
 
 	public boolean isMinor() {
 		return false;

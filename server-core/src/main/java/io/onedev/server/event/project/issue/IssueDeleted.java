@@ -22,10 +22,5 @@ public class IssueDeleted extends ProjectEvent {
 	public Long getIssueId() {
 		return issueId;
 	}
-
-	@Override
-	public String getActivity() {
-		return "deleted";
-	}
 	
 }

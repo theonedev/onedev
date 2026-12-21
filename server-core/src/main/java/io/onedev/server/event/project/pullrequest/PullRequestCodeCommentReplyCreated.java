@@ -1,8 +1,11 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.model.CodeCommentReply;
@@ -32,8 +35,18 @@ public class PullRequestCodeCommentReplyCreated extends PullRequestCodeCommentEv
 	}
 
 	@Override
-	public String getActivity() {
-		return "replied code comment"; 
+	public String getActivityTitle() {
+		return "Replied";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("replied to a comment on " + getComment().getFileLocation());
+	}
+
+	@Override
+	public ActivityDescription getShortActivityDescription() {
+		return action("replied to a code comment");
 	}
 
 	@Override

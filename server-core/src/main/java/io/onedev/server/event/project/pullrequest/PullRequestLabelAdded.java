@@ -1,13 +1,15 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
-import java.text.MessageFormat;
 import java.util.Date;
 
 import org.jspecify.annotations.Nullable;
 
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class PullRequestLabelAdded extends PullRequestEvent {
 
@@ -26,8 +28,13 @@ public class PullRequestLabelAdded extends PullRequestEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return MessageFormat.format("added label \"{0}\"", label);
+	public String getActivityTitle() {
+		return "Label added";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("added the label '" + label + "'", "The label '" + label + "' was added");
 	}
 
 	@Override

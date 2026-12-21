@@ -79,6 +79,8 @@ public abstract class NewCodeCommentForm extends Form<Void> {
 		@Override
 		protected void onSubmit(AjaxRequestTarget target) {
 			onSave(target, draft);
+			if (draft)
+				CodeCommentDraftsChanged.send(target);
 		}
 	}
 

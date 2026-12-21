@@ -1,8 +1,11 @@
 package io.onedev.server.event.project.workspace;
 
+import static io.onedev.server.model.support.ActivityDescription.statement;
+
 import java.io.Serial;
 
 import io.onedev.server.model.Workspace;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class WorkspaceActive extends WorkspaceEvent {
 
@@ -14,8 +17,13 @@ public class WorkspaceActive extends WorkspaceEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "active";
+	public String getActivityTitle() {
+		return "Active";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return statement(getWorkspaceDescription() + " became active");
 	}
 
 }

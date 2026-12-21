@@ -1,6 +1,10 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
+
+import io.onedev.server.model.support.ActivityDescription;
 
 public class PullRequestAutoMergeChangeData extends PullRequestChangeData {
 
@@ -13,9 +17,18 @@ public class PullRequestAutoMergeChangeData extends PullRequestChangeData {
 		this.enabled = enabled;
 	}
 	
+	public boolean isEnabled() {
+		return enabled;
+	}
+
 	@Override
-	public String getActivity() {
-		return enabled? "enabled auto merge": "disabled auto merge";
+	public String getActivityTitle() {
+		return enabled ? "Auto-merge enabled" : "Auto-merge disabled";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action(enabled ? "enabled auto-merge" : "disabled auto-merge");
 	}
 	
 }

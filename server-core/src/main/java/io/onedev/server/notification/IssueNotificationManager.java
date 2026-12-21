@@ -2,9 +2,9 @@ package io.onedev.server.notification;
 
 import static io.onedev.server.model.User.Type.AI;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
+import static io.onedev.server.notification.NotificationUtils.getSubject;
 import static io.onedev.server.notification.NotificationUtils.isListening;
 import static io.onedev.server.util.EmailAddressUtils.describe;
-import static org.unbescape.html.HtmlEscape.escapeHtml5;
 
 import java.io.ObjectStreamException;
 import java.io.Serial;
@@ -42,7 +42,6 @@ import io.onedev.server.mail.MailService;
 import io.onedev.server.model.EmailAddress;
 import io.onedev.server.model.Group;
 import io.onedev.server.model.Issue;
-import io.onedev.server.model.IssueComment;
 import io.onedev.server.model.IssueWatch;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.NamedQuery;
@@ -64,7 +63,6 @@ import io.onedev.server.service.UrlService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.util.ProjectScope;
 import io.onedev.server.util.commenttext.MarkdownText;
-import io.onedev.server.web.asset.emoji.Emojis;
 import io.onedev.server.workspace.WorkspaceService;
 import io.onedev.server.xodus.VisitInfoService;
 
@@ -185,33 +183,32 @@ public class IssueNotificationManager implements Serializable {
 
 		String url = event.getUrl();
 
-		String senderName;
-		String summary;
-		IssueComment comment;
-		if (event instanceof IssueOpened && issue.getOnBehalfOf() != null) {
-			senderName = getSenderName(issue.getOnBehalfOf());
-			summary = describe(issue.getOnBehalfOf(), false) + " " + event.getActivity();
-		} else if (event instanceof IssueCommentCreated && (comment = ((IssueCommentCreated) event).getComment()).getOnBehalfOf() != null) {
-			senderName = getSenderName(comment.getOnBehalfOf());
-			summary = describe(comment.getOnBehalfOf(), false) + " " + event.getActivity();
-		} else if (user != null) {
-			senderName = user.getDisplayName();
-			summary = senderName + " " + event.getActivity();
+		InternetAddress onBehalfOf = null;
+		Collection<String> listeningEmailAddresses;
+		if (event instanceof IssueOpened opened) {
+			onBehalfOf = issue.getOnBehalfOf();
+			listeningEmailAddresses = opened.getListeningEmailAddresses();
+		} else if (event instanceof IssueCommentCreated created) {
+			onBehalfOf = created.getComment().getOnBehalfOf();
+			listeningEmailAddresses = created.getListeningEmailAddresses();
 		} else {
-			senderName = null;
-			summary = StringUtils.capitalize(event.getActivity());
+			listeningEmailAddresses = new HashSet<>();
 		}
+
+		String senderName;
+		String actor;
+		if (onBehalfOf != null) {
+			senderName = getSenderName(onBehalfOf);
+			actor = describe(onBehalfOf, false);
+		} else {
+			senderName = user != null ? user.getDisplayName() : null;
+			actor = senderName;
+		}
+		var summary = event.getActivityDescription().format(actor);
+		var activityTitle = event.getActivityTitle();
 
 		setupWatches(issue);
 
-		Collection<String> listeningEmailAddresses;
-		if (event instanceof IssueCommentCreated)
-			listeningEmailAddresses = ((IssueCommentCreated) event).getListeningEmailAddresses();
-		else if (event instanceof IssueOpened)
-			listeningEmailAddresses = ((IssueOpened) event).getListeningEmailAddresses();
-		else
-			listeningEmailAddresses = new HashSet<>();
-		
 		Collection<User> notifiedUsers = Sets.newHashSet();
 		if (user != null) {
 			if (!user.isNotifyOwnEvents())
@@ -220,28 +217,23 @@ public class IssueNotificationManager implements Serializable {
 				watchService.watch(issue, user, true);
 		}
 
-		var emojis = Emojis.getInstance();
 		Map<String, Group> newGroups = event.getNewGroups();
 		Map<String, Collection<User>> newUsers = event.getNewUsers();
 		
 		String replyAddress = mailService.getReplyAddress(issue);
 		boolean replyable = replyAddress != null;
 		for (Map.Entry<String, Group> entry: newGroups.entrySet()) {
-			String subject = String.format(
-					"[Issue %s] (%s: You) %s", 
-					issue.getReference(), 
-					entry.getKey(), 
-					emojis.apply(issue.getTitle()));
+			String subject = getSubject(issue, entry.getKey() + ": You", false);
 			String threadingReferences = String.format("<you-in-field-%s-%s@onedev>", entry.getKey(), issue.getUUID());
 			for (User member: entry.getValue().getMembers()) {
 				if (notifiedUsers.add(member)) {
 					if (member.getType() != AI) {
 						EmailAddress emailAddress = member.getPrimaryEmailAddress();
 						if (emailAddress != null && emailAddress.isVerified()) {
+							var body = getEmailBody(event, summary, url, replyable, null);
 							mailService.sendMailAsync(Sets.newHashSet(emailAddress.getValue()), 
 									Lists.newArrayList(), Lists.newArrayList(), subject, 
-									getEmailBody(true, event, summary, event.getHtmlBody(), url, replyable, null), 
-									getEmailBody(false, event, summary, event.getTextBody(), url, replyable, null), 
+									body.html(), body.text(),
 									replyAddress, senderName, threadingReferences);
 						}
 					} else if (isAiEligible(null, issue, member, true) && canCreateWorkspace(member, issue, true)) { 
@@ -257,21 +249,17 @@ public class IssueNotificationManager implements Serializable {
 		}
 		
 		for (Map.Entry<String, Collection<User>> entry: newUsers.entrySet()) {
-			String subject = String.format(
-					"[Issue %s] (%s: You) %s", 
-					issue.getReference(), 
-					entry.getKey(), 
-					emojis.apply(issue.getTitle()));
+			String subject = getSubject(issue, entry.getKey() + ": You", false);
 			String threadingReferences = String.format("<you-in-field-%s-%s@onedev>", entry.getKey(), issue.getUUID());
 			for (User assignedUser: entry.getValue()) {
 				if (notifiedUsers.add(assignedUser)) {
 					if (assignedUser.getType() != AI) {
 						EmailAddress emailAddress = assignedUser.getPrimaryEmailAddress();
 						if (emailAddress != null && emailAddress.isVerified()) {
+							var body = getEmailBody(event, summary, url, replyable, null);
 							mailService.sendMailAsync(Sets.newHashSet(emailAddress.getValue()), 
 									Lists.newArrayList(), Lists.newArrayList(), subject, 
-									getEmailBody(true, event, summary, event.getHtmlBody(), url, replyable, null), 
-									getEmailBody(false, event, summary, event.getTextBody(), url, replyable, null), 
+									body.html(), body.text(),
 									replyAddress, senderName, threadingReferences);
 						}
 					} else if (isAiEligible(null, issue, assignedUser, true) && canCreateWorkspace(assignedUser, issue, true)) { 
@@ -295,24 +283,19 @@ public class IssueNotificationManager implements Serializable {
 					watchService.watch(issue, mentionedUser, true);
 					if (notifiedUsers.add(mentionedUser)) {						
 						if (mentionedUser.getType() != AI) {
-							String subject = String.format(
-									"[Issue %s] (Mentioned You) %s", 
-									issue.getReference(), 
-									emojis.apply(issue.getTitle()));
+							String subject = getSubject(issue, activityTitle, true);
 							String threadingReferences = String.format("<mentioned-%s@onedev>", issue.getUUID());
 							
 							EmailAddress emailAddress = mentionedUser.getPrimaryEmailAddress();
 							if (emailAddress != null && emailAddress.isVerified()) {
+								var body = getEmailBody(event, summary, url, replyable, null);
 								mailService.sendMailAsync(Sets.newHashSet(emailAddress.getValue()), 
 										Sets.newHashSet(), Sets.newHashSet(), subject, 
-										getEmailBody(true, event, summary, event.getHtmlBody(), url, replyable, null), 
-										getEmailBody(false, event, summary, event.getTextBody(), url, replyable, null),
+										body.html(), body.text(),
 										replyAddress, senderName, threadingReferences);
 							}
 						} else if (user != null
-								&& (!user.isSystem()
-									|| event instanceof IssueOpened issueOpened && issueOpened.getIssue().getOnBehalfOf() != null
-									|| event instanceof IssueCommentCreated issueCommentCreated && issueCommentCreated.getComment().getOnBehalfOf() != null)
+								&& (!user.isSystem() || onBehalfOf != null)
 								&& !user.equals(mentionedUser) 
 								&& isAiEligible(user, issue, mentionedUser, true)
 								&& canCreateWorkspace(mentionedUser, issue, true)) {
@@ -342,9 +325,9 @@ public class IssueNotificationManager implements Serializable {
 					EmailAddress emailAddress = watch.getUser().getPrimaryEmailAddress();
 					if (emailAddress != null && emailAddress.isVerified())
 						bccEmailAddresses.add(emailAddress.getValue());
-				} else if (event instanceof IssueCommentCreated issueCommentCreated
+				} else if (event instanceof IssueCommentCreated
 						&& user != null
-						&& (!user.isSystem() || issueCommentCreated.getComment().getOnBehalfOf() != null)
+						&& (!user.isSystem() || onBehalfOf != null)
 						&& !user.equals(watch.getUser()) 
 						&& (watch.getUser().getAiSetting().isProactive() || !issue.getRoles(watch.getUser()).isEmpty())
 						&& isAiEligible(user, issue, watch.getUser(), false) 
@@ -369,19 +352,14 @@ public class IssueNotificationManager implements Serializable {
 		}
 
 		if (!bccEmailAddresses.isEmpty()) {
-			String subject = String.format(
-					"[Issue %s] (%s) %s", 
-					issue.getReference(), 
-					(event instanceof IssueOpened)?"Opened":"Updated", 
-					emojis.apply(issue.getTitle())); 
+			String subject = getSubject(issue, activityTitle, false);
 
 			Unsubscribable unsubscribable = new Unsubscribable(mailService.getUnsubscribeAddress(issue));
-			String htmlBody = getEmailBody(true, event, summary, event.getHtmlBody(), url, replyable, unsubscribable);
-			String textBody = getEmailBody(false, event, summary, event.getTextBody(), url, replyable, unsubscribable);
+			var body = getEmailBody(event, summary, url, replyable, unsubscribable);
 
 			String threadingReferences = issue.getThreadingReferences();
 			mailService.sendMailAsync(Sets.newHashSet(), Sets.newHashSet(), 
-					bccEmailAddresses, subject, htmlBody, textBody, 
+					bccEmailAddresses, subject, body.html(), body.text(),
 					replyAddress, senderName, threadingReferences);
 		}
 	}
@@ -433,22 +411,12 @@ public class IssueNotificationManager implements Serializable {
 	@Listen
 	public void on(IssuesMoved event) {
 		User user = event.getUser();
+		var senderName = user != null ? user.getDisplayName() : null;
+		var summary = event.getActivityDescription().format(senderName);
 		for (var issueId: event.getIssueIds()) {
 			var issue = issueService.load(issueId);
-
-			String senderName;
-			String summary;
-			if (user != null) {
-				senderName = user.getDisplayName();
-				summary = user.getDisplayName() + " " + event.getActivity();
-			} else {
-				senderName = null;
-				summary = StringUtils.capitalize(event.getActivity());
-			}
-			
 			setupWatches(issue);
 			
-			var emojis = Emojis.getInstance();
 			String replyAddress = mailService.getReplyAddress(issue);
 			boolean replyable = replyAddress != null;
 
@@ -466,30 +434,15 @@ public class IssueNotificationManager implements Serializable {
 			}
 
 			if (!bccEmailAddresses.isEmpty()) {
-				String subject = String.format(
-						"[Issue %s] (%s) %s",
-						issue.getReference(),
-						"Moved",
-						emojis.apply(issue.getTitle()));
+				String subject = getSubject(issue, event.getActivityTitle(), false);
 				
 				var url = urlService.urlFor(issue, true);
-				String textDetail = "" +
-						"Previous project: " + event.getSourceProject().getPath() +
-						"\n" +
-						"Current project: " + event.getTargetProject().getPath() + 
-						"\n";
-				String htmlDetail = "" +
-						"Previous project: " + escapeHtml5(event.getSourceProject().getPath()) +
-						"<br>" +
-						"Current project: " + escapeHtml5(event.getTargetProject().getPath()) + 
-						"<br>";
 				Unsubscribable unsubscribable = new Unsubscribable(mailService.getUnsubscribeAddress(issue));
-				String htmlBody = getEmailBody(true, event, summary, htmlDetail, url, replyable, unsubscribable);
-				String textBody = getEmailBody(false, event, summary, textDetail, url, replyable, unsubscribable);
+				var body = getEmailBody(event, summary, url, replyable, unsubscribable);
 
 				String threadingReferences = issue.getThreadingReferences();
 				mailService.sendMailAsync(Sets.newHashSet(), Sets.newHashSet(),
-						bccEmailAddresses, subject, htmlBody, textBody,
+						bccEmailAddresses, subject, body.html(), body.text(),
 						replyAddress, senderName, threadingReferences);
 			}
 		}

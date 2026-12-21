@@ -1,12 +1,14 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
-import java.text.MessageFormat;
 import java.util.Date;
 
 import org.jspecify.annotations.Nullable;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.UserService;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
@@ -24,8 +26,13 @@ public class PullRequestUnassigned extends PullRequestEvent {
 	}
 	
 	@Override
-	public String getActivity() {
-		return MessageFormat.format("unassigned from \"{0}\"", getAssignee().getDisplayName());
+	public String getActivityTitle() {
+		return "Unassigned";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("unassigned " + getAssignee().getDisplayName() + " from this pull request");
 	}
 	
 	@Nullable

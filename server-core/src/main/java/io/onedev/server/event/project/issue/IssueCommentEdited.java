@@ -1,6 +1,9 @@
 package io.onedev.server.event.project.issue;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.IssueCommentService;
 import io.onedev.server.model.IssueComment;
 import io.onedev.server.security.SecurityUtils;
@@ -35,8 +38,13 @@ public class IssueCommentEdited extends IssueEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "comment edited";
+	public String getActivityTitle() {
+		return "Comment edited";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("edited a comment", "A comment was edited");
 	}
 
 }

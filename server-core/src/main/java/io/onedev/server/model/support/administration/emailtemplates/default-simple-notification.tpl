@@ -1,17 +1,9 @@
 <%
     if (htmlVersion) {
-        print """
-            <b>${eventSummary}</b>
-            <br>
-            <br>
-        """
+        print "<div style='margin-bottom:1em;'><b>${eventSummary}</b></div>"
 
-        if (eventBody != null) {
-            print """
-                ${eventBody}
-                <br>
-            """
-        }
+        if (eventBody != null)
+            print "<div style='margin-bottom:1em;'>${eventBody}</div>"
 
         print """
             <div>Click <a href='${eventUrl}'>this link</a> for details</div>

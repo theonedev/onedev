@@ -49,6 +49,7 @@ import io.onedev.server.annotation.Password;
 import io.onedev.server.attachment.AttachmentService;
 import io.onedev.server.buildspecmodel.inputspec.InputSpec;
 import io.onedev.server.data.migration.VersionedXmlDoc;
+import io.onedev.server.event.project.issue.IssueOpened;
 import io.onedev.server.service.AuditService;
 import io.onedev.server.service.IssueLinkService;
 import io.onedev.server.service.IssueService;
@@ -509,11 +510,7 @@ public class ImportServer implements Serializable, Validatable {
 							issue.setSubmitter(SecurityUtils.getAuthUser());
 						}
 
-						LastActivity lastActivity = new LastActivity();
-						lastActivity.setDescription("Opened");
-						lastActivity.setDate(issue.getSubmitDate());
-						lastActivity.setUser(issue.getSubmitter());
-						issue.setLastActivity(lastActivity);
+						issue.setLastActivity(new LastActivity(issue.getSubmitter(), issue.getSubmitDate(), IssueOpened.DESCRIPTION));
 
 						StateSpec initialState = getIssueSetting().getInitialStateSpec();
 						for (JsonNode customFieldNode : issueNode.get("customFields")) {

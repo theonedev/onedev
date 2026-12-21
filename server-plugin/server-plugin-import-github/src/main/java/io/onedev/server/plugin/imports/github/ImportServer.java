@@ -51,6 +51,7 @@ import io.onedev.server.buildspecmodel.inputspec.InputSpec;
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.entityreference.ReferenceMigrator;
 import io.onedev.server.event.ListenerRegistry;
+import io.onedev.server.event.project.issue.IssueOpened;
 import io.onedev.server.event.project.issue.IssuesImported;
 import io.onedev.server.git.command.LsRemoteCommand;
 import io.onedev.server.model.Issue;
@@ -336,11 +337,7 @@ public class ImportServer implements Serializable, Validatable {
 								.parseDateTime(issueNode.get("created_at").asText())
 								.toDate());
 						
-						LastActivity lastActivity = new LastActivity();
-						lastActivity.setDescription("Opened");
-						lastActivity.setDate(issue.getSubmitDate());
-						lastActivity.setUser(issue.getSubmitter());
-						issue.setLastActivity(lastActivity);
+						issue.setLastActivity(new LastActivity(issue.getSubmitter(), issue.getSubmitDate(), IssueOpened.DESCRIPTION));
 
 						for (JsonNode assigneeNode: issueNode.get("assignees")) {
 							IssueField assigneeField = new IssueField();

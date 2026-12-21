@@ -1,6 +1,10 @@
 package io.onedev.server.model.support.pullrequest.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
+
+import io.onedev.server.model.support.ActivityDescription;
 
 public class PullRequestApproveData extends PullRequestChangeData {
 
@@ -8,8 +12,13 @@ public class PullRequestApproveData extends PullRequestChangeData {
 	private static final long serialVersionUID = 1L;
 
 	@Override
-	public String getActivity() {
-		return "approved";
+	public String getActivityTitle() {
+		return "Approved";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("approved");
 	}
 
 }

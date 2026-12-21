@@ -5,20 +5,35 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
-import org.jspecify.annotations.Nullable;
-
+import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.ObjectId;
+import org.jspecify.annotations.Nullable;
 
 import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.model.User;
 import io.onedev.server.search.entity.EntityQuery;
+import io.onedev.server.util.CodeCommentDraft;
 import io.onedev.server.util.criteria.Criteria;
 
 public interface CodeCommentService extends EntityService<CodeComment> {
-	
+
+	enum PublishAction { APPROVE, REQUEST_CHANGES, PUBLISH }
+
+	long countDrafts(PullRequest request, User author);
+
+	List<CodeCommentDraft> queryDrafts(PullRequest request, User author);
+
+	/** Delete the supplied drafts, including replies to deleted threads. */
+	void deleteDrafts(Subject subject, Project project, List<CodeCommentDraft> drafts);
+
+	/** Publish the supplied drafts and optional review together, emitting a single PR activity. */
+	void publishDrafts(Subject subject, PullRequestUpdate update, List<CodeCommentDraft> drafts,
+			PublishAction action, @Nullable String note);
+
 	Collection<CodeComment> query(Project project, ObjectId commitId, @Nullable String path);
 	
 	/**
@@ -34,18 +49,19 @@ public interface CodeCommentService extends EntityService<CodeComment> {
 	Map<CodeComment, PlanarRange> queryInHistory(@Nullable User user, Project project, ObjectId commitId, String path);
 		
 	/**
-	 * Returns only matching code comments visible to the specified viewer.
-	 * A null viewer sees only published comments.
+	 * Query published comments matching specified request and criteria
 	 */
-	List<CodeComment> query(@Nullable User viewer, Project project, @Nullable PullRequest request,
+	List<CodeComment> query(Project project, @Nullable PullRequest request,
 			EntityQuery<CodeComment> commentQuery, int firstResult, int maxResults);
 	
 	/**
-	 * Counts only matching code comments visible to the specified viewer.
-	 * A null viewer sees only published comments.
+	 * Counts published comments matching specified request and criteria
 	 */
-	int count(@Nullable User viewer, Project project, @Nullable PullRequest request, @Nullable Criteria<CodeComment> commentCriteria);
+	int count(Project project, @Nullable PullRequest request, @Nullable Criteria<CodeComment> commentCriteria);
 
+	/**
+	 * Returns published comments by the creator within the inclusive date range.
+	 */
 	List<CodeComment> query(User creator, Date fromDate, Date toDate);
 
 	void delete(Collection<CodeComment> comments, Project project);

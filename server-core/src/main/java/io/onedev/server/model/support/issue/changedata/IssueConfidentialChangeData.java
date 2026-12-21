@@ -1,5 +1,7 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
@@ -7,6 +9,7 @@ import java.util.Map;
 
 import io.onedev.server.model.Group;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 public class IssueConfidentialChangeData extends IssueChangeData {
@@ -24,8 +27,18 @@ public class IssueConfidentialChangeData extends IssueChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed confidential";
+	public String getActivityTitle() {
+		return "Confidentiality changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed confidentiality");
+	}
+
+	@Override
+	public ActivityDescription getShortActivityDescription() {
+		return action("changed confidentiality");
 	}
 
 	@Override

@@ -1,19 +1,5 @@
 package io.onedev.server.entityreference;
 
-import static io.onedev.server.entityreference.ReferenceUtils.extractReferences;
-
-import java.util.Date;
-
-import jakarta.inject.Inject;
-import jakarta.inject.Singleton;
-
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-
-import io.onedev.server.service.IssueChangeService;
-import io.onedev.server.service.IssueService;
-import io.onedev.server.service.PullRequestChangeService;
-import io.onedev.server.service.PullRequestService;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.project.codecomment.CodeCommentCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentEdited;
@@ -23,28 +9,25 @@ import io.onedev.server.event.project.issue.IssueChanged;
 import io.onedev.server.event.project.issue.IssueCommentCreated;
 import io.onedev.server.event.project.issue.IssueCommentEdited;
 import io.onedev.server.event.project.issue.IssueOpened;
-import io.onedev.server.event.project.pullrequest.PullRequestChanged;
-import io.onedev.server.event.project.pullrequest.PullRequestCommentCreated;
-import io.onedev.server.event.project.pullrequest.PullRequestCommentEdited;
-import io.onedev.server.event.project.pullrequest.PullRequestOpened;
+import io.onedev.server.event.project.pullrequest.*;
 import io.onedev.server.markdown.MarkdownService;
-import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.Issue;
-import io.onedev.server.model.IssueChange;
-import io.onedev.server.model.PullRequest;
-import io.onedev.server.model.PullRequestChange;
-import io.onedev.server.model.User;
-import io.onedev.server.model.support.issue.changedata.IssueDescriptionChangeData;
-import io.onedev.server.model.support.issue.changedata.IssueReferencedFromCodeCommentData;
-import io.onedev.server.model.support.issue.changedata.IssueReferencedFromIssueData;
-import io.onedev.server.model.support.issue.changedata.IssueReferencedFromPullRequestData;
-import io.onedev.server.model.support.issue.changedata.IssueTitleChangeData;
-import io.onedev.server.model.support.pullrequest.changedata.PullRequestDescriptionChangeData;
-import io.onedev.server.model.support.pullrequest.changedata.PullRequestReferencedFromCodeCommentData;
-import io.onedev.server.model.support.pullrequest.changedata.PullRequestReferencedFromIssueData;
-import io.onedev.server.model.support.pullrequest.changedata.PullRequestReferencedFromPullRequestData;
-import io.onedev.server.model.support.pullrequest.changedata.PullRequestTitleChangeData;
+import io.onedev.server.model.*;
+import io.onedev.server.model.support.issue.changedata.*;
+import io.onedev.server.model.support.pullrequest.changedata.*;
 import io.onedev.server.persistence.annotation.Transactional;
+import io.onedev.server.service.IssueChangeService;
+import io.onedev.server.service.IssueService;
+import io.onedev.server.service.PullRequestChangeService;
+import io.onedev.server.service.PullRequestService;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+
+import java.util.Date;
+
+import static io.onedev.server.entityreference.ReferenceUtils.extractReferences;
+import static java.util.Objects.requireNonNull;
 
 @Singleton
 public class DefaultReferenceChangeService implements ReferenceChangeService {
@@ -74,9 +57,8 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 					if (referencedIssue != null && !referencedIssue.equals(issue)) {
 						boolean found = false;
 						for (var change : referencedIssue.getChanges()) {
-							if (change.getData() instanceof IssueReferencedFromIssueData) {
-								var referencedFromIssueData = (IssueReferencedFromIssueData) change.getData();
-								if (referencedFromIssueData.getIssueId().equals(issue.getId())) {
+							if (change.getData() instanceof IssueReferencedFromIssueData referencedFromIssueData) {
+                                if (referencedFromIssueData.getIssueId().equals(issue.getId())) {
 									found = true;
 									break;
 								}
@@ -98,9 +80,8 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 					if (referencedPullRequest != null) {
 						boolean found = false;
 						for (var change: referencedPullRequest.getChanges()) {
-							if (change.getData() instanceof PullRequestReferencedFromIssueData) {
-								var referencedFromIssueData = (PullRequestReferencedFromIssueData) change.getData();
-								if (referencedFromIssueData.getIssueId().equals(issue.getId())) {
+							if (change.getData() instanceof PullRequestReferencedFromIssueData referencedFromIssueData) {
+                                if (referencedFromIssueData.getIssueId().equals(issue.getId())) {
 									found = true;
 									break;
 								}
@@ -133,9 +114,8 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 					if (referencedIssue != null) {
 						boolean found = false;
 						for (var change : referencedIssue.getChanges()) {
-							if (change.getData() instanceof IssueReferencedFromPullRequestData) {
-								var referencedFromPullRequestData = (IssueReferencedFromPullRequestData) change.getData();
-								if (referencedFromPullRequestData.getRequestId().equals(request.getId())) {
+							if (change.getData() instanceof IssueReferencedFromPullRequestData referencedFromPullRequestData) {
+                                if (referencedFromPullRequestData.getRequestId().equals(request.getId())) {
 									found = true;
 									break;
 								}
@@ -157,9 +137,8 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 					if (referencedPullRequest != null && !referencedPullRequest.equals(request)) {
 						boolean found = false;
 						for (var change: referencedPullRequest.getChanges()) {
-							if (change.getData() instanceof PullRequestReferencedFromPullRequestData) {
-								var referencedFromPullRequestData = (PullRequestReferencedFromPullRequestData) change.getData();
-								if (referencedFromPullRequestData.getRequestId().equals(request.getId())) {
+							if (change.getData() instanceof PullRequestReferencedFromPullRequestData referencedFromPullRequestData) {
+                                if (referencedFromPullRequestData.getRequestId().equals(request.getId())) {
 									found = true;
 									break;
 								}
@@ -191,9 +170,8 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 					if (referencedIssue != null) {
 						boolean found = false;
 						for (var change : referencedIssue.getChanges()) {
-							if (change.getData() instanceof IssueReferencedFromCodeCommentData) {
-								var referencedFromCodeCommentData = (IssueReferencedFromCodeCommentData) change.getData();
-								if (referencedFromCodeCommentData.getCommentId().equals(comment.getId())) {
+							if (change.getData() instanceof IssueReferencedFromCodeCommentData referencedFromCodeCommentData) {
+                                if (referencedFromCodeCommentData.getCommentId().equals(comment.getId())) {
 									found = true;
 									break;
 								}
@@ -215,9 +193,8 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 					if (referencedPullRequest != null) {
 						boolean found = false;
 						for (var change: referencedPullRequest.getChanges()) {
-							if (change.getData() instanceof PullRequestReferencedFromCodeCommentData) {
-								var referencedFromCodeCommentData = (PullRequestReferencedFromCodeCommentData) change.getData();
-								if (referencedFromCodeCommentData.getCommentId().equals(comment.getId())) {
+							if (change.getData() instanceof PullRequestReferencedFromCodeCommentData referencedFromCodeCommentData) {
+                                if (referencedFromCodeCommentData.getCommentId().equals(comment.getId())) {
 									found = true;
 									break;
 								}
@@ -265,6 +242,16 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 	
 	@Transactional
 	@Listen
+	public void on(PullRequestCodeCommentDraftsPublished event) {
+		var note = event.getNote();
+		if (note != null)
+			addReferenceChange(event.getUser(), event.getRequest(), note.getContent());
+		for (var draft : event.getDrafts())
+			addReferenceChange(event.getUser(), draft.comment(), draft.content());
+	}
+
+	@Transactional
+	@Listen
 	public void on(PullRequestCommentCreated event) {
 		addReferenceChange(event.getUser(), event.getRequest(), event.getComment().getContent());
 	}
@@ -280,7 +267,7 @@ public class DefaultReferenceChangeService implements ReferenceChangeService {
 	public void on(PullRequestChanged event) {
 		var request = event.getRequest();
 		addReferenceChange(event.getUser(), request, event.getComment());
-		var data = event.getChange().getData();
+		var data = requireNonNull(event.getChange()).getData();
 		if (data instanceof PullRequestDescriptionChangeData descriptionChange)
 			addReferenceChange(event.getUser(), request, descriptionChange.getNewDescription());
 		else if (data instanceof PullRequestTitleChangeData titleChange)

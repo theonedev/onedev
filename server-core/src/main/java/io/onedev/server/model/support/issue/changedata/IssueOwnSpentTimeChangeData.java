@@ -1,6 +1,9 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.model.Group;
 import io.onedev.server.model.User;
@@ -26,8 +29,13 @@ public class IssueOwnSpentTimeChangeData extends IssueChangeData {
 	}
 	
 	@Override
-	public String getActivity() {
-		return "changed own spent time";
+	public String getActivityTitle() {
+		return "Own spent time changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the time spent on this issue");
 	}
 
 	@Override

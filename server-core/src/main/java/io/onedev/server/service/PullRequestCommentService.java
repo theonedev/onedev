@@ -14,6 +14,8 @@ public interface PullRequestCommentService extends EntityService<PullRequestComm
 
 	void create(PullRequestComment comment);
 
+	void createWithoutEvent(PullRequestComment comment);
+
 	void create(PullRequestComment comment, Collection<String> listeningEmailAddresses);
 
 	void create(User user, PullRequest request, String content);

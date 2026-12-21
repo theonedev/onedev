@@ -692,7 +692,8 @@ public class PullRequest extends ProjectBelonging
 	}
 
 	public List<CodeComment> getVisibleCodeComments(@Nullable User user) {
-		return getCodeComments().stream().filter(it -> it.isVisibleTo(user)).toList();
+		return getCodeComments().stream().filter(it -> it.isVisibleTo(user))
+				.sorted(Comparator.comparing(CodeComment::getCreateDate)).toList();
 	}
 
 	public Collection<PendingSuggestionApply> getPendingSuggestionApplies() {

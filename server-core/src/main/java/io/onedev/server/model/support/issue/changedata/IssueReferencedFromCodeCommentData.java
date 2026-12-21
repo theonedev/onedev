@@ -1,11 +1,14 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.entityreference.ReferencedFromAware;
 import io.onedev.server.model.CodeComment;
@@ -29,8 +32,13 @@ public class IssueReferencedFromCodeCommentData extends IssueChangeData implemen
 	}
 
 	@Override
-	public String getActivity() {
-		return "referenced from code comment";
+	public String getActivityTitle() {
+		return "Referenced from a code comment";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("referenced this issue in a code comment");
 	}
 
 	@Override

@@ -15,6 +15,11 @@
 		</div>
 		<div wicket:id="revisionDiff" class="body"></div>		
 	</wicket:fragment>
+	<wicket:fragment wicket:id="toolbarExtensionFrag">
+		<a wicket:id="publishDrafts" class="publish-drafts btn btn-light-primary text-nowrap flex-shrink-0 ml-3" t:data-tippy-content="Publish drafts">
+			<span wicket:id="label"></span>
+		</a>
+	</wicket:fragment>
 	<wicket:fragment wicket:id="commitsFrag">
 		<div class="commits-selector noselect p-4">
 			<div class="links mb-3">

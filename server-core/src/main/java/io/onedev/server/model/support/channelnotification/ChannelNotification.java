@@ -49,7 +49,7 @@ public class ChannelNotification implements Serializable {
 	
 	private String codeCommentQuery;
 
-	@Editable(order=50, description="Specify webhook url to post events")
+	@Editable(order=50, description="Everyone in this channel can see source snippets in pull request and code comment notifications.")
 	@Pattern(regexp="http://.+|https://.+", message = "Url beginning with http/https is expected")
 	@NotEmpty
 	public String getWebhookUrl() {

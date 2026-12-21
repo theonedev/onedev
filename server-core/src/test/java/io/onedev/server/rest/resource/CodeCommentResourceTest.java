@@ -113,7 +113,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 	@Test
 	void mapsCommentRangeLikePullRequestUiWithoutChangingOriginalMark() {
 		var comment = existingComment();
-		comment.setMark(new Mark(COMMIT, "file.txt", new PlanarRange(0, 1, 2, 3)));
+		comment.setMark(Mark.of(COMMIT, "file.txt", new PlanarRange(0, 1, 2, 3)));
 		var originalMark = comment.getMark();
 		var targetCommit = "abcdefabcdefabcdefabcdefabcdefabcdefabcd";
 		when(project.readLines(any(BlobIdent.class), any(WhitespaceOption.class), anyBoolean())).thenCallRealMethod();
@@ -124,7 +124,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		when(newBlob.getText()).thenReturn(new Blob.Text(StandardCharsets.UTF_8, "inserted\nfirst\nmiddle \nlast"));
 		when(project.getBlob(new BlobIdent(targetCommit, "file.txt", FileMode.REGULAR_FILE.getBits()), false)).thenReturn(newBlob);
 
-		assertEquals(new Mark(targetCommit, "file.txt", new PlanarRange(1, 1, 3, 3)), resource.getMark(4L, targetCommit));
+		assertEquals(Mark.of(targetCommit, "file.txt", new PlanarRange(1, 1, 3, 3)), resource.getMark(4L, targetCommit));
 		assertSame(originalMark, comment.getMark());
 
 		// The UI rejects a range with a changed interior line even if both endpoints still match.
@@ -171,10 +171,11 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		comment.getReplies().add(reply);
 
 		assertSame(comment, resource.getComment(4L));
-		assertEquals(List.of(reply), resource.getReplies(4L));
+		assertTrue(resource.getReplies(4L).isEmpty());
 		security.when(SecurityUtils::getUser).thenReturn(new User());
 		assertSame(comment, resource.getComment(4L));
 		assertTrue(resource.getReplies(4L).isEmpty());
+		comment.setDraft(false);
 		reply.setDraft(false);
 		assertEquals(List.of(reply), resource.getReplies(4L));
 		security.when(() -> SecurityUtils.canReadCode(project)).thenReturn(false);

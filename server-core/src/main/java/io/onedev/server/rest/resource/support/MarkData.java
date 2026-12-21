@@ -50,6 +50,7 @@ public class MarkData implements Serializable {
 	}
 
 	public Mark toMark() {
-		return new Mark(commitHash, path, range != null ? range.toPlanarRange() : null);
+		return Mark.of(commitHash, path, range.toPlanarRange());
 	}
+
 }

@@ -17,7 +17,7 @@ public class CodeCommentStatusPanel extends Panel {
 
 	public CodeCommentStatusPanel(String id, IModel<CodeComment> commentModel) {
 		super(id, commentModel);
-		setOutputMarkupId(true);
+		setOutputMarkupPlaceholderTag(true);
 
 		add(newStatusIcon("icon", commentModel));
 		add(new Label("description", (IModel<String>) () -> {

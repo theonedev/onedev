@@ -1,5 +1,7 @@
 package io.onedev.server.event.project;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Date;
 
@@ -13,13 +15,15 @@ import io.onedev.server.OneDev;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.Activity;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.util.ProjectScopedCommitAware;
 import io.onedev.server.util.ProjectScopedCommit;
 import io.onedev.server.util.commenttext.CommentText;
 import io.onedev.server.util.commenttext.PlainText;
 
-public class RefUpdated extends ProjectEvent implements ProjectScopedCommitAware {
+public class RefUpdated extends ProjectEvent implements Activity, ProjectScopedCommitAware {
 	
 	@Serial
 	private static final long serialVersionUID = 1L;
@@ -78,17 +82,24 @@ public class RefUpdated extends ProjectEvent implements ProjectScopedCommitAware
 	}
 
 	@Override
-	public String getActivity() {
-		var branch = GitUtils.ref2branch(getRefName());
-		if (branch != null) {
-			return "branch '" + branch + "' updated";
-		} else {
-			var tag = GitUtils.ref2tag(getRefName());
-			if (tag != null)
-				return "tag '" + tag + "' created";
-			else
-				return "ref '" + getRefName() + "' updated";
-		}
+	public String getActivityTitle() {
+		if (GitUtils.ref2branch(refName) != null)
+			return "Branch updated";
+		else if (GitUtils.ref2tag(refName) != null)
+			return "Tag created";
+		else
+			return "Ref updated";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		var branch = GitUtils.ref2branch(refName);
+		if (branch != null)
+			return action("updated branch '" + branch + "'", "Branch '" + branch + "' was updated");
+		var tag = GitUtils.ref2tag(refName);
+		if (tag != null)
+			return action("created tag '" + tag + "'", "Tag '" + tag + "' was created");
+		return action("updated ref '" + refName + "'", "Ref '" + refName + "' was updated");
 	}
 	
 	@Override

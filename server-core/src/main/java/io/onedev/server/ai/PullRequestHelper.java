@@ -211,14 +211,13 @@ public class PullRequestHelper {
                 });
     }
 
-    public static List<Map<String, Object>> getCodeComments(PullRequest pullRequest, User user) {
+    public static List<Map<String, Object>> getCodeComments(PullRequest pullRequest) {
         var project = pullRequest.getProject();
         var headCommitId = ObjectId.fromString(pullRequest.getLatestUpdate().getHeadCommitHash());
         Map<Pair<String, String>, Map<Integer, Integer>> lineMappingCache = new HashMap<>();
 
         var codeComments = new ArrayList<Map<String, Object>>();
-        pullRequest.getVisibleCodeComments(user).stream()
-                .sorted(Comparator.comparing(CodeComment::getId))
+        pullRequest.getVisibleCodeComments(null)
                 .forEach(comment -> {
                     Mark mark = comment.getMark();
                     String commentCommitHash = mark.getCommitHash();
@@ -258,7 +257,7 @@ public class PullRequestHelper {
                     commentMap.put("content", comment.getContent());
                     commentMap.put("resolved", comment.isResolved());
 
-                    commentMap.put("replies", CodeCommentHelper.getReplies(comment, user));
+                    commentMap.put("replies", CodeCommentHelper.getReplies(comment));
 
                     codeComments.add(commentMap);
                 });

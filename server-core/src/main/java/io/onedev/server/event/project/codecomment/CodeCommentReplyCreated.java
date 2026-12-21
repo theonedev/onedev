@@ -1,18 +1,25 @@
 package io.onedev.server.event.project.codecomment;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.event.project.CodeSnippetSupport;
+import io.onedev.server.model.CodeCommentReply;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.UrlService;
-import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.util.commenttext.CommentText;
 import io.onedev.server.util.commenttext.MarkdownText;
 
-public class CodeCommentReplyCreated extends CodeCommentEvent {
+public class CodeCommentReplyCreated extends CodeCommentEvent implements CodeSnippetSupport.SingleComment {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
+
+	public static final ActivityDescription DESCRIPTION =
+			action("replied", "A reply was added");
 
 	private final Long replyId;
 	
@@ -31,8 +38,13 @@ public class CodeCommentReplyCreated extends CodeCommentEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "replied";
+	public String getActivityTitle() {
+		return "Reply added";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return DESCRIPTION;
 	}
 
 	@Override

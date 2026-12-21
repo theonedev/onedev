@@ -1,9 +1,12 @@
 package io.onedev.server.event.project.workspace;
 
+import static io.onedev.server.model.support.ActivityDescription.statement;
+
 import java.io.Serial;
 import java.util.Date;
 
 import io.onedev.server.model.Workspace;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class WorkspacePending extends WorkspaceEvent {
 
@@ -15,8 +18,13 @@ public class WorkspacePending extends WorkspaceEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "pending";
+	public String getActivityTitle() {
+		return "Pending";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return statement(getWorkspaceDescription() + " is pending");
 	}
 
 }

@@ -12,10 +12,5 @@ public class PackPublished extends PackEvent {
 	public PackPublished(Pack pack) {
 		super(pack.getUser(), pack.getPublishDate(), pack);
 	}
-	
-	@Override
-	public String getActivity() {
-		return "published";
-	}
 
 }

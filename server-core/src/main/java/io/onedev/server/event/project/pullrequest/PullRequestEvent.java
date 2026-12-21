@@ -6,13 +6,14 @@ import java.util.Date;
 import org.jspecify.annotations.Nullable;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.event.project.ActivityEvent;
+import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.PullRequestChange;
+import io.onedev.server.model.User;
 import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.UrlService;
-import io.onedev.server.event.project.ProjectEvent;
-import io.onedev.server.model.PullRequest;
-import io.onedev.server.model.User;
 
-public abstract class PullRequestEvent extends ProjectEvent {
+public abstract class PullRequestEvent extends ActivityEvent {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
@@ -26,6 +27,10 @@ public abstract class PullRequestEvent extends ProjectEvent {
 
 	public PullRequest getRequest() {
 		return OneDev.getInstance(PullRequestService.class).load(requestId);
+	}
+
+	public @Nullable PullRequestChange getChange() {
+		return null;
 	}
 
 	@Override

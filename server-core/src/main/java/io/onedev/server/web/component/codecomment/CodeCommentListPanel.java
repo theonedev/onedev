@@ -57,20 +57,18 @@ import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestAssignment;
 import io.onedev.server.model.PullRequestReview;
 import io.onedev.server.model.User;
-import io.onedev.server.model.support.LastActivity;
 import io.onedev.server.search.entity.EntityQuery;
 import io.onedev.server.search.entity.EntitySort;
 import io.onedev.server.search.entity.EntitySort.Direction;
 import io.onedev.server.search.entity.codecomment.CodeCommentQuery;
 import io.onedev.server.search.entity.codecomment.FuzzyCriteria;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.util.DateUtils;
 import io.onedev.server.web.WebConstants;
-import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.behavior.CodeCommentQueryBehavior;
 import io.onedev.server.web.component.datatable.DefaultDataTable;
 import io.onedev.server.web.component.datatable.selectioncolumn.SelectionColumn;
 import io.onedev.server.web.component.floating.FloatingPanel;
+import io.onedev.server.web.component.lastactivity.LastActivityPanel;
 import io.onedev.server.web.component.link.DropdownLink;
 import io.onedev.server.web.component.menu.MenuItem;
 import io.onedev.server.web.component.menu.MenuLink;
@@ -79,8 +77,6 @@ import io.onedev.server.web.component.savedquery.SavedQueriesClosed;
 import io.onedev.server.web.component.savedquery.SavedQueriesLink;
 import io.onedev.server.web.component.savedquery.SavedQueriesOpened;
 import io.onedev.server.web.component.sortedit.SortEditPanel;
-import io.onedev.server.web.component.user.ident.Mode;
-import io.onedev.server.web.component.user.ident.UserIdentPanel;
 import io.onedev.server.web.util.LoadableDetachableDataProvider;
 import io.onedev.server.web.util.QuerySaveSupport;
 import io.onedev.server.web.util.paginghistory.PagingHistorySupport;
@@ -89,9 +85,12 @@ import io.onedev.server.xodus.VisitInfoService;
 public abstract class CodeCommentListPanel extends Panel {
 
 	private static final int MAX_DESCRIPTION_LEN = 200;
-	
+
 	@Inject
 	private CodeCommentService codeCommentService;
+
+	@Inject
+	private UrlService urlService;
 
 	private final IModel<String> queryStringModel;
 	
@@ -117,7 +116,7 @@ public abstract class CodeCommentListPanel extends Panel {
 	};
 
 	private DataTable<CodeComment, Void> commentsTable;
-	
+
 	private SortableDataProvider<CodeComment, Void> dataProvider;
 	
 	private SelectionColumn<CodeComment, Void> selectionColumn;
@@ -133,6 +132,14 @@ public abstract class CodeCommentListPanel extends Panel {
 	public CodeCommentListPanel(String id, IModel<String> queryModel) {
 		super(id);
 		this.queryStringModel = queryModel;
+	}
+
+	private List<CodeComment> queryComments(long first, long count) {
+		var query = queryModel.getObject();
+		if (query == null)
+			return List.of();
+		// A null user excludes drafts, even for their authors.
+		return codeCommentService.query(getProject(), getPullRequest(), query, (int) first, (int) count);
 	}
 
 	private void doQuery(AjaxRequestTarget target) {
@@ -205,13 +212,8 @@ public abstract class CodeCommentListPanel extends Panel {
 		add(new MenuLink("operations") {
 
 			private void changeStatus(AjaxRequestTarget target, boolean allQueried, boolean resolved) {
-				List<CodeComment> comments;
-				if (allQueried) {
-					comments = new ArrayList<>();
-					dataProvider.iterator(0, commentsTable.getItemCount()).forEachRemaining(comments::add);
-				} else {
-					comments = selectionColumn.getSelections().stream().map(IModel::getObject).toList();
-				}
+				var comments = allQueried ? queryComments(0, commentsTable.getItemCount())
+						: selectionColumn.getSelections().stream().map(IModel::getObject).toList();
 				codeCommentService.changeStatus(comments, SecurityUtils.getAuthUser(), resolved);
 				selectionColumn.getSelections().clear();
 				dataProvider.detach();
@@ -359,7 +361,6 @@ public abstract class CodeCommentListPanel extends Panel {
 						public WebMarkupContainer newLink(String id) {
 							return new AjaxLink<Void>(id) {
 	
-								@SuppressWarnings("unchecked")
 								@Override
 								public void onClick(AjaxRequestTarget target) {
 									dropdown.close();
@@ -368,10 +369,7 @@ public abstract class CodeCommentListPanel extends Panel {
 										
 										@Override
 										protected void onConfirm(AjaxRequestTarget target) {
-											Collection<CodeComment> comments = new ArrayList<>();
-											for (Iterator<CodeComment> it = (Iterator<CodeComment>) dataProvider.iterator(0, commentsTable.getItemCount()); it.hasNext();) 
-												comments.add(it.next());
-											codeCommentService.delete(comments, getProject());
+											codeCommentService.delete(queryComments(0, commentsTable.getItemCount()), getProject());
 											dataProvider.detach();
 											selectionColumn.getSelections().clear();
 											target.add(body);
@@ -443,9 +441,8 @@ public abstract class CodeCommentListPanel extends Panel {
 							public void onClick(AjaxRequestTarget target) {
 								dropdown.close();
 								var visitInfoService = OneDev.getInstance(VisitInfoService.class);
-								for (@SuppressWarnings("unchecked")
-								Iterator<CodeComment> it = (Iterator<CodeComment>) dataProvider.iterator(0, commentsTable.getItemCount()); it.hasNext(); )
-									visitInfoService.visitCodeComment(SecurityUtils.getAuthUser(), it.next());
+								for (var comment : queryComments(0, commentsTable.getItemCount()))
+									visitInfoService.visitCodeComment(SecurityUtils.getAuthUser(), comment);
 								target.add(body);
 							}
 
@@ -576,18 +573,11 @@ public abstract class CodeCommentListPanel extends Panel {
 		body.add(new FencedFeedbackPanel("feedback", this));
 
 		
-		// Use a null user to list and count only published comments, even for their authors.
 		dataProvider = new LoadableDetachableDataProvider<>() {
 
 			@Override
 			public Iterator<? extends CodeComment> iterator(long first, long count) {
-				var query = queryModel.getObject();
-				if (query != null) {
-					return codeCommentService.query(null, getProject(), getPullRequest(),
-							query, (int) first, (int) count).iterator();
-				} else {
-					return new ArrayList<CodeComment>().iterator();
-				}
+				return queryComments(first, count).iterator();
 			}
 
 			@Override
@@ -595,7 +585,7 @@ public abstract class CodeCommentListPanel extends Panel {
 				try {
 					var query = queryModel.getObject();
 					if (query != null)
-						return codeCommentService.count(null, getProject(), getPullRequest(), query.getCriteria());
+						return codeCommentService.count(getProject(), getPullRequest(), query.getCriteria());
 				} catch (ExplicitException e) {
 					error(e.getMessage());
 				}
@@ -649,27 +639,19 @@ public abstract class CodeCommentListPanel extends Panel {
 
 			@Override
 			public void populateItem(Item<ICellPopulator<CodeComment>> cellItem, String componentId, IModel<CodeComment> rowModel) {
-				CodeComment comment = rowModel.getObject();
-				Fragment fragment = new Fragment(componentId, "contentFrag", CodeCommentListPanel.this);
+				var comment = rowModel.getObject();
+				var fragment = new Fragment(componentId, "contentFrag", CodeCommentListPanel.this);
 				fragment.add(CodeCommentStatusPanel.newStatusIcon("status", rowModel));
 
-				String url = OneDev.getInstance(UrlService.class).urlFor(comment, false);
-				var link = new ExternalLink("description", url);
+				var link = new ExternalLink("description", urlService.urlFor(comment, false));
 				link.add(new Label("label", StringUtils.abbreviate(comment.getContent(), MAX_DESCRIPTION_LEN)));
 				fragment.add(link);
 
 				fragment.add(new Label("file", MessageFormat.format(_T("on file {0}"), comment.getMark().getPath())));
 
-				LastActivity lastActivity = comment.getLastActivity();
-				if (lastActivity.getUser() != null) {
-					fragment.add(new UserIdentPanel("user", lastActivity.getUser(), Mode.NAME));
-				} else {
-					fragment.add(new WebMarkupContainer("user").setVisible(false));
-				}
-				fragment.add(new Label("activity", lastActivity.getDescription()));
-				fragment.add(new Label("date", DateUtils.formatAge(lastActivity.getDate()))
-						.add(new AttributeAppender("data-tippy-content", DateUtils.formatDateTime(lastActivity.getDate()))));
+				fragment.add(new LastActivityPanel("lastActivity", comment.getLastActivity()));
 
+				fragment.add(new CodeCommentSnippetPanel("snippet", comment));
 				cellItem.add(fragment);
 			}
 
@@ -681,24 +663,8 @@ public abstract class CodeCommentListPanel extends Panel {
 			@Override
 			protected Item<CodeComment> newRowItem(String id, int index, IModel<CodeComment> model) {
 				Item<CodeComment> item = super.newRowItem(id, index, model);
-				CodeComment comment = model.getObject();
-				item.add(AttributeAppender.append("class", new LoadableDetachableModel<String>() {
-					@Override
-					protected String load() {
-						var comment = item.getModelObject();
-						return comment.isVisitedAfter(comment.getLastActivity().getDate()) ? "comment" : "comment new";
-					}
-				}));
-
-				var commentId = comment.getId();
-				item.add(new ChangeObserver() {
-					@Override
-					public Collection<String> findObservables() {
-						return Sets.newHashSet(CodeComment.getChangeObservable(commentId));
-					}
-
-				});
-				item.setOutputMarkupId(true);
+				var comment = model.getObject();
+				item.add(AttributeAppender.append("class", comment.isVisitedAfter(comment.getLastActivity().getDate()) ? "comment" : "comment new"));
 				return item;
 			}
 		});

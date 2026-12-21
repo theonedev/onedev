@@ -22,10 +22,5 @@ public class PullRequestTouched extends ProjectEvent {
 	public Long getRequestId() {
 		return requestId;
 	}
-
-	@Override
-	public String getActivity() {
-		return "touched";
-	}
 	
 }

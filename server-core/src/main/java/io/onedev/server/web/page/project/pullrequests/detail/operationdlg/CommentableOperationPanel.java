@@ -1,5 +1,7 @@
 package io.onedev.server.web.page.project.pullrequests.detail.operationdlg;
 
+import static io.onedev.server.web.translation.Translation._T;
+
 import com.google.common.collect.Lists;
 import io.onedev.server.attachment.AttachmentSupport;
 import io.onedev.server.attachment.ProjectAttachmentSupport;
@@ -40,7 +42,7 @@ public abstract class CommentableOperationPanel extends OperationPanel {
 	protected void onInitialize() {
 		super.onInitialize();
 		
-		getForm().add(new CommentInput("comment", new PropertyModel<String>(this, "comment"), false) {
+		getForm().add(new CommentInput("comment", new PropertyModel<>(this, "comment"), false) {
 
 			@Override
 			protected Project getProject() {
@@ -60,7 +62,7 @@ public abstract class CommentableOperationPanel extends OperationPanel {
 			
 			@Override
 			protected List<Behavior> getInputBehaviors() {
-				return Lists.newArrayList(AttributeModifier.replace("placeholder", "Leave a note"));
+				return Lists.newArrayList(AttributeModifier.replace("placeholder", _T("Leave an optional note")));
 			}
 			
 		});

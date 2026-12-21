@@ -1,5 +1,7 @@
 package io.onedev.server.model.support.issue.changedata;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
 import java.util.Collection;
 import java.util.HashMap;
@@ -11,6 +13,7 @@ import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.model.Group;
 import io.onedev.server.model.Iteration;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.notification.ActivityDetail;
 
 public class IssueIterationChangeData extends IssueChangeData {
@@ -36,8 +39,13 @@ public class IssueIterationChangeData extends IssueChangeData {
 	}
 
 	@Override
-	public String getActivity() {
-		return "changed iterations";
+	public String getActivityTitle() {
+		return "Iterations changed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("changed the iterations");
 	}
 
 	@Override

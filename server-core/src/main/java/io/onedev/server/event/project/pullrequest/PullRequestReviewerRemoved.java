@@ -1,10 +1,12 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.action;
+
 import java.io.Serial;
-import java.text.MessageFormat;
 import java.util.Date;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.UserService;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
@@ -27,8 +29,13 @@ public class PullRequestReviewerRemoved extends PullRequestEvent {
 	}
 	
 	@Override
-	public String getActivity() {
-		return MessageFormat.format("removed reviewer \"{0}\"", getReviewer().getDisplayName());
+	public String getActivityTitle() {
+		return "Reviewer removed";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return action("removed " + getReviewer().getDisplayName() + " as a reviewer");
 	}
 
 	public User getReviewer() {

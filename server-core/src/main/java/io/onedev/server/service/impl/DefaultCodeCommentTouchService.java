@@ -1,17 +1,11 @@
 package io.onedev.server.service.impl;
 
-import static io.onedev.server.model.CodeCommentTouch.PROP_COMMENT_ID;
-import static java.lang.String.format;
-
 import java.util.List;
+import java.util.Set;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-import io.onedev.server.persistence.dao.Restrictions;
-
-import io.onedev.server.service.CodeCommentTouchService;
-import io.onedev.server.service.ProjectService;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.ListenerRegistry;
 import io.onedev.server.event.entity.EntityRemoved;
@@ -21,6 +15,7 @@ import io.onedev.server.event.project.codecomment.CodeCommentReplyCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyDeleted;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentTouched;
+import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentDraftsPublished;
 import io.onedev.server.model.AbstractEntity;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentTouch;
@@ -29,6 +24,9 @@ import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.persistence.annotation.Transactional;
 import io.onedev.server.persistence.dao.EntityCriteria;
+import io.onedev.server.persistence.dao.Restrictions;
+import io.onedev.server.service.CodeCommentTouchService;
+import io.onedev.server.service.ProjectService;
 
 @Singleton
 public class DefaultCodeCommentTouchService extends BaseEntityService<CodeCommentTouch>
@@ -41,27 +39,30 @@ public class DefaultCodeCommentTouchService extends BaseEntityService<CodeCommen
 	private TransactionService transactionService;
 
 	@Inject
-    private ListenerRegistry listenerRegistry;
+	private ListenerRegistry listenerRegistry;
 
 	@Transactional
 	@Override
 	public void touch(Project project, Long commentId, boolean newComment) {
-		var projectId = project.getId();
+		touch(project.getId(), Set.of(commentId), newComment);
+	}
+
+	private void touch(Long projectId, Set<Long> commentIds, boolean newComment) {
 		transactionService.runAfterCommit(() -> transactionService.runAsync(() -> {
-            var innerProject = projectService.load(projectId);
-            if (!newComment) {
-                var query = getSession().createMutationQuery(format("delete from CodeCommentTouch where project=:project and %s=:%s", PROP_COMMENT_ID, PROP_COMMENT_ID));
-                query.setParameter("project", innerProject);
-                query.setParameter(PROP_COMMENT_ID, commentId);
-                query.executeUpdate();
-            }
-
-			var touch = new CodeCommentTouch();
-			touch.setProject(innerProject);
-			touch.setCommentId(commentId);
-			dao.persist(touch);
-
-			listenerRegistry.post(new CodeCommentTouched(innerProject, commentId));
+			var project = projectService.load(projectId);
+			if (!newComment) {
+				getSession().createMutationQuery("delete from CodeCommentTouch where project = :project and commentId in :ids")
+						.setParameter("project", project)
+						.setParameterList("ids", commentIds)
+						.executeUpdate();
+			}
+			for (var id : commentIds) {
+				var touch = new CodeCommentTouch();
+				touch.setProject(project);
+				touch.setCommentId(id);
+				dao.persist(touch);
+			}
+			listenerRegistry.post(new CodeCommentTouched(project));
 		}));
 	}
 
@@ -74,6 +75,12 @@ public class DefaultCodeCommentTouchService extends BaseEntityService<CodeCommen
 		return dao.query(criteria, 0, count);
 	}
 	
+	@Transactional
+	@Listen
+	public void on(PullRequestCodeCommentDraftsPublished event) {
+		touch(event.getProjectId(), event.getThreadIds(), false);
+	}
+
 	@Transactional
 	@Listen
 	public void on(CodeCommentCreated event) {

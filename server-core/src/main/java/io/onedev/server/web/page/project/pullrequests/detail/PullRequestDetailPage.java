@@ -33,6 +33,7 @@ import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.behavior.AttributeAppender;
 import org.apache.wicket.core.request.handler.IPartialPageRequestHandler;
+import org.apache.wicket.event.IEvent;
 import org.apache.wicket.markup.ComponentTag;
 import org.apache.wicket.markup.head.IHeaderResponse;
 import org.apache.wicket.markup.head.JavaScriptHeaderItem;
@@ -100,6 +101,7 @@ import io.onedev.server.search.entity.pullrequest.PullRequestQuery;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.security.permission.ProjectPermission;
 import io.onedev.server.security.permission.ReadCode;
+import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.PullRequestAssignmentService;
 import io.onedev.server.service.PullRequestChangeService;
 import io.onedev.server.service.PullRequestLabelService;
@@ -120,6 +122,7 @@ import io.onedev.server.web.behavior.ReferenceInputBehavior;
 import io.onedev.server.web.component.MultilineLabel;
 import io.onedev.server.web.component.beaneditmodal.BeanEditModalPanel;
 import io.onedev.server.web.component.branch.BranchLink;
+import io.onedev.server.web.component.codecomment.CodeCommentDraftsChanged;
 import io.onedev.server.web.component.comment.CommentHistoryLink;
 import io.onedev.server.web.component.comment.CommentPanel;
 import io.onedev.server.web.component.comment.ReactionSupport;
@@ -168,6 +171,7 @@ import io.onedev.server.web.page.project.pullrequests.detail.codecomments.PullRe
 import io.onedev.server.web.page.project.pullrequests.detail.operationdlg.CommentableOperationPanel;
 import io.onedev.server.web.page.project.pullrequests.detail.operationdlg.ManualMergePanel;
 import io.onedev.server.web.page.project.pullrequests.detail.operationdlg.MergeOptionsPanel;
+import io.onedev.server.web.page.project.pullrequests.detail.operationdlg.PublishDraftsPanel;
 import io.onedev.server.web.util.ConfirmClickModifier;
 import io.onedev.server.web.util.Cursor;
 import io.onedev.server.web.util.CursorSupport;
@@ -251,6 +255,14 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		}
 	};
 
+	private final IModel<Long> draftCountModel = new LoadableDetachableModel<>() {
+		@Override
+		protected Long load() {
+			return canOperateOnPullRequest()
+					? codeCommentService.countDrafts(getPullRequest(), SecurityUtils.getAuthUser()) : 0L;
+		}
+	};
+
 	private boolean isEditingTitle;
 
 	private String title;
@@ -267,6 +279,9 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 	@Inject
 	private GitService gitService;
+
+	@Inject
+	private CodeCommentService codeCommentService;
 
 	@Inject
 	private PullRequestReviewService pullRequestReviewService;
@@ -509,16 +524,10 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 		};
 
-		summaryContainer.add(new ChangeObserver() {
-
-			@Override
-			public Collection<String> findObservables() {
-				return Set.of(PullRequest.getChangeObservable(getPullRequest().getId()));
-			}
-
-		});
+		summaryContainer.add(newDraftsObserver());
 		summaryContainer.setOutputMarkupId(true);
 		add(summaryContainer);
+		summaryContainer.add(newDraftsNotice());
 		summaryContainer.add(newBlockingAncestor());
 
 		summaryContainer.add(new Label("reconciliationError", new IModel<String>() {
@@ -2175,6 +2184,88 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		};
 	}
 
+	private boolean canReview() {
+		var request = getPullRequest();
+		if (!canOperateOnPullRequest() || !request.isOpen())
+			return false;
+		var review = request.getReview(SecurityUtils.getAuthUser());
+		return review != null && review.getStatus() == PENDING;
+	}
+
+	@Override
+	public void onEvent(IEvent<?> event) {
+		super.onEvent(event);
+		if (event.getPayload() instanceof CodeCommentDraftsChanged changed && changed.hasPublishedDrafts())
+			notifyPullRequestChange(changed.getHandler());
+	}
+
+	private ChangeObserver newDraftsObserver() {
+		return new ChangeObserver() {
+
+			@Override
+			public Collection<String> findObservables() {
+				return Set.of(PullRequest.getChangeObservable(getPullRequest().getId()));
+			}
+
+			@Override
+			public void onEvent(Component component, IEvent<?> event) {
+				super.onEvent(component, event);
+				// Publishing drafts already refreshes this component via the pull request observable.
+				// Creating or deleting private drafts only triggers a local refresh.
+				if (event.getPayload() instanceof CodeCommentDraftsChanged changed && !changed.hasPublishedDrafts())
+					changed.getHandler().add(component);
+			}
+		};
+	}
+
+	private Component newDraftsNotice() {
+		var notice = new WebMarkupContainer("drafts") {
+
+			@Override
+			protected void onConfigure() {
+				super.onConfigure();
+				setVisible(draftCountModel.getObject() > 0);
+			}
+		};
+		notice.add(newPublishDraftsLink("publish", false));
+		return notice;
+	}
+
+	protected Component newPublishDraftsLink(String id, boolean compact) {
+		var link = new ModalLink(id) {
+
+			@Override
+			protected void onConfigure() {
+				super.onConfigure();
+				setVisible(draftCountModel.getObject() > 0);
+			}
+
+			@Override
+			protected Component newContent(String id, ModalPanel modal) {
+				return new PublishDraftsPanel(id, modal, latestUpdateId) {
+
+					@Override
+					protected boolean canReview() {
+						return PullRequestDetailPage.this.canReview();
+					}
+				};
+			}
+		};
+		link.add(new Label("label", (IModel<String>) () -> {
+			long count = draftCountModel.getObject();
+			if (compact)
+				return count == 1 ? _T("1 draft") : MessageFormat.format(_T("{0} drafts"), count);
+			else
+				return count == 1 ? _T("1 draft code comment or reply to publish")
+						: MessageFormat.format(_T("{0} draft code comments or replies to publish"), count);
+		}));
+		if (compact) {
+			link.setOutputMarkupPlaceholderTag(true);
+			link.add(newDraftsObserver());
+		}
+		return link;
+	}
+
 	private WebMarkupContainer newOperationsContainer() {
 		WebMarkupContainer operationsContainer = new WebMarkupContainer("requestOperations");
 		operationsContainer.add(new ChangeObserver() {
@@ -2197,20 +2288,10 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 		operationsContainer.add(new ModalLink("approve") {
 
-			private boolean canOperate() {
-				PullRequest request = getPullRequest();
-				if (request.isOpen()) {
-					PullRequestReview review = request.getReview(SecurityUtils.getAuthUser());
-					return review != null && review.getStatus() == PENDING;
-				} else {
-					return false;
-				}
-			}
-
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(canOperate());
+				setVisible(canReview());
 			}
 
 			@Override
@@ -2219,8 +2300,8 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 					@Override
 					protected String operate(AjaxRequestTarget target) {
-						if (canOperate()) {
-							pullRequestReviewService.approve(SecurityUtils.getUser(), getLatestUpdate(), getComment());
+						if (canReview()) {
+							pullRequestReviewService.submitDecision(SecurityUtils.getSubject(), getLatestUpdate(), true, this::getComment);
 							notifyPullRequestChange(target);
 							Session.get().success(_T("Approved"));
 							return null;
@@ -2240,20 +2321,10 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 		operationsContainer.add(new ModalLink("requestForChanges") {
 
-			private boolean canOperate() {
-				PullRequest request = getPullRequest();
-				if (request.isOpen()) {
-					PullRequestReview review = request.getReview(SecurityUtils.getAuthUser());
-					return review != null && review.getStatus() == PENDING;
-				} else {
-					return false;
-				}
-			}
-
 			@Override
 			protected void onConfigure() {
 				super.onConfigure();
-				setVisible(canOperate());
+				setVisible(canReview());
 			}
 
 			@Override
@@ -2262,8 +2333,8 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 					@Override
 					protected String operate(AjaxRequestTarget target) {
-						if (canOperate()) {
-							pullRequestReviewService.requestChanges(SecurityUtils.getUser(), getLatestUpdate(), getComment());
+						if (canReview()) {
+							pullRequestReviewService.submitDecision(SecurityUtils.getSubject(), getLatestUpdate(), false, this::getComment);
 							notifyPullRequestChange(target);
 							Session.get().success(_T("Requested For changes"));
 							return null;
@@ -2574,6 +2645,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		stackModel.detach();
 		blockingAncestorModel.detach();
 		mergePreviewModel.detach();
+		draftCountModel.detach();
 		super.onDetach();
 	}
 
@@ -2634,11 +2706,8 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 			return new ViewStateAwarePageLink<Void>(componentId, ProjectOverviewPage.class, ProjectOverviewPage.paramsOf(project.getId()));
 	}
 
-	private void notifyPullRequestChange(AjaxRequestTarget target) {
-		stackModel.detach();
-		blockingAncestorModel.detach();
-		mergePreviewModel.detach();
-		notifyObservableChange(target, PullRequest.getChangeObservable(getPullRequest().getId()));
+	private void notifyPullRequestChange(IPartialPageRequestHandler handler) {
+		notifyObservableChange(handler, PullRequest.getChangeObservable(getPullRequest().getId()));
 	}
 
 	@Override

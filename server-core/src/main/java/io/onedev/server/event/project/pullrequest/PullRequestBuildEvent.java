@@ -1,9 +1,12 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.statement;
+
 import java.io.Serial;
 import java.util.Date;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.BuildService;
 import io.onedev.server.model.Build;
 
@@ -29,15 +32,15 @@ public class PullRequestBuildEvent extends PullRequestEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		Build build = getBuild();
-		String activity = build.getJobName() + " ";
-		if (build.getVersion() != null)
-			activity = "build #" + build.getNumber() + " (" + build.getVersion() + ")";
-		else
-			activity = "build #" + build.getNumber();
-		activity += " is " + build.getStatus();
-		return activity;
+	public String getActivityTitle() {
+		return "Build updated";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		var build = getBuild();
+		var version = build.getVersion() != null ? " (" + build.getVersion() + ")" : "";
+		return statement("Build #" + build.getNumber() + version + " is " + build.getStatus());
 	}
 
 }

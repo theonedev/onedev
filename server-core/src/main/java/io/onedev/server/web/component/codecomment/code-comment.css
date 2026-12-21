@@ -8,6 +8,15 @@
 .code-comment-list table>thead {
 	display: none;
 }
+.code-comment-snippet {
+	contain: inline-size;
+}
+.code-comment-snippet .numbers, .code-comment-snippet .source {
+	white-space: pre;
+}
+.code-comment-snippet .numbers {
+	user-select: none;
+}
 .code-comment-thread {
 	font-family: var(--font-family-sans-serif);
 	font-size: 1rem;

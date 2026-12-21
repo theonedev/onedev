@@ -1,9 +1,12 @@
 package io.onedev.server.event.project.pullrequest;
 
+import static io.onedev.server.model.support.ActivityDescription.statement;
+
 import java.io.Serial;
 import java.util.Date;
 
 import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.support.ActivityDescription;
 
 public class PullRequestMergePreviewUpdated extends PullRequestEvent {
 	
@@ -15,8 +18,13 @@ public class PullRequestMergePreviewUpdated extends PullRequestEvent {
 	}
 
 	@Override
-	public String getActivity() {
-		return "merge preview updated";
+	public String getActivityTitle() {
+		return "Merge preview updated";
+	}
+
+	@Override
+	public ActivityDescription getActivityDescription() {
+		return statement("The merge preview was updated");
 	}
 
 	@Override
