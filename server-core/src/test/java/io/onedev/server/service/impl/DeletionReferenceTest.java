@@ -9,11 +9,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -53,11 +55,13 @@ import io.onedev.server.model.User;
 import io.onedev.server.model.Workspace;
 import io.onedev.server.model.support.LastActivity;
 import io.onedev.server.model.support.administration.GlobalIssueSetting;
+import io.onedev.server.model.support.administration.SystemSetting;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.persistence.PrefixedNamingStrategy;
 import io.onedev.server.persistence.dao.Dao;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.SettingService;
+import io.onedev.server.util.usage.InUseException;
 import io.onedev.server.util.usage.Usage;
 import io.onedev.server.web.component.issue.workflowreconcile.UndefinedStateResolution;
 import jakarta.inject.Inject;
@@ -71,7 +75,7 @@ class DeletionReferenceTest {
 	private User author;
 	private MockedStatic<SecurityUtils> security;
 	private MockedStatic<OneDev> application;
-	private GlobalIssueSetting issueSetting;
+	private SettingService settings;
 	private long fixtureNumber;
 
 	@BeforeAll
@@ -111,9 +115,14 @@ class DeletionReferenceTest {
 		author = user("author");
 		security = mockStatic(SecurityUtils.class);
 		security.when(SecurityUtils::getUser).thenReturn(author);
-		issueSetting = new GlobalIssueSetting();
-		var settings = mock(SettingService.class);
-		when(settings.getIssueSetting()).thenReturn(issueSetting);
+		settings = mock(SettingService.class);
+		when(settings.getIssueSetting()).thenReturn(new GlobalIssueSetting());
+		when(settings.getSystemSetting()).thenReturn(new SystemSetting());
+		when(settings.onDeleteProject(anyString())).thenReturn(new Usage());
+		when(settings.onDeleteUser(anyString())).thenReturn(new Usage());
+		when(settings.onDeleteGroup(anyString())).thenReturn(new Usage());
+		when(settings.onDeleteLink(anyString())).thenReturn(new Usage());
+		when(settings.onDeleteRole(anyString())).thenReturn(new Usage());
 		application = mockStatic(OneDev.class);
 		application.when(() -> OneDev.getInstance(jakarta.validation.Validator.class)).thenReturn(validatorFactory.getValidator());
 		application.when(() -> OneDev.getInstance(SettingService.class)).thenReturn(settings);
@@ -131,6 +140,46 @@ class DeletionReferenceTest {
 			security.close();
 		if (application != null)
 			application.close();
+	}
+
+	@Test
+	void bulkDeletionChecksAllProjectsBeforeRemovingAny() throws Exception {
+		var first = project("first");
+		var second = project("second");
+		var projects = service(new DefaultProjectService(Set.of()));
+		// Independent projects can be visited in either order.
+		when(settings.onDeleteProject(anyString())).thenReturn(new Usage(), new Usage().add("job executor"));
+
+		assertThrows(InUseException.class, () -> projects.delete(List.of(first, second)));
+		assertTrue(session.contains(first));
+		assertTrue(session.contains(second));
+	}
+
+	@Test
+	void deletingParentChecksUsageBeforeRemovingChildren() throws Exception {
+		var parent = project("parent");
+		var child = project("child");
+		child.setParent(parent);
+		child.setPath("parent/child");
+		parent.getChildren().add(child);
+		var projects = service(new DefaultProjectService(Set.of()));
+		var system = settings.getSystemSetting();
+		system.setDefaultForkRoot(child.getPath());
+		when(settings.onDeleteProject(parent.getPath())).thenReturn(new Usage().add("job executor"));
+
+		assertThrows(InUseException.class, () -> projects.delete(parent));
+		verify(settings).onDeleteProject(child.getPath());
+		assertTrue(session.contains(child));
+		assertEquals(child.getPath(), system.getDefaultForkRoot());
+
+		when(settings.onDeleteProject(parent.getPath())).thenReturn(new Usage());
+		projects.delete(List.of(parent, child));
+		verify(projects.dao).remove(child);
+		session.flush();
+		assertNull(session.find(Project.class, child.getId()));
+		assertNull(session.find(Project.class, parent.getId()));
+		assertNull(system.getDefaultForkRoot());
+		verify(settings).saveSystemSetting(system);
 	}
 
 	@Test
@@ -339,15 +388,7 @@ class DeletionReferenceTest {
 			for (Field field : type.getDeclaredFields()) {
 				if (field.isAnnotationPresent(Inject.class)) {
 					field.setAccessible(true);
-					var dependency = mock(field.getType());
-					if (dependency instanceof SettingService settings) {
-						when(settings.getIssueSetting()).thenReturn(issueSetting);
-						when(settings.onDeleteProject(anyString())).thenReturn(new Usage());
-						when(settings.onDeleteUser(anyString())).thenReturn(new Usage());
-						when(settings.onDeleteGroup(anyString())).thenReturn(new Usage());
-						when(settings.onDeleteLink(anyString())).thenReturn(new Usage());
-						when(settings.onDeleteRole(anyString())).thenReturn(new Usage());
-					}
+					var dependency = field.getType() == SettingService.class ? settings : mock(field.getType());
 					if (dependency instanceof io.onedev.server.service.ProjectService projects) {
 						when(projects.getIds()).thenAnswer(it -> session.createQuery("select id from Project", Long.class).getResultList());
 						when(projects.getSubtreeIds(any())).thenAnswer(it -> {

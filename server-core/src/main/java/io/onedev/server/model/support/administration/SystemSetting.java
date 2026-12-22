@@ -1,42 +1,39 @@
 package io.onedev.server.model.support.administration;
 
-import java.io.Serializable;
-import java.net.MalformedURLException;
-import java.net.URL;
-
-import org.jspecify.annotations.Nullable;
-import jakarta.validation.ConstraintValidatorContext;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-
-import org.apache.commons.lang3.StringUtils;
-
 import com.google.common.base.Preconditions;
-
 import io.onedev.commons.utils.PathUtils;
 import io.onedev.server.OneDev;
 import io.onedev.server.ServerConfig;
 import io.onedev.server.SubscriptionService;
-import io.onedev.server.annotation.ClassValidating;
-import io.onedev.server.annotation.DependsOn;
-import io.onedev.server.annotation.Editable;
-import io.onedev.server.annotation.ProjectChoice;
-import io.onedev.server.annotation.ShowCondition;
+import io.onedev.server.annotation.*;
 import io.onedev.server.git.location.CurlLocation;
 import io.onedev.server.git.location.GitLocation;
 import io.onedev.server.git.location.SystemCurl;
 import io.onedev.server.git.location.SystemGit;
 import io.onedev.server.util.EditContext;
 import io.onedev.server.validation.Validatable;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.net.MalformedURLException;
+import java.net.URL;
+
+import static java.util.Objects.requireNonNull;
 
 @Editable
 @ClassValidating
 public class SystemSetting implements Serializable, Validatable {
 	
-	private static final long serialVersionUID = 1;
+	@Serial
+    private static final long serialVersionUID = 1;
 	
 	public static final String PROP_GIT_LOCATION = "gitLocation";
 	
@@ -88,9 +85,9 @@ public class SystemSetting implements Serializable, Validatable {
 		this.serverUrl = serverUrl;
 	}
 
-	@Editable(name="SSH Root URL", order=150, placeholderProvider="getSshRootUrlPlaceholder", description=""
-			+ "Optionally specify SSH root URL, which will be used to construct project clone url via SSH protocol. "
-			+ "Leave empty to derive from server url")
+	@Editable(name="SSH Root URL", order=150, placeholderProvider="getSshRootUrlPlaceholder", description="""
+			Optionally specify SSH root URL, which will be used to construct project clone url
+			via SSH protocol. Leave empty to derive from server url""")
 	public String getSshRootUrl() {
 		return sshRootUrl;
 	}
@@ -101,7 +98,7 @@ public class SystemSetting implements Serializable, Validatable {
 	
 	@SuppressWarnings("unused")
 	private static String getSshRootUrlPlaceholder() {
-		return deriveSshRootUrl((String) EditContext.get().getInputValue("serverUrl"));
+		return deriveSshRootUrl((String) requireNonNull(EditContext.get()).getInputValue("serverUrl"));
 	}
 
 	@Nullable
@@ -117,7 +114,7 @@ public class SystemSetting implements Serializable, Validatable {
 						return "ssh://" + url.getHost() + ":" + serverConfig.getSshPort();
 					}
 				}
-			} catch (MalformedURLException e) {
+			} catch (MalformedURLException ignored) {
 			}
 		}
 		return null;
@@ -148,7 +145,7 @@ public class SystemSetting implements Serializable, Validatable {
 	}
 
 	@Editable(order=300, placeholder="Never expire", description = """
-		Specify web UI session timeout in minutes. Leave empty to never expire when browser is open. \
+		Specify web UI session timeout in minutes. Leave empty to never expire when browser is open.
 		Existing sessions will not be affected after changing this value.""")
 	@Min(value=5, message="Session timeout should be at least 5 minutes if specified")
 	public Integer getSessionTimeout() {
@@ -209,10 +206,10 @@ public class SystemSetting implements Serializable, Validatable {
 	}
 
 	@Editable(order=700, name="Default Fork Root", placeholder="No default fork root", description="""
-			When forking from the UI, the default target project will be created as 
-			&lt;default fork root&gt;/&lt;account name&gt;/&lt;project name&gt; if specified 
-			(users forking need permission to create child projects under the fork 
-			root), or &lt;account name&gt;/&lt;project name&gt; otherwise (need permission 
+			When forking from the UI, the default target project will be created as
+			&lt;default fork root&gt;/&lt;account name&gt;/&lt;project name&gt; if specified
+			(users forking need permission to create child projects under the fork
+			root), or &lt;account name&gt;/&lt;project name&gt; otherwise (need permission
 			to create root projects)""")
 	@ProjectChoice
 	@Nullable
@@ -225,7 +222,7 @@ public class SystemSetting implements Serializable, Validatable {
 	}
 
 	@Editable(order=800, name="Noreply Email Domain", description="""
-			Specify domain of various noreply email addresses for git operations if users want  
+			Specify domain of various noreply email addresses for git operations if users want
 			to keep their own email addresses private""")
 	@NotEmpty
 	@Pattern(regexp = "[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+", message = "Not a valid email domain")
@@ -242,9 +239,12 @@ public class SystemSetting implements Serializable, Validatable {
 			defaultForkRoot = PathUtils.substituteSelfOrAncestor(defaultForkRoot, oldPath, newPath);
 	}
 
-	public void onDeleteProject(String projectPath) {
-		if (defaultForkRoot != null && PathUtils.isSelfOrAncestor(projectPath, defaultForkRoot))
+	public boolean onDeleteProject(String projectPath) {
+		if (defaultForkRoot != null && PathUtils.isSelfOrAncestor(projectPath, defaultForkRoot)) {
 			defaultForkRoot = null;
+			return true;
+		}
+		return false;
 	}
 
 	public String getEffectiveSshRootUrl() {

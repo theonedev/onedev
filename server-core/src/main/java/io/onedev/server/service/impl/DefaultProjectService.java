@@ -439,15 +439,20 @@ public class DefaultProjectService extends BaseEntityService<Project>
 	@Transactional
 	@Override
 	public void delete(Collection<Project> projects) {
-		for (Project independent : Project.getIndependents(projects))
-			delete(independent);
+		var independents = Project.getIndependents(projects);
+		independents.forEach(this::checkUsage);
+		independents.forEach(this::doDelete);
 	}
 
 	@Transactional
 	@Override
 	public void delete(Project project) {
-		for (Project child : project.getChildren())
-			delete(child);
+		checkUsage(project);
+		doDelete(project);
+	}
+
+	private void checkUsage(Project project) {
+		project.getChildren().forEach(this::checkUsage);
 
 		Usage usage = new Usage();
 		usage.add(settingService.onDeleteProject(project.getPath()));
@@ -458,7 +463,15 @@ public class DefaultProjectService extends BaseEntityService<Project>
 		}
 
 		usage.checkInUse("Project '" + project.getPath() + "'");
-		
+	}
+
+	private void doDelete(Project project) {
+		project.getChildren().forEach(this::doDelete);
+
+		var systemSetting = settingService.getSystemSetting();
+		if (systemSetting.onDeleteProject(project.getPath()))
+			settingService.saveSystemSetting(systemSetting);
+
 		for (Project fork : project.getForks()) {
 			Collection<Project> forkChildren = fork.getForkDescendants();
 			forkChildren.add(fork);

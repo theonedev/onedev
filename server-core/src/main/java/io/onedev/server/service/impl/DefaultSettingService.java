@@ -2,18 +2,11 @@ package io.onedev.server.service.impl;
 
 import static io.onedev.server.model.Setting.PROP_KEY;
 import static io.onedev.server.persistence.dao.Restrictions.eq;
+import static java.util.Objects.requireNonNull;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.ObjectStreamException;
-import java.io.Serializable;
+import java.io.*;
 import java.lang.reflect.InvocationTargetException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bouncycastle.openpgp.PGPException;
@@ -104,9 +97,8 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 	@Sessional
 	@Listen
 	public void on(EntityPersisted event) {
-		if (event.getEntity() instanceof Setting) {
-			Setting setting = (Setting) event.getEntity();
-			var settingValue = setting.getValue();
+		if (event.getEntity() instanceof Setting setting) {
+            var settingValue = setting.getValue();
 			clusterService.runOnAllServers(() -> {
 				cache.put(setting.getKey(), Optional.ofNullable(settingValue));
 				return null;
@@ -149,7 +141,7 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 	
 	@Override
 	public String getSystemUUID() {
-		return new String(cipherService.decrypt(Base64.decodeBase64(((String)getSettingValue(Key.SYSTEM_UUID)).getBytes()), UUID_ENCRYPTION_KEY).getClonedBytes());
+		return new String(cipherService.decrypt(Base64.decodeBase64(((String) requireNonNull(getSettingValue(Key.SYSTEM_UUID))).getBytes()), UUID_ENCRYPTION_KEY).getClonedBytes());
 	}
 
 	@Override
@@ -527,8 +519,7 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 
 	@Override
 	public Collection<String> getUndefinedIssueFields() {
-		Collection<String> undefinedFields = new HashSet<>();
-		undefinedFields.addAll(getIssueSetting().getUndefinedFields());
+        Collection<String> undefinedFields = new HashSet<>(getIssueSetting().getUndefinedFields());
 		if (getServiceDeskSetting() != null)
 			undefinedFields.addAll(getServiceDeskSetting().getUndefinedIssueFields());
 		return undefinedFields;
@@ -536,8 +527,7 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 
 	@Override
 	public Collection<UndefinedFieldValue> getUndefinedIssueFieldValues() {
-		Collection<UndefinedFieldValue> undefinedFieldValues = new HashSet<>();
-		undefinedFieldValues.addAll(getIssueSetting().getUndefinedFieldValues());
+        Collection<UndefinedFieldValue> undefinedFieldValues = new HashSet<>(getIssueSetting().getUndefinedFieldValues());
 		if (getServiceDeskSetting() != null)
 			undefinedFieldValues.addAll(getServiceDeskSetting().getUndefinedIssueFieldValues());
 		return undefinedFieldValues;
@@ -545,8 +535,7 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 
 	@Override
 	public Collection<String> fixUndefinedIssueFields(Map<String, UndefinedFieldResolution> resolutions) {
-		Collection<String> deletedFields = new HashSet<>();
-		deletedFields.addAll(getIssueSetting().fixUndefinedFields(resolutions));
+        Collection<String> deletedFields = new HashSet<>(getIssueSetting().fixUndefinedFields(resolutions));
 		if (getServiceDeskSetting() != null)
 			getServiceDeskSetting().fixUndefinedIssueFields(resolutions);
 		saveSetting(Key.ISSUE, getIssueSetting());
@@ -556,8 +545,7 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 	
 	@Override
 	public Collection<String> fixUndefinedIssueFieldValues(Map<String, UndefinedFieldValuesResolution> resolutions) {
-		Collection<String> deletedFields = new HashSet<>();
-		deletedFields.addAll(getIssueSetting().fixUndefinedFieldValues(resolutions));
+        Collection<String> deletedFields = new HashSet<>(getIssueSetting().fixUndefinedFieldValues(resolutions));
 		if (getServiceDeskSetting() != null)
 			getServiceDeskSetting().fixUndefinedIssueFieldValues(resolutions);
 		saveSetting(Key.ISSUE, getIssueSetting());
@@ -613,9 +601,6 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
     	if (getServiceDeskSetting() != null)
     		usage.add(getServiceDeskSetting().onDeleteProject(projectPath));
     	usage.add(getIssueSetting().onDeleteProject(projectPath));
-
-    	getSystemSetting().onDeleteProject(projectPath);
-    	saveSetting(Key.SYSTEM, getSystemSetting());
 
 		return usage.prefix("administration");
 	}
@@ -685,7 +670,8 @@ public class DefaultSettingService extends BaseEntityService<Setting> implements
 		return new String(Base64.encodeBase64(cipherService.encrypt(uuid.getBytes(), UUID_ENCRYPTION_KEY).getBytes()));
 	}
 
-	public Object writeReplace() throws ObjectStreamException {
+	@Serial
+    public Object writeReplace() throws ObjectStreamException {
 		return new ManagedSerializedForm(SettingService.class);
 	}
 	
