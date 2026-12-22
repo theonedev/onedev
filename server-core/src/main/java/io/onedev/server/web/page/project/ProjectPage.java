@@ -226,7 +226,7 @@ public abstract class ProjectPage extends LayoutPage implements ProjectAware, Ch
 							openBuildSpec();
 						}
 					};
-					link.add(new SpriteImage("icon", "gear"));
+					link.add(new SpriteImage("icon", "yaml"));
 					link.add(AttributeAppender.replace("data-tippy-content", _T("Build Spec")));
 					link.add(AttributeAppender.replace("aria-label", _T("Build Spec")));
 					return link;
