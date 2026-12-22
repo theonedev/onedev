@@ -33,19 +33,21 @@ public abstract class UserDeleteLink extends Link<Void> {
 	public void onClick() {
 		var userService = OneDev.getInstance(UserService.class);
 		var auditService = OneDev.getInstance(AuditService.class);
-		var oldAuditContent = VersionedXmlDoc.fromBean(getUser()).toXML();
-		if (getUser().equals(SecurityUtils.getAuthUser())) {
-			userService.delete(getUser());
-			auditService.audit(null, "deleted account \"" + getUser().getName() + "\"", oldAuditContent, null);
-			var session = WebSession.get();
+		var user = getUser();
+		var deletingSelf = user.equals(SecurityUtils.getAuthUser());
+		var userName = user.getName();
+		var oldAuditContent = VersionedXmlDoc.fromBean(user).toXML();
+		userService.delete(user);
+		auditService.audit(null, "deleted account \"" + userName + "\"", oldAuditContent, null);
+
+		var session = WebSession.get();
+		if (deletingSelf) {
 			session.logout();
 			session.success("Account removed");
 			throw new RestartResponseException(getApplication().getHomePage());
 		} else {
-			userService.delete(getUser());
-			auditService.audit(null, "deleted account \"" + getUser().getName() + "\"", oldAuditContent, null);
-			WebSession.get().success("Account removed");
-				String redirectUrlAfterDelete = WebSession.get().getRedirectUrlAfterDelete(User.class);
+			session.success("Account removed");
+			String redirectUrlAfterDelete = session.getRedirectUrlAfterDelete(User.class);
 			if (redirectUrlAfterDelete != null)
 				throw new RedirectToUrlException(redirectUrlAfterDelete);
 			else
