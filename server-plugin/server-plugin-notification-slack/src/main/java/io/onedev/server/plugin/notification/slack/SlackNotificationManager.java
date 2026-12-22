@@ -112,7 +112,7 @@ public class SlackNotificationManager extends ChannelNotificationManager<SlackNo
 		List<Object> blocks = new ArrayList<>();
 
 		// Slack limits header blocks to 150 characters. Keep longer titles intact.
-		var useHeader = message.summary() != null && message.title().length() <= 150;
+		var useHeader = message.title().length() <= 150;
 		blocks.add(CollectionUtils.newHashMap(
 				"type", useHeader ? "header" : "section",
 				"text", CollectionUtils.newHashMap(
@@ -134,7 +134,7 @@ public class SlackNotificationManager extends ChannelNotificationManager<SlackNo
 				"type", "section",
 				"text", CollectionUtils.newHashMap(
 						"type", "mrkdwn",
-						"text", "<" + message.event().getUrl() + "|Click here for details>")));
+						"text", "<" + message.event().getUrl() + "|View details>")));
 
 		try {
 			var json = objectMapper.writeValueAsString(CollectionUtils.newHashMap(

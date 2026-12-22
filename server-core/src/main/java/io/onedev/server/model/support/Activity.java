@@ -2,7 +2,7 @@ package io.onedev.server.model.support;
 
 public interface Activity {
 
-	/** Short, standalone text suitable for an email subject. */
+	/** Short, standalone text for email subjects and channel titles. */
 	String getActivityTitle();
 
 	/**

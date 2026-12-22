@@ -3,6 +3,9 @@ package io.onedev.server.notification;
 import java.util.Collection;
 import java.util.HashMap;
 
+import jakarta.mail.internet.InternetAddress;
+
+import org.eclipse.jgit.revwalk.RevCommit;
 import org.jspecify.annotations.Nullable;
 import org.unbescape.html.HtmlEscape;
 
@@ -12,24 +15,94 @@ import io.onedev.server.event.project.CodeSnippetSupport;
 import io.onedev.server.event.project.ProjectEvent;
 import io.onedev.server.event.project.RefUpdated;
 import io.onedev.server.event.project.build.BuildEvent;
+import io.onedev.server.event.project.issue.IssueCommentCreated;
 import io.onedev.server.event.project.issue.IssueEvent;
+import io.onedev.server.event.project.issue.IssueOpened;
 import io.onedev.server.event.project.pack.PackEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestEvent;
 import io.onedev.server.event.project.workspace.WorkspaceEvent;
+import io.onedev.server.git.GitUtils;
+import io.onedev.server.model.Build;
+import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.EmailAddress;
 import io.onedev.server.model.Issue;
+import io.onedev.server.model.Pack;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.administration.emailtemplates.EmailTemplates;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.SettingService;
+import io.onedev.server.util.EmailAddressUtils;
 import io.onedev.server.web.asset.emoji.Emojis;
 
 public class NotificationUtils {
 
+	static @Nullable InternetAddress getOnBehalfOf(IssueEvent event) {
+		if (event instanceof IssueOpened opened)
+			return opened.getIssue().getOnBehalfOf();
+		if (event instanceof IssueCommentCreated created)
+			return created.getComment().getOnBehalfOf();
+		return null;
+	}
+
 	static String formatActivity(ActivityEvent event) {
+		return formatActivity(event, event instanceof IssueEvent issueEvent ? getOnBehalfOf(issueEvent) : null);
+	}
+
+	static String formatActivity(ActivityEvent event, @Nullable InternetAddress onBehalfOf) {
+		if (onBehalfOf != null)
+			return event.getActivityDescription().format(EmailAddressUtils.describe(onBehalfOf, false));
 		var user = event.getUser();
 		return event.getActivityDescription().format(user != null ? user.getDisplayName() : null);
+	}
+
+	static String formatBuildTitle(Build build) {
+		var job = build.getJobName();
+		if (build.getVersion() != null)
+			job += "/" + build.getVersion();
+		var title = "[Build %s] (%s) %s on ".formatted(build.getReference(), job, build.getStatus());
+		if (build.getBranch() != null)
+			return title + "branch " + build.getBranch();
+		else if (build.getTag() != null)
+			return title + "tag " + build.getTag();
+		else if (build.getRequest() != null)
+			return title + "pull request " + build.getRequest().getReference();
+		else
+			return title + "ref " + build.getRefName();
+	}
+
+	static String formatBuildSummary(Build build) {
+		var summary = "Commit " + GitUtils.abbreviateSHA(build.getCommitHash());
+		var commit = build.getProject().getRevCommit(build.getCommitId(), false);
+		if (commit != null) {
+			var message = commit.getShortMessage();
+			if (!message.isBlank())
+				return summary + " — " + message;
+		}
+		return summary;
+	}
+
+	static String formatCommitTitle(RefUpdated event, RevCommit commit) {
+		return "[Commit %s:%s] (%s) %s".formatted(event.getProject().getPath(),
+				GitUtils.abbreviateSHA(commit.name()), event.getActivityTitle(), commit.getShortMessage());
+	}
+
+	static String formatCommitSummary(RefUpdated event, RevCommit commit) {
+		var preposition = GitUtils.ref2tag(event.getRefName()) != null ? "on" : "with";
+		return "%s %s a commit by %s".formatted(
+				event.getActivityDescription().withoutActor(), preposition, commit.getAuthorIdent().getName());
+	}
+
+	static String formatPackageTitle(Pack pack) {
+		return "[%s Package] %s is published".formatted(pack.getType(), pack.getReference(true));
+	}
+
+	static String formatPackagePublication(Pack pack) {
+		var build = pack.getBuild();
+		if (build != null)
+			return "Package published via build " + build.getReference();
+		else
+			return "Package published by user " + pack.getUser().getDisplayName();
 	}
 
 	static String getSubject(Issue issue, String activityTitle, boolean mentioned) {
@@ -38,6 +111,11 @@ public class NotificationUtils {
 
 	static String getSubject(PullRequest request, String activityTitle, boolean mentioned) {
 		return formatSubject("PR " + request.getReference(), request.getTitle(), activityTitle, mentioned);
+	}
+
+	static String getSubject(CodeComment comment, String activityTitle, boolean mentioned) {
+		return "[Code Comment](%s) %s:%s".formatted(activityTitle + (mentioned ? " & Mentioned You" : ""),
+				comment.getProject().getPath(), comment.getMark().getPath());
 	}
 
 	private static String formatSubject(String reference, String title, String activityTitle, boolean mentioned) {

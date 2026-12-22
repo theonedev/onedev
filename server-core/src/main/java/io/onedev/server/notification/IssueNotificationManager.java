@@ -1,10 +1,11 @@
 package io.onedev.server.notification;
 
 import static io.onedev.server.model.User.Type.AI;
+import static io.onedev.server.notification.NotificationUtils.formatActivity;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
+import static io.onedev.server.notification.NotificationUtils.getOnBehalfOf;
 import static io.onedev.server.notification.NotificationUtils.getSubject;
 import static io.onedev.server.notification.NotificationUtils.isListening;
-import static io.onedev.server.util.EmailAddressUtils.describe;
 
 import java.io.ObjectStreamException;
 import java.io.Serial;
@@ -183,28 +184,18 @@ public class IssueNotificationManager implements Serializable {
 
 		String url = event.getUrl();
 
-		InternetAddress onBehalfOf = null;
 		Collection<String> listeningEmailAddresses;
-		if (event instanceof IssueOpened opened) {
-			onBehalfOf = issue.getOnBehalfOf();
+		if (event instanceof IssueOpened opened)
 			listeningEmailAddresses = opened.getListeningEmailAddresses();
-		} else if (event instanceof IssueCommentCreated created) {
-			onBehalfOf = created.getComment().getOnBehalfOf();
+		else if (event instanceof IssueCommentCreated created)
 			listeningEmailAddresses = created.getListeningEmailAddresses();
-		} else {
+		else
 			listeningEmailAddresses = new HashSet<>();
-		}
 
-		String senderName;
-		String actor;
-		if (onBehalfOf != null) {
-			senderName = getSenderName(onBehalfOf);
-			actor = describe(onBehalfOf, false);
-		} else {
-			senderName = user != null ? user.getDisplayName() : null;
-			actor = senderName;
-		}
-		var summary = event.getActivityDescription().format(actor);
+		var onBehalfOf = getOnBehalfOf(event);
+		var senderName = onBehalfOf != null ? getSenderName(onBehalfOf)
+				: user != null ? user.getDisplayName() : null;
+		var summary = formatActivity(event, onBehalfOf);
 		var activityTitle = event.getActivityTitle();
 
 		setupWatches(issue);

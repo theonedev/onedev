@@ -4,6 +4,7 @@ import static io.onedev.server.model.Build.Status.SUCCESSFUL;
 import static io.onedev.server.model.PullRequestReview.Status.PENDING;
 import static io.onedev.server.model.User.Type.AI;
 import static io.onedev.server.notification.NotificationUtils.canReceiveFullBody;
+import static io.onedev.server.notification.NotificationUtils.formatActivity;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
 import static io.onedev.server.notification.NotificationUtils.getSubject;
 import static io.onedev.server.notification.NotificationUtils.isListening;
@@ -228,7 +229,7 @@ public class PullRequestNotificationManager implements Serializable {
 			var changeData = change != null ? change.getData() : null;
 			var activityTitle = event.getActivityTitle();
 			var senderName = user != null ? user.getDisplayName() : null;
-			var summary = event.getActivityDescription().format(senderName);
+			var summary = formatActivity(event);
 
 			String replyAddress = mailService.getReplyAddress(request);
 			boolean replyable = replyAddress != null;

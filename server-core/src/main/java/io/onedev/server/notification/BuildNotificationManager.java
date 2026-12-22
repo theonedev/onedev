@@ -1,8 +1,12 @@
 package io.onedev.server.notification;
 
+import static io.onedev.server.notification.NotificationUtils.formatBuildSummary;
+import static io.onedev.server.notification.NotificationUtils.formatBuildTitle;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
-import static java.lang.String.format;
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toList;
+import static java.util.stream.Collectors.toSet;
 
 import java.io.ObjectStreamException;
 import java.io.Serializable;
@@ -18,23 +22,23 @@ import org.apache.shiro.authz.Permission;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.unbescape.html.HtmlEscape;
 
 import com.google.common.collect.Lists;
 
 import io.onedev.commons.loader.ManagedSerializedForm;
-import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.project.build.BuildEvent;
 import io.onedev.server.event.project.build.BuildUpdated;
 import io.onedev.server.mail.MailService;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.BuildQueryPersonalization;
-import io.onedev.server.model.EmailAddress;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.NamedQuery;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.search.entity.build.BuildQuery;
+import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.security.permission.AccessProject;
 import io.onedev.server.security.permission.ProjectPermission;
 import io.onedev.server.service.SettingService;
@@ -72,41 +76,24 @@ public class BuildNotificationManager implements Serializable {
 	
 	@Sessional
 	public void notify(BuildEvent event, Collection<String> emails) {
+		// A post-build action explicitly selects the recipients of the full notification.
+		notify(event, emails, true);
+	}
+
+	private void notify(BuildEvent event, Collection<String> emails, boolean includeCommit) {
 		emails = emails.stream().filter(it -> !it.equals(User.getSystemNoreplyEmailAddress())).collect(toList());
 		
 		if (!emails.isEmpty()) {
 			Build build = event.getBuild();
 
-			String status = StringUtils.capitalize(build.getStatus().toString().toLowerCase());
-			String subject;
-			if (build.getVersion() != null) {
-				subject = format(
-						"[Build %s] (%s: %s) %s", 
-						build.getReference(), 
-						build.getJobName(), 
-						build.getVersion(), 
-						status);
-			} else {
-				subject = format(
-						"[Build %s] (%s) %s", 
-						build.getReference(), 
-						build.getJobName(), 
-						status);
-			}
-
-			String summary;
-			if (build.getBranch() != null)
-				summary = status + " on branch " + build.getBranch();
-			else if (build.getTag() != null)
-				summary = status + " on tag " + build.getTag();
-			else if (build.getRequest() != null)
-				summary = status + " on pull request " + build.getRequest().getReference();
-			else
-				summary = status + " on ref " + build.getRefName();
-			
+			String subject = formatBuildTitle(build);
 			String url = urlService.urlFor(build, true);
 			String threadingReferences = "<" + build.getProject().getPath() + "-build-" + build.getNumber() + "@onedev>";
-			var body = getEmailBody(event, summary, url, false, null);
+			// Custom build templates can access the commit directly.
+			var body = includeCommit
+					? getEmailBody(event, formatBuildSummary(build), url, false, null)
+					: new NotificationBody("<div><a href='" + HtmlEscape.escapeHtml5(url) + "'>View details</a></div>",
+							"View details at " + url);
 			mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), emails, subject,
 					body.html(), body.text(), null, null, threadingReferences);
 		}
@@ -138,12 +125,9 @@ public class BuildNotificationManager implements Serializable {
 			}
 
 			Build build = event.getBuild();
-			Collection<String> notifyEmails = new HashSet<>();
-			if (event.getUser() != null && event.getUser().isNotifyOwnEvents() 
-					&& event.getUser().getPrimaryEmailAddress() != null 
-					&& event.getUser().getPrimaryEmailAddress().isVerified()) {
-				notifyEmails.add(event.getUser().getPrimaryEmailAddress().getValue());
-			}
+			var notifyUsers = new HashSet<User>();
+			if (event.getUser() != null && event.getUser().isNotifyOwnEvents())
+				notifyUsers.add(event.getUser());
 			for (Map.Entry<User, Collection<String>> entry: subscribedQueryStrings.entrySet()) {
 				User user = entry.getKey();
 				Permission permission = new ProjectPermission(build.getProject(), new AccessProject());
@@ -152,9 +136,7 @@ public class BuildNotificationManager implements Serializable {
 						User.push(user);
 						try {
 							if (BuildQuery.parse(event.getProject(), queryString, true, true).matches(build)) {
-								EmailAddress emailAddress = user.getPrimaryEmailAddress();
-								if (emailAddress != null && emailAddress.isVerified())
-									notifyEmails.add(emailAddress.getValue());
+								notifyUsers.add(user);
 								break;
 							}
 						} catch (Exception e) {
@@ -195,9 +177,7 @@ public class BuildNotificationManager implements Serializable {
 						User.push(user);
 						try {
 							if (BuildQuery.parse(null, queryString, true, true).matches(build)) {
-								EmailAddress emailAddress = user.getPrimaryEmailAddress();
-								if (emailAddress != null && emailAddress.isVerified())
-									notifyEmails.add(emailAddress.getValue());
+								notifyUsers.add(user);
 								break;
 							}
 						} catch (Exception e) {
@@ -211,7 +191,11 @@ public class BuildNotificationManager implements Serializable {
 				}
 			}
 			
-			notify(event, notifyEmails);
+			notifyUsers.stream()
+					.filter(user -> user.getPrimaryEmailAddress() != null && user.getPrimaryEmailAddress().isVerified())
+					.collect(groupingBy(user -> SecurityUtils.canReadCode(user.asSubject(), project),
+							mapping(user -> user.getPrimaryEmailAddress().getValue(), toSet())))
+					.forEach((includeCommit, emails) -> notify(event, emails, includeCommit));
 		}				
 	}
 

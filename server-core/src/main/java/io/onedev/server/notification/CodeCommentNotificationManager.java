@@ -3,6 +3,7 @@ package io.onedev.server.notification;
 import static io.onedev.server.notification.NotificationUtils.canReceiveFullBody;
 import static io.onedev.server.notification.NotificationUtils.formatActivity;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
+import static io.onedev.server.notification.NotificationUtils.getSubject;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toSet;
@@ -83,15 +84,12 @@ public class CodeCommentNotificationManager implements Serializable {
 				String url = event.getUrl();
 				String activityTitle = event.getActivityTitle();
 				var summary = formatActivity(event);
-				String projectPath = event.getProject().getPath();
-				String location = projectPath + ":" + comment.getMark().getPath();
-				String thread = projectPath + "-codecomment-" + comment.getId();
+				String thread = comment.getProject().getPath() + "-codecomment-" + comment.getId();
 
 				addressesByAccess.forEach((includeCode, addressesByMention) -> {
 					var body = getEmailBody(event, summary, url, false, null, includeCode);
 					addressesByMention.forEach((mentioned, addresses) -> {
-						String subject = "[Code Comment](%s) %s".formatted(
-								activityTitle + (mentioned ? " & Mentioned You" : ""), location);
+						String subject = getSubject(comment, activityTitle, mentioned);
 						String threadingReferences = "<" + (mentioned ? "mentioned-" : "") + thread + "@onedev>";
 						mailService.sendMailAsync(addresses, Lists.newArrayList(), Lists.newArrayList(), subject,
 								body.html(), body.text(), null, event.getUser().getDisplayName(), threadingReferences);

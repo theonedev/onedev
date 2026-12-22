@@ -6,7 +6,7 @@
             print "<div style='margin-bottom:1em;'>${eventBody}</div>"
 
         print """
-            <div>Click <a href='${eventUrl}'>this link</a> for details</div>
+            <div><a href='${eventUrl}'>View details</a></div>
         """
 	} else {
         print "${eventSummary}\n\n"
@@ -14,6 +14,6 @@
         if (eventBody != null)
             print "${eventBody}\n\n"
 
-        print "Visit ${eventUrl} for details"
+        print "View details at ${eventUrl}"
 	}
 %>

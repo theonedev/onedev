@@ -16,9 +16,10 @@ public class NtfyNotificationManager extends ChannelNotificationManager<NtfyNoti
 	protected void post(HttpPost post, Message message) {
 		post.setHeader("Markdown", "yes");
 		post.setHeader("Title", message.title());
-		post.setHeader("Click", message.event().getUrl());
+		var url = message.event().getUrl();
+		post.setHeader("Click", url);
 
-		var body = renderBody(message, sections -> renderMarkdown(sections, null),
+		var body = renderBody(message, sections -> renderMarkdown(sections, url),
 				text -> text.getBytes(UTF_8).length <= 4096);
 		post.setEntity(new StringEntity(body, create("text/markdown", UTF_8)));
 	}

@@ -20,11 +20,9 @@ public class DiscordNotificationManager extends ChannelNotificationManager<Disco
 
 	@Override
 	protected void post(HttpPost post, Message message) {
-		var title = message.title();
-		if (message.summary() != null)
-			title = "**" + title.replace("\\", "\\\\").replace("*", "\\*") + "**";
-		var footer = "[Click for more details](" + message.event().getUrl() + ")";
-		var description = renderBody(message, sections -> renderMarkdown(sections, footer),
+		var title = "**" + message.title().replace("\\", "\\\\").replace("*", "\\*") + "**";
+		var url = message.event().getUrl();
+		var description = renderBody(message, sections -> renderMarkdown(sections, url),
 				text -> text.length() <= 4096);
 		var embeds = List.of(CollectionUtils.newHashMap("description", description));
 

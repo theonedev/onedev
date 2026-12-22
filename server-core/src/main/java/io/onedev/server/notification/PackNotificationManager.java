@@ -26,6 +26,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 
+import static io.onedev.server.notification.NotificationUtils.formatPackagePublication;
+import static io.onedev.server.notification.NotificationUtils.formatPackageTitle;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
 import static java.util.stream.Collectors.toList;
 
@@ -64,14 +66,8 @@ public class PackNotificationManager {
 		
 		if (!emails.isEmpty()) {
 			Pack pack = event.getPack();
-			String subject = String.format("[%s %s] Package published", pack.getType(), pack.getReference(true));
-
-			String summary;
-			if (pack.getUser() != null)
-				summary = "Package published by user " + pack.getUser().getDisplayName();
-			else
-				summary = "Package published via build " + pack.getBuild().getReference();
-
+			String subject = formatPackageTitle(pack);
+			String summary = formatPackagePublication(pack);
 			String url = urlService.urlFor(pack, true);
 			String threadingReferences = "<" + pack.getProject().getPath() + "-pack-" + pack.getId() + "@onedev>";
 			var body = getEmailBody(event, summary, url, false, null);

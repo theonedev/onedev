@@ -3,7 +3,6 @@ package io.onedev.server.notification;
 import com.google.common.collect.Lists;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.project.RefUpdated;
-import io.onedev.server.git.GitUtils;
 import io.onedev.server.mail.MailService;
 import io.onedev.server.model.CommitQueryPersonalization;
 import io.onedev.server.model.EmailAddress;
@@ -29,6 +28,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 
+import static io.onedev.server.notification.NotificationUtils.formatCommitSummary;
+import static io.onedev.server.notification.NotificationUtils.formatCommitTitle;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
 
 @Singleton
@@ -106,20 +107,11 @@ public class CommitNotificationManager {
 					}
 				}
 				
-				String subject = String.format(
-						"[Commit %s:%s] (%s) %s", 
-						project.getPath(), 
-						GitUtils.abbreviateSHA(commit.name()), 
-						commit.getShortMessage(),
-						event.getActivityTitle());
-
-				String url = urlService.urlFor(project, commit, true);
-				String summary = "%s with a commit by %s".formatted(
-						event.getActivityDescription().withoutActor(), commit.getAuthorIdent().getName());
-
-				String threadingReferences = "<commit-" + commit.name() + "@onedev>";
-				
 				if (!notifyEmails.isEmpty()) {
+					String subject = formatCommitTitle(event, commit);
+					String summary = formatCommitSummary(event, commit);
+					String url = urlService.urlFor(project, commit, true);
+					String threadingReferences = "<commit-" + commit.name() + "@onedev>";
 					var body = getEmailBody(event, summary, url, false, null);
 					mailService.sendMailAsync(Lists.newArrayList(), Lists.newArrayList(), notifyEmails, subject,
 							body.html(), body.text(),

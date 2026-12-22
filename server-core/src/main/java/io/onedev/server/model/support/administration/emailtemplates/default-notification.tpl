@@ -7,11 +7,11 @@
 
         if (replyable)
             print """
-                <div>Reply this email to post comment, or click <a href='${eventUrl}'>this link</a> for details</div>
+                <div>Reply to this email to post a comment, or <a href='${eventUrl}'>view details</a>.</div>
             """
         else
             print """
-                <div>Click <a href='${eventUrl}'>this link</a> for details</div>
+                <div><a href='${eventUrl}'>View details</a></div>
             """
 	} else {
         print "${eventSummary}\n\n"
@@ -20,9 +20,9 @@
             print "${eventBody}\n\n"
 
         if (replyable)
-            print "Reply this email to post comment, or visit ${eventUrl} for details"
+            print "Reply to this email to post a comment, or view details at ${eventUrl}"
         else
-            print "Visit ${eventUrl} for details"
+            print "View details at ${eventUrl}"
 	}
 
 	if (unsubscribable != null) {

@@ -14,18 +14,16 @@ import io.onedev.server.event.project.codecomment.CodeCommentEvent;
 import io.onedev.server.event.project.issue.IssueEvent;
 import io.onedev.server.event.project.pack.PackEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestEvent;
-import io.onedev.server.git.GitUtils;
 import io.onedev.server.markdown.ExternalLinkFormatter;
 import io.onedev.server.markdown.MarkdownFormatter;
-import io.onedev.server.model.*;
+import io.onedev.server.model.Build;
+import io.onedev.server.model.Pack;
+import io.onedev.server.model.Project;
+import io.onedev.server.model.User;
 import io.onedev.server.model.support.channelnotification.ChannelNotification;
 import io.onedev.server.model.support.channelnotification.ChannelNotificationSetting;
 import io.onedev.server.persistence.annotation.Sessional;
-import io.onedev.server.util.CodeCommentSnippet;
 import io.onedev.server.util.ReflectionUtils;
-import io.onedev.server.util.commenttext.CommentText;
-import io.onedev.server.util.commenttext.MarkdownText;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpStatus;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -34,7 +32,6 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevCommit;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,6 +45,13 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static io.onedev.server.notification.NotificationUtils.formatActivity;
+import static io.onedev.server.notification.NotificationUtils.formatBuildSummary;
+import static io.onedev.server.notification.NotificationUtils.formatBuildTitle;
+import static io.onedev.server.notification.NotificationUtils.formatCommitSummary;
+import static io.onedev.server.notification.NotificationUtils.formatCommitTitle;
+import static io.onedev.server.notification.NotificationUtils.formatPackagePublication;
+import static io.onedev.server.notification.NotificationUtils.formatPackageTitle;
+import static io.onedev.server.notification.NotificationUtils.getSubject;
 import static java.lang.String.format;
 
 public abstract class ChannelNotificationManager<T extends ChannelNotificationSetting> {
@@ -70,8 +74,7 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 	@Listen
 	public void on(IssueEvent event) {
 		if (!event.isMinor() && event.isSendNotifications()) {
-			Issue issue = event.getIssue();
-			var title = format("[Issue %s] %s", issue.getReference(), issue.getTitle());
+			var title = getSubject(event.getIssue(), event.getActivityTitle(), false);
 			postIfApplicable(new Message(title, formatActivity(event), event));
 		}
 	}
@@ -80,8 +83,7 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 	@Listen
 	public void on(PullRequestEvent event) {
 		if (!event.isMinor() && (event.getUser() == null || event.getUser().getType() != User.Type.SERVICE)) {
-			PullRequest request = event.getRequest();
-			var title = format("[PR %s] %s", request.getReference(), request.getTitle());
+			var title = getSubject(event.getRequest(), event.getActivityTitle(), false);
 			postIfApplicable(new Message(title, formatActivity(event), event));
 		}
 	}
@@ -91,14 +93,7 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 	public void on(BuildEvent event) {
 		if (!event.isMinor() && (event.getUser() == null || event.getUser().getType() != User.Type.SERVICE)) {
 			Build build = event.getBuild();
-
-			var status = StringUtils.capitalize(build.getStatus().toString().toLowerCase());
-			String title;
-			if (build.getVersion() != null) 
-				title = format("[Build %s] (%s: %s) %s", build.getReference(), build.getJobName(), build.getVersion(), status);
-			else
-				title = format("[Build %s] (%s) %s", build.getReference(), build.getJobName(), status);			
-			postIfApplicable(new Message(title, null, event));
+			postIfApplicable(new Message(formatBuildTitle(build), formatBuildSummary(build), event));
 		}
 	}
 
@@ -107,8 +102,7 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 	public void on(PackEvent event) {
 		if (event.getUser().getType() != User.Type.SERVICE) {
 			Pack pack = event.getPack();
-			var title = format("[%s %s] Package published", pack.getType(), pack.getReference(true));
-			postIfApplicable(new Message(title, null, event));
+			postIfApplicable(new Message(formatPackageTitle(pack), formatPackagePublication(pack), event));
 		}
 	}
 	
@@ -118,14 +112,8 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 		if (!event.getNewCommitId().equals(ObjectId.zeroId())) {
 			Project project = event.getProject();
 			RevCommit commit = project.getRevCommit(event.getNewCommitId(), false);
-			if (commit != null) {
-				String title = format("[Commit %s:%s] (%s) %s", 
-						project.getPath(), 
-						GitUtils.abbreviateSHA(commit.name()), 
-						commit.getShortMessage(), 
-						event.getActivityDescription().withoutActor());
-				postIfApplicable(new Message(title, null, event));
-			}
+			if (commit != null)
+				postIfApplicable(new Message(formatCommitTitle(event, commit), formatCommitSummary(event, commit), event));
 		}
 	}
 
@@ -133,11 +121,8 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 	@Listen
 	public void on(CodeCommentEvent event) {
 		if (!(event instanceof CodeCommentEdited) && event.getUser().getType() != User.Type.SERVICE) {
-			CodeComment comment = event.getComment();
-
-			String title = format("[Code Comment %s:%s] %s",
-					event.getProject().getPath(), comment.getMark().getPath(), formatActivity(event));
-			postIfApplicable(new Message(title, null, event));
+			var title = getSubject(event.getComment(), event.getActivityTitle(), false);
+			postIfApplicable(new Message(title, formatActivity(event), event));
 		}
 	}
 
@@ -153,9 +138,9 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 		return notifications.values();
 	}
 
-	protected record Message(String title, @Nullable String summary, ProjectEvent event) {
+	protected record Message(String title, String summary, ProjectEvent event) {
 		public String fallbackText() {
-			return summary != null ? title + "\n" + summary : title;
+			return title + "\n" + summary;
 		}
 	}
 
@@ -207,37 +192,12 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 	}
 
 	private List<Section> getSections(Message message, boolean includeCode) {
-		var sections = new ArrayList<Section>();
-		if (message.summary() != null)
-			sections.add(new Section(SectionType.TEXT, message.summary()));
-		message.event().renderBody(new NotificationRenderer() {
-
-			@Override
-			public void comment(CommentText comment) {
-				var type = comment instanceof MarkdownText ? SectionType.MARKDOWN : SectionType.TEXT;
-				sections.add(new Section(type, comment.getPlainContent()));
-			}
-
-			@Override
-			public void detail(ActivityDetail detail) {
-				sections.add(new Section(SectionType.TEXT, detail.getTextVersion()));
-			}
-
-			@Override
-			public void file(String label, String url) {
-				sections.add(new Section(SectionType.TEXT, label + " (" + url + ")"));
-			}
-
-			@Override
-			public void snippet(CodeCommentSnippet snippet) {
-				sections.add(new Section(SectionType.CODE, snippet.format()));
-			}
-
-		}, includeCode);
-		return sections;
+		var renderer = new ChannelRenderer(message.summary());
+		message.event().renderBody(renderer, includeCode);
+		return renderer.getSections();
 	}
 
-	protected String renderMarkdown(List<Section> body, @Nullable String footer) {
+	protected String renderMarkdown(List<Section> body, String eventUrl) {
 		var sections = new ArrayList<String>();
 		for (var section : body) {
 			sections.add(switch (section.type()) {
@@ -248,8 +208,7 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 				case CODE -> fencedCode(section.text());
 			});
 		}
-		if (footer != null)
-			sections.add(footer);
+		sections.add("[View details](" + eventUrl + ")");
 		return String.join("\n\n", sections);
 	}
 
