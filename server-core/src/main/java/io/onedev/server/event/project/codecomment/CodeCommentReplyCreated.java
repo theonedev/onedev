@@ -19,7 +19,7 @@ public class CodeCommentReplyCreated extends CodeCommentEvent implements CodeSni
 	private static final long serialVersionUID = 1L;
 
 	public static final ActivityDescription DESCRIPTION =
-			action("replied", "A reply was added");
+			action("added reply", "A reply was added");
 
 	private final Long replyId;
 	
@@ -39,7 +39,7 @@ public class CodeCommentReplyCreated extends CodeCommentEvent implements CodeSni
 
 	@Override
 	public String getActivityTitle() {
-		return "Reply added";
+		return "Replied";
 	}
 
 	@Override

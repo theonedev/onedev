@@ -12,12 +12,14 @@ import io.onedev.server.annotation.CommitQuery;
 import io.onedev.server.annotation.DependsOn;
 import io.onedev.server.annotation.Editable;
 import io.onedev.server.annotation.IssueQuery;
+import io.onedev.server.annotation.PackQuery;
 import io.onedev.server.annotation.PullRequestQuery;
 import io.onedev.server.event.project.ProjectEvent;
 import io.onedev.server.event.project.RefUpdated;
 import io.onedev.server.event.project.build.BuildEvent;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
 import io.onedev.server.event.project.issue.IssueEvent;
+import io.onedev.server.event.project.pack.PackEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestEvent;
 import io.onedev.server.search.entity.issue.IssueQueryParseOption;
 
@@ -48,6 +50,10 @@ public class ChannelNotification implements Serializable {
 	private boolean codeComments;
 	
 	private String codeCommentQuery;
+
+	private boolean packs;
+
+	private String packQuery;
 
 	@Editable(order=50, description="Everyone in this channel can see source snippets in pull request and code comment notifications.")
 	@Pattern(regexp="http://.+|https://.+", message = "Url beginning with http/https is expected")
@@ -160,6 +166,26 @@ public class ChannelNotification implements Serializable {
 		this.codeCommentQuery = codeCommentQuery;
 	}
 
+	@Editable(order=1100, name="Notify Package Events")
+	public boolean isPacks() {
+		return packs;
+	}
+
+	public void setPacks(boolean packs) {
+		this.packs = packs;
+	}
+
+	@Editable(order=1200, name="Applicable Packages", placeholder="All")
+	@PackQuery(withOrder=false)
+	@DependsOn(property="packs")
+	public String getPackQuery() {
+		return packQuery;
+	}
+
+	public void setPackQuery(String packQuery) {
+		this.packQuery = packQuery;
+	}
+
 	public boolean matches(ProjectEvent event) {
 		if (event instanceof IssueEvent) {
 			if (isIssues()) {
@@ -198,6 +224,9 @@ public class ChannelNotification implements Serializable {
 			} else {
 				return false;
 			}
+		} else if (event instanceof PackEvent packEvent) {
+			return isPacks() && io.onedev.server.search.entity.pack.PackQuery.parse(event.getProject(), getPackQuery(), false)
+					.matches(packEvent.getPack());
 		} else {
 			return false;
 		}

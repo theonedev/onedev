@@ -9899,6 +9899,14 @@ public class DataMigrator {
 		migrate263_reviewedFiles(dataDir, files);
 	}
 
+	private void writeContributingBranches(Element element, List<ProjectScopedBranch> contributingBranches) {
+		for (var branch : contributingBranches) {
+			var branchElement = element.addElement("io.onedev.server.util.ProjectScopedBranch");
+			branchElement.addElement("projectId").setText(branch.getProjectId().toString());
+			branchElement.addElement("branchName").setText(branch.getBranchName());
+		}
+	}
+
 	private void migrate263_reviewedFiles(File dataDir, File[] files) {
 		record ReviewKey(String user, String commitHash, String blobPath) {
 			ReviewKey(Element review) {
@@ -10002,11 +10010,17 @@ public class DataMigrator {
 		changeFiles.forEach(FileUtils::deletePath);
 	}
 
-	private void writeContributingBranches(Element element, List<ProjectScopedBranch> contributingBranches) {
-		for (var branch : contributingBranches) {
-			var branchElement = element.addElement("io.onedev.server.util.ProjectScopedBranch");
-			branchElement.addElement("projectId").setText(branch.getProjectId().toString());
-			branchElement.addElement("branchName").setText(branch.getBranchName());
+	private void migrate265(File dataDir, Stack<Integer> versions) {
+		for (var file : Objects.requireNonNull(dataDir.listFiles())) {
+			if (file.getName().startsWith("Projects.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				var notifications = dom.selectNodes("//io.onedev.server.model.support.channelnotification.ChannelNotification");
+				if (!notifications.isEmpty()) {
+					for (var notification : notifications)
+						((Element) notification).addElement("packs").setText("false");
+					dom.writeToFile(file, false);
+				}
+			}
 		}
 	}
 

@@ -16,7 +16,7 @@ public class CodeCommentCreated extends CodeCommentEvent implements CodeSnippetS
 	private static final long serialVersionUID = 1L;
 
 	public static final ActivityDescription DESCRIPTION =
-			action("added this comment", "A comment was added");
+			action("added comment", "A comment was added");
 
 	public CodeCommentCreated(CodeComment comment) {
 		super(comment.getUser(), comment.getCreateDate(), comment);
@@ -29,7 +29,7 @@ public class CodeCommentCreated extends CodeCommentEvent implements CodeSnippetS
 
 	@Override
 	public String getActivityTitle() {
-		return "Comment added";
+		return "Added";
 	}
 
 	@Override

@@ -57,14 +57,16 @@ public class CodeCommentNotificationManager implements Serializable {
 			if (comment.getStatusChangedBy() != null)
 				notifyUsers.add(comment.getStatusChangedBy());
 
+			var mentionedUsers = new HashSet<User>();
 			if (markdown != null) {
 				for (String userName : markdown.getMentions()) {
 					User mentionedUser = userService.findByName(userName);
 					if (mentionedUser != null) {
 						mentionService.mention(comment, mentionedUser);
-						notifyUsers.add(mentionedUser);
+						mentionedUsers.add(mentionedUser);
 					}
 				}
+				notifyUsers.addAll(mentionedUsers);
 			}
 
 			var addressesByAccess = notifyUsers.stream()
@@ -74,25 +76,26 @@ public class CodeCommentNotificationManager implements Serializable {
 							&& it.getPrimaryEmailAddress() != null
 							&& it.getPrimaryEmailAddress().isVerified())
 					.collect(groupingBy(it -> canReceiveFullBody(event, it),
-							mapping(it -> it.getPrimaryEmailAddress().getValue(), toSet())));
+							groupingBy(mentionedUsers::contains,
+									mapping(it -> it.getPrimaryEmailAddress().getValue(), toSet()))));
 
 			if (!addressesByAccess.isEmpty() && !(event instanceof CodeCommentEdited)) {
 				String url = event.getUrl();
-				String subject = String.format(
-						"[Code Comment %s:%s] %s",
-						event.getProject().getPath(), 
-						comment.getMark().getPath(),
-						event.getActivityTitle());
-
+				String activityTitle = event.getActivityTitle();
 				var summary = formatActivity(event);
+				String projectPath = event.getProject().getPath();
+				String location = projectPath + ":" + comment.getMark().getPath();
+				String thread = projectPath + "-codecomment-" + comment.getId();
 
-				String threadingReferences = "<" + comment.getProject().getPath()
-						+ "-codecomment-" + comment.getId() + "@onedev>";
-
-				addressesByAccess.forEach((includeCode, addresses) -> {
+				addressesByAccess.forEach((includeCode, addressesByMention) -> {
 					var body = getEmailBody(event, summary, url, false, null, includeCode);
-					mailService.sendMailAsync(addresses, Lists.newArrayList(), Lists.newArrayList(), subject,
-							body.html(), body.text(), null, event.getUser().getDisplayName(), threadingReferences);
+					addressesByMention.forEach((mentioned, addresses) -> {
+						String subject = "[Code Comment](%s) %s".formatted(
+								activityTitle + (mentioned ? " & Mentioned You" : ""), location);
+						String threadingReferences = "<" + (mentioned ? "mentioned-" : "") + thread + "@onedev>";
+						mailService.sendMailAsync(addresses, Lists.newArrayList(), Lists.newArrayList(), subject,
+								body.html(), body.text(), null, event.getUser().getDisplayName(), threadingReferences);
+					});
 				});
 			}
 		}

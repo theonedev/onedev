@@ -44,7 +44,10 @@ class CodeCommentNotificationManagerTest {
 		when(users.findByName("reader")).thenReturn(reader);
 		when(users.findByName("guest")).thenReturn(guest);
 		var project = mock(Project.class);
+		when(project.getPath()).thenReturn("team/app");
 		var comment = mock(CodeComment.class, RETURNS_DEEP_STUBS);
+		when(comment.getId()).thenReturn(42L);
+		when(comment.getMark().getPath()).thenReturn("src/App.java");
 		when(comment.getProject()).thenReturn(project);
 		when(comment.getCompareContext().getPullRequest()).thenReturn(null);
 		when(comment.getUser()).thenReturn(author);
@@ -84,20 +87,31 @@ class CodeCommentNotificationManagerTest {
 			app.when(() -> OneDev.getInstance(MarkdownService.class)).thenReturn(markdown);
 
 			for (var event : List.of(created, replied)) {
+				if (event == replied)
+					when(comment.getUser()).thenReturn(reader);
 				clearInvocations(mail, comment);
 				manager.on(event);
 				var content = event == created ? commentText : reply.getContent();
-				verify(mail).sendMailAsync(eq(Set.of("author@example.org", "reader@example.org")), any(), any(),
-						any(), contains("x &lt; y\n</pre>" + content), contains("3  x < y\n\n" + content), any(), any(), any());
-				verify(mail).sendMailAsync(eq(Set.of("guest@example.org")), any(), any(), any(),
+				var title = event.getActivityTitle();
+				var subject = "[Code Comment](" + title + ") team/app:src/App.java";
+				var mentionedSubject = "[Code Comment](" + title + " & Mentioned You) team/app:src/App.java";
+				var mentionedThread = "<mentioned-team/app-codecomment-42@onedev>";
+				verify(mail).sendMailAsync(eq(Set.of("author@example.org")), any(), any(), eq(subject),
+						contains("x &lt; y\n</pre>" + content), contains("3  x < y\n\n" + content),
+						any(), any(), eq("<team/app-codecomment-42@onedev>"));
+				verify(mail).sendMailAsync(eq(Set.of("reader@example.org")), any(), any(), eq(mentionedSubject),
+						contains("x &lt; y\n</pre>" + content), contains("3  x < y\n\n" + content),
+						any(), any(), eq(mentionedThread));
+				verify(mail).sendMailAsync(eq(Set.of("guest@example.org")), any(), any(), eq(mentionedSubject),
 						argThat(html -> html.contains(content) && !html.contains("<pre")),
-						argThat(text -> text.contains(content) && !text.contains("x < y")), any(), any(), any());
-				verify(mail, times(2)).sendMailAsync(any(), any(), any(), any(), any(), any(), any(), any(), any());
+						argThat(text -> text.contains(content) && !text.contains("x < y")), any(), any(), eq(mentionedThread));
+				verify(mail, times(3)).sendMailAsync(any(), any(), any(), any(), any(), any(), any(), any(), any());
 				verify(comment, times(1)).getSnippet();
 				assertFalse(event.getBody().html().contains("<pre"));
 			}
 
 			when(author.isNotifyOwnEvents()).thenReturn(false);
+			when(comment.getUser()).thenReturn(author);
 			when(users.findByName("reader")).thenReturn(null);
 			clearInvocations(mail, comment);
 			manager.on(created);
