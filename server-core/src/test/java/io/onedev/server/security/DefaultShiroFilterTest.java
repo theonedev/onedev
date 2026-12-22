@@ -6,14 +6,25 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
+import org.apache.shiro.mgt.RememberMeManager;
 import org.apache.shiro.util.ThreadContext;
 import org.apache.shiro.web.mgt.DefaultWebSecurityManager;
 import org.apache.shiro.web.subject.WebSubject;
 import org.apache.shiro.web.subject.support.WebDelegatingSubject;
+import org.apache.wicket.protocol.http.mock.MockHttpSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +35,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 public class DefaultShiroFilterTest {
 
@@ -41,6 +54,39 @@ public class DefaultShiroFilterTest {
 	public void restoreThreadState() {
 		ThreadContext.remove();
 		ThreadContext.setResources(originalResources);
+	}
+
+	@Test
+	public void concurrentRequestsRestoreRememberedIdentityOnce() throws Exception {
+		var rememberMe = mock(RememberMeManager.class);
+		when(rememberMe.getRememberedPrincipals(any())).thenReturn(SecurityUtils.asPrincipals("user:1"));
+		var manager = new DefaultWebSecurityManager();
+		manager.setRememberMeManager(rememberMe);
+		var shiroFilter = new DefaultShiroFilter();
+		shiroFilter.setSecurityManager(manager);
+
+		var session = new MockHttpSession(null);
+		var bothRequests = new CyclicBarrier(2);
+		var rotations = new AtomicInteger();
+		Supplier<WebSubject> createSubject = () -> {
+			var request = mock(HttpServletRequest.class);
+			when(request.getSession(false)).thenAnswer(invocation -> {
+				bothRequests.await(5, TimeUnit.SECONDS);
+				return session;
+			}).thenReturn(session);
+			when(request.changeSessionId()).thenAnswer(invocation -> {
+				assertTrue(Thread.holdsLock(session));
+				rotations.incrementAndGet();
+				return "rotated";
+			});
+			return shiroFilter.createSubject(request, mock(HttpServletResponse.class));
+		};
+
+		var concurrent = CompletableFuture.supplyAsync(createSubject);
+		assertEquals("user:1", createSubject.get().getPrincipal());
+		assertEquals("user:1", concurrent.get(5, TimeUnit.SECONDS).getPrincipal());
+		verify(rememberMe).getRememberedPrincipals(any());
+		assertEquals(1, rotations.get());
 	}
 
 	@ParameterizedTest
