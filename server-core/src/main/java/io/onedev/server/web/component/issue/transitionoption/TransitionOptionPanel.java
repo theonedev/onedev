@@ -90,7 +90,7 @@ public abstract class TransitionOptionPanel extends Panel implements InputContex
 			
 			@Override
 			protected List<Behavior> getInputBehaviors() {
-				return Lists.newArrayList(AttributeModifier.replace("placeholder", _T("Leave a comment")));
+				return Lists.newArrayList(AttributeModifier.replace("placeholder", _T("Leave an optional note")));
 			}
 			
 			@Override

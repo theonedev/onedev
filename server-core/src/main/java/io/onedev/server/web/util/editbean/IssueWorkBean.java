@@ -53,7 +53,7 @@ public class IssueWorkBean implements Serializable {
 		this.startAt = startAt;
 	}
 
-	@Editable(order=300, description = "Optionally leave a note")
+	@Editable(order=300, description = "Leave an optional note")
 	@Markdown
 	public String getNote() {
 		return note;

@@ -262,7 +262,7 @@ abstract class BatchEditPanel extends Panel implements InputContext {
 
 			@Override
 			protected List<Behavior> getInputBehaviors() {
-				return Lists.newArrayList(AttributeModifier.replace("placeholder", _T("Leave a comment")));
+				return Lists.newArrayList(AttributeModifier.replace("placeholder", _T("Leave an optional note")));
 			}
 			
 		});
