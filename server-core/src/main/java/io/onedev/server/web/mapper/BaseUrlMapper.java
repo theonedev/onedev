@@ -37,7 +37,6 @@ import io.onedev.server.web.page.admin.emailtemplates.ServiceDeskIssueOpenFailed
 import io.onedev.server.web.page.admin.emailtemplates.ServiceDeskIssueOpenedTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.StopwatchOverdueTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.UserInvitationTemplatePage;
-import io.onedev.server.web.page.admin.emailtemplates.WorkspaceNotificationTemplatePage;
 import io.onedev.server.web.page.admin.gpgsigningkey.GpgSigningKeyPage;
 import io.onedev.server.web.page.admin.oauthsigningkey.OAuthSigningKeyPage;
 import io.onedev.server.web.page.admin.gpgtrustedkeys.GpgTrustedKeysPage;
@@ -369,8 +368,6 @@ public class BaseUrlMapper extends CompoundRequestMapper {
 				BuildNotificationTemplatePage.class));
 		add(new BasePageMapper("~administration/settings/email-templates/pack-notification",
 				PackNotificationTemplatePage.class));
-		add(new BasePageMapper("~administration/settings/email-templates/workspace-notification",
-				WorkspaceNotificationTemplatePage.class));
 		add(new BasePageMapper("~administration/settings/email-templates/commit-notification",
 				CommitNotificationTemplatePage.class));
 		add(new BasePageMapper("~administration/settings/email-templates/issue-notification-unsubscribed",

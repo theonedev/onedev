@@ -137,7 +137,6 @@ import io.onedev.server.notification.IssueNotificationManager;
 import io.onedev.server.notification.PackNotificationManager;
 import io.onedev.server.notification.PullRequestNotificationManager;
 import io.onedev.server.notification.WebHookManager;
-import io.onedev.server.notification.WorkspaceNotificationManager;
 import io.onedev.server.oem.DefaultOemService;
 import io.onedev.server.oem.OemService;
 import io.onedev.server.pack.PackFilter;
@@ -548,7 +547,6 @@ public class CoreModule extends AbstractPluginModule {
 		bind(CommitNotificationManager.class);
 		bind(BuildNotificationManager.class);
 		bind(PackNotificationManager.class);
-		bind(WorkspaceNotificationManager.class);
 		bind(IssueNotificationManager.class);
 		bind(CodeCommentNotificationManager.class);
 		bind(CodeCommentService.class).to(DefaultCodeCommentService.class);

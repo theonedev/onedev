@@ -2,7 +2,6 @@ package io.onedev.server.model;
 
 import java.io.Serial;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,8 +19,6 @@ import io.onedev.server.model.support.workspace.NamedWorkspaceQuery;
 import io.onedev.server.util.watch.QuerySubscriptionSupport;
 import io.onedev.server.util.watch.QueryWatchSupport;
 import io.onedev.server.workspace.WorkspaceQueryPersonalizationService;
-
-import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(
@@ -44,10 +41,6 @@ public class WorkspaceQueryPersonalization extends AbstractEntity implements Que
 	@Lob
 	@Column(nullable=false, length=65535)
 	private ArrayList<NamedWorkspaceQuery> queries = new ArrayList<>();
-
-	@Lob
-	@Column(nullable=false, length=65535)
-	private LinkedHashSet<String> querySubscriptions = new LinkedHashSet<>();
 
 	@Override
 	public Project getProject() {
@@ -77,23 +70,6 @@ public class WorkspaceQueryPersonalization extends AbstractEntity implements Que
 		this.queries = queries;
 	}
 
-	@Nullable
-	public NamedWorkspaceQuery getQuery(String name) {
-		for (NamedWorkspaceQuery query : getQueries()) {
-			if (query.getName().equals(name))
-				return query;
-		}
-		return null;
-	}
-
-	public LinkedHashSet<String> getQuerySubscriptions() {
-		return querySubscriptions;
-	}
-
-	public void setQuerySubscriptions(LinkedHashSet<String> querySubscriptions) {
-		this.querySubscriptions = querySubscriptions;
-	}
-
 	@Override
 	public QueryWatchSupport<NamedWorkspaceQuery> getQueryWatchSupport() {
 		return null;
@@ -101,14 +77,7 @@ public class WorkspaceQueryPersonalization extends AbstractEntity implements Que
 
 	@Override
 	public QuerySubscriptionSupport<NamedWorkspaceQuery> getQuerySubscriptionSupport() {
-		return new QuerySubscriptionSupport<NamedWorkspaceQuery>() {
-
-			@Override
-			public LinkedHashSet<String> getQuerySubscriptions() {
-				return querySubscriptions;
-			}
-
-		};
+		return null;
 	}
 
 	@Override

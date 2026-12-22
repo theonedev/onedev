@@ -336,11 +336,6 @@ public class User extends AbstractEntity implements AuthenticationInfo {
 	@Column(nullable=false, length=65535)
 	private LinkedHashSet<String> packQuerySubscriptions = new LinkedHashSet<>();
 
-	@JsonIgnore
-	@Lob
-	@Column(nullable=false, length=65535)
-	private LinkedHashSet<String> workspaceQuerySubscriptions = new LinkedHashSet<>();
-
     private transient Collection<Group> groups;
     
     private transient Optional<EmailAddress> primaryEmailAddress;
@@ -610,14 +605,7 @@ public class User extends AbstractEntity implements AuthenticationInfo {
 
 			@Override
 			public QuerySubscriptionSupport<NamedWorkspaceQuery> getQuerySubscriptionSupport() {
-				return new QuerySubscriptionSupport<>() {
-
-					@Override
-					public LinkedHashSet<String> getQuerySubscriptions() {
-						return workspaceQuerySubscriptions;
-					}
-
-				};
+				return null;
 			}
 
 			@Override
@@ -1219,15 +1207,6 @@ public class User extends AbstractEntity implements AuthenticationInfo {
 		this.workspaceQueries = workspaceQueries;
 	}
 
-	@Nullable
-	public NamedWorkspaceQuery getWorkspaceQuery(String name) {
-		for (var query: getWorkspaceQueries()) {
-			if (query.getName().equals(name))
-				return query;
-		}
-		return null;
-	}
-
 	public LinkedHashSet<String> getBuildQuerySubscriptions() {
 		return buildQuerySubscriptions;
 	}
@@ -1242,14 +1221,6 @@ public class User extends AbstractEntity implements AuthenticationInfo {
 
 	public void setPackQuerySubscriptions(LinkedHashSet<String> packQuerySubscriptions) {
 		this.packQuerySubscriptions = packQuerySubscriptions;
-	}
-
-	public LinkedHashSet<String> getWorkspaceQuerySubscriptions() {
-		return workspaceQuerySubscriptions;
-	}
-
-	public void setWorkspaceQuerySubscriptions(LinkedHashSet<String> workspaceQuerySubscriptions) {
-		this.workspaceQuerySubscriptions = workspaceQuerySubscriptions;
 	}
 
 	public boolean isEnforce2FA() {

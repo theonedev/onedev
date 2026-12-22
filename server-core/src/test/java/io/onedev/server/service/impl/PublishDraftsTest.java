@@ -121,7 +121,7 @@ class PublishDraftsTest {
 		assertEquals(thread.getCreateDate().getTime() + 1, reply.getDate().getTime());
 		assertEquals(event.getValue().getDate(), reply.getDate());
 		assertEquals(reply.getDate(), thread.getLastActivity().getDate());
-		assertEquals("replied", thread.getLastActivity().getDescription());
+		assertEquals("added reply", thread.getLastActivity().getDescription());
 		assertEquals(1, request.getCommentCount());
 		verify(service.dao).persist(argThat(it -> it instanceof PullRequestComment note
 				&& note.getContent().equals("Review note") && note.getUser().equals(user)));

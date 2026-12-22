@@ -118,7 +118,6 @@ import io.onedev.server.web.page.admin.emailtemplates.CommitNotificationTemplate
 import io.onedev.server.web.page.admin.emailtemplates.EmailVerificationTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.IssueNotificationTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.IssueNotificationUnsubscribedTemplatePage;
-import io.onedev.server.web.page.admin.emailtemplates.WorkspaceNotificationTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.PackNotificationTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.PasswordResetTemplatePage;
 import io.onedev.server.web.page.admin.emailtemplates.PullRequestNotificationTemplatePage;
@@ -345,9 +344,6 @@ public abstract class LayoutPage extends BasePage {
 
  					emailTemplatesMenuItems.add(new SidebarMenuItem.Page(null, _T("Package Notification"),
 						PackNotificationTemplatePage.class, new PageParameters()));
-
-					emailTemplatesMenuItems.add(new SidebarMenuItem.Page(null, _T("Workspace Notification"),
-							WorkspaceNotificationTemplatePage.class, new PageParameters()));
 
 					emailTemplatesMenuItems.add(new SidebarMenuItem.Page(null, _T("Commit Notification"),
 							CommitNotificationTemplatePage.class, new PageParameters()));

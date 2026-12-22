@@ -10020,6 +10020,29 @@ public class DataMigrator {
 						((Element) notification).addElement("packs").setText("false");
 					dom.writeToFile(file, false);
 				}
+			} else if (file.getName().startsWith("Users.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var user : dom.getRootElement().elements())
+					user.element("workspaceQuerySubscriptions").detach();
+				dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("WorkspaceQueryPersonalizations.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var personalization : dom.getRootElement().elements()) {
+					if (personalization.element("queries").elements().isEmpty())
+						personalization.detach();
+					else
+						personalization.element("querySubscriptions").detach();
+				}
+				dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("Settings.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var setting : dom.getRootElement().elements()) {
+					if (setting.elementTextTrim("key").equals("EMAIL_TEMPLATES")) {
+						setting.element("value").element("workspaceNotification").detach();
+						dom.writeToFile(file, false);
+						break;
+					}
+				}
 			}
 		}
 	}

@@ -331,7 +331,6 @@ public class UserResource {
 		queriesAndWatches.packQueries = user.getPackQueries();
 		queriesAndWatches.packQuerySubscriptions = user.getPackQuerySubscriptions();
 		queriesAndWatches.workspaceQueries = user.getWorkspaceQueries();
-		queriesAndWatches.workspaceQuerySubscriptions = user.getWorkspaceQuerySubscriptions();
 		return queriesAndWatches;
 	}
 	
@@ -601,7 +600,6 @@ public class UserResource {
 		user.setPackQueries(queriesAndWatches.packQueries);
 		user.setPackQuerySubscriptions(queriesAndWatches.packQuerySubscriptions);
 		user.setWorkspaceQueries(queriesAndWatches.workspaceQueries);
-		user.setWorkspaceQuerySubscriptions(queriesAndWatches.workspaceQuerySubscriptions);
 		userService.update(user, null);
 
 		if (!getAuthUser().equals(user)) {
@@ -944,8 +942,6 @@ public class UserResource {
 		LinkedHashSet<String> packQuerySubscriptions;
 
 		ArrayList<NamedWorkspaceQuery> workspaceQueries;
-
-		LinkedHashSet<String> workspaceQuerySubscriptions;
 	}
 	
 }

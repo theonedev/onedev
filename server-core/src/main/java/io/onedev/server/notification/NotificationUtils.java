@@ -20,7 +20,6 @@ import io.onedev.server.event.project.issue.IssueEvent;
 import io.onedev.server.event.project.issue.IssueOpened;
 import io.onedev.server.event.project.pack.PackEvent;
 import io.onedev.server.event.project.pullrequest.PullRequestEvent;
-import io.onedev.server.event.project.workspace.WorkspaceEvent;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.CodeComment;
@@ -160,9 +159,6 @@ public class NotificationUtils {
 		} else if (event instanceof PackEvent packEvent) {
 			template = templates.getPackNotification();
 			bindings.put("pack", packEvent.getPack());
-		} else if (event instanceof WorkspaceEvent workspaceEvent) {
-			template = templates.getWorkspaceNotification();
-			bindings.put("workspace", workspaceEvent.getWorkspace());
 		} else if (event instanceof RefUpdated refUpdated) {
 			template = templates.getCommitNotification();
 			bindings.put("commit", refUpdated.getProject().getRevCommit(refUpdated.getNewCommitId(), true));
