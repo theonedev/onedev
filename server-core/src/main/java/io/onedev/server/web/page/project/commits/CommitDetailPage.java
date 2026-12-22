@@ -875,7 +875,7 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 	@Override
 	public CodeComment getOpenComment() {
 		if (state.commentId != null)
-			return codeCommentService.load(state.commentId);
+			return codeCommentService.load(getProject(), state.commentId);
 		else
 			return null;
 	}

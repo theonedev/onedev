@@ -23,6 +23,8 @@ public interface CodeCommentService extends EntityService<CodeComment> {
 
 	enum PublishAction { APPROVE, REQUEST_CHANGES, PUBLISH }
 
+	CodeComment load(Project project, Long commentId);
+
 	long countDrafts(PullRequest request, User author);
 
 	List<CodeCommentDraft> queryDrafts(PullRequest request, User author);

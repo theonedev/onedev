@@ -778,8 +778,8 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 
 	@Override
 	public CodeComment getOpenComment() {
-		if (state.commentId != null) 
-			return OneDev.getInstance(CodeCommentService.class).load(state.commentId);
+		if (state.commentId != null)
+			return OneDev.getInstance(CodeCommentService.class).load(getProject(), state.commentId);
 		else
 			return null;
 	}

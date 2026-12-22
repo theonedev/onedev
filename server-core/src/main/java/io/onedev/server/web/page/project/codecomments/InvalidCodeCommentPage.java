@@ -56,7 +56,7 @@ public class InvalidCodeCommentPage extends ProjectPage {
 			@Override
 			protected CodeComment load() {
 				Long codeCommentId = params.get(PARAM_COEDE_COMMENT).toLong();
-				CodeComment codeComment = codeCommentService.load(codeCommentId);
+				CodeComment codeComment = codeCommentService.load(getProject(), codeCommentId);
 				Preconditions.checkState(codeComment.isCommitMissing());
 				return codeComment;
 			}

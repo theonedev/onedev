@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import io.onedev.server.model.support.CompareContext;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.From;
@@ -103,6 +104,15 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 
 	@Inject
 	private PullRequestCommentService commentService;
+
+	@Sessional
+	@Override
+	public CodeComment load(Project project, Long commentId) {
+		var comment = get(commentId);
+		if (comment == null || !project.equals(comment.getProject()))
+			throw new EntityNotFoundException("Code comment not found");
+		return comment;
+	}
 
 	private Criterion visibleTo(@Nullable User user) {
 		var published = Restrictions.eq(CodeComment.PROP_DRAFT, false);

@@ -831,7 +831,7 @@ public class RevisionComparePage extends ProjectPage implements RevisionAnnotati
 	@Override
 	public CodeComment getOpenComment() {
 		if (state.commentId != null)
-			return codeCommentService.load(state.commentId);
+			return codeCommentService.load(getProject(), state.commentId);
 		else
 			return null;
 	}
