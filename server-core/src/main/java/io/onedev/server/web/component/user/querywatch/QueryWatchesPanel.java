@@ -1,5 +1,6 @@
 package io.onedev.server.web.component.user.querywatch;
 
+import static io.onedev.server.model.User.Type.ORDINARY;
 import static io.onedev.server.web.translation.Translation._T;
 
 import java.util.ArrayList;
@@ -39,69 +40,41 @@ public abstract class QueryWatchesPanel extends GenericPanel<User> {
     protected void onInitialize() {
         super.onInitialize();
         
+        var ordinary = getModelObject().getType() == ORDINARY;
         List<Tab> tabs = new ArrayList<>();
-        
-        var issueTab = new AjaxActionTab(Model.of(_T("Issue")), null) {
-            @Override
-            protected void onSelect(AjaxRequestTarget target, Component tabLink) {
-                onTabSelected(target, TAB_ISSUE);
-            }
-        };
-        tabs.add(issueTab);        
-        
-        var pullRequestTab = new AjaxActionTab(Model.of(_T("Pull Request")), null) {
-            @Override
-            protected void onSelect(AjaxRequestTarget target, Component tabLink) {
-                onTabSelected(target, TAB_PULL_REQUEST);
-            }
-        };
-        tabs.add(pullRequestTab);
+        tabs.add(newTab(TAB_ISSUE, _T("Issue")));
+        tabs.add(newTab(TAB_PULL_REQUEST, _T("Pull Request")));
+        if (ordinary) {
+            tabs.add(newTab(TAB_BUILD, _T("Build")));
+            tabs.add(newTab(TAB_PACK, _T("Pack")));
+            tabs.add(newTab(TAB_COMMIT, _T("Commit")));
+        }
 
-        var buildTab = new AjaxActionTab(Model.of(_T("Build")), null) {
-            @Override
-            protected void onSelect(AjaxRequestTarget target, Component tabLink) {
-                onTabSelected(target, TAB_BUILD);
-            }
-        };
-        tabs.add(buildTab);
-        
-        var packTab = new AjaxActionTab(Model.of(_T("Pack")), null) {
-            @Override
-            protected void onSelect(AjaxRequestTarget target, Component tabLink) {
-                onTabSelected(target, TAB_PACK);
-            }
-        };
-        tabs.add(packTab);
-
-        var commitTab = new AjaxActionTab(Model.of(_T("Commit")), null) {
-            @Override
-            protected void onSelect(AjaxRequestTarget target, Component tabLink) {
-                onTabSelected(target, TAB_COMMIT);
-            }
-        };
-        tabs.add(commitTab);
-        
-        if (tabName.equals(TAB_ISSUE)) {
-            issueTab.setSelected(true);
-            add(new IssueQueryWatchesPanel("content", getModel()));
-        } else if (tabName.equals(TAB_PULL_REQUEST)) {
-            pullRequestTab.setSelected(true);
+        if (tabName.equals(TAB_PULL_REQUEST)) {
             add(new PullRequestQueryWatchesPanel("content", getModel()));
+        } else if (tabName.equals(TAB_ISSUE) || !ordinary) {
+            add(new IssueQueryWatchesPanel("content", getModel()));
         } else if (tabName.equals(TAB_BUILD)) {
-            buildTab.setSelected(true);
             add(new BuildQueryWatchesPanel("content", getModel()));
         } else if (tabName.equals(TAB_PACK)) {
-            packTab.setSelected(true);
             add(new PackQueryWatchesPanel("content", getModel()));
         } else if (tabName.equals(TAB_COMMIT)) {
-            commitTab.setSelected(true);
             add(new CommitQueryWatchesPanel("content", getModel()));
         } else {
             throw new RuntimeException("Unexpected tab name: " + tabName);
         }
         add(new Tabbable("tabs", tabs));
     }
-    
+
+    private Tab newTab(String name, String title) {
+        return new AjaxActionTab(Model.of(title)) {
+            @Override
+            protected void onSelect(AjaxRequestTarget target, Component tabLink) {
+                onTabSelected(target, name);
+            }
+        }.setSelected(name.equals(tabName));
+    }
+
     protected abstract void onTabSelected(AjaxRequestTarget target, String tabName);
 
 }

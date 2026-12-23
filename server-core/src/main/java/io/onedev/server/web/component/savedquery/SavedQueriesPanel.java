@@ -1,5 +1,6 @@
 package io.onedev.server.web.component.savedquery;
 
+import static io.onedev.server.model.User.Type.ORDINARY;
 import static io.onedev.server.model.User.Type.SERVICE;
 
 import java.util.ArrayList;
@@ -360,7 +361,7 @@ public abstract class SavedQueriesPanel<T extends NamedQuery> extends Panel {
 					@Override
 					protected void onConfigure() {
 						super.onConfigure();
-						setVisible(SecurityUtils.getAuthUser().getType() != SERVICE && getQueryPersonalization().getQuerySubscriptionSupport() != null);
+						setVisible(SecurityUtils.getAuthUser().getType() == ORDINARY && getQueryPersonalization().getQuerySubscriptionSupport() != null);
 					}
 					
 				});
@@ -455,7 +456,7 @@ public abstract class SavedQueriesPanel<T extends NamedQuery> extends Panel {
 					protected void onConfigure() {
 						super.onConfigure();
 						setVisible(SecurityUtils.getAuthUser() != null 
-								&& SecurityUtils.getAuthUser().getType() != SERVICE
+								&& SecurityUtils.getAuthUser().getType() == ORDINARY
 								&& getQueryPersonalization() != null
 								&& getQueryPersonalization().getQuerySubscriptionSupport() != null);
 					}
