@@ -36,7 +36,7 @@ public final class GetCodeComment implements TaskTool {
 		var comment = OneDev.getInstance(CodeCommentService.class).load(commentId);
 		if (!SecurityUtils.canReadCode(subject, comment.getProject()))
 			throw new UnauthorizedException();
-		return new ToolExecutionResult(convertToJson(CodeCommentHelper.getDetail(comment)), false);
+		return new ToolExecutionResult(convertToJson(CodeCommentHelper.getDetail(comment, null)), false);
 	}
 
 }

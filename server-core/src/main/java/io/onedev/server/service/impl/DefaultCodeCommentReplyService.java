@@ -37,6 +37,16 @@ public class DefaultCodeCommentReplyService extends BaseEntityService<CodeCommen
 
 	@Transactional
 	@Override
+	public void create(User user, CodeComment comment, String content) {
+		var reply = new CodeCommentReply();
+		reply.setComment(comment);
+		reply.setUser(user);
+		reply.setContent(content);
+		create(reply);
+	}
+
+	@Transactional
+	@Override
 	public void create(CodeCommentReply reply) {
 		Preconditions.checkState(reply.isNew());
 		CodeComment comment = reply.getComment();

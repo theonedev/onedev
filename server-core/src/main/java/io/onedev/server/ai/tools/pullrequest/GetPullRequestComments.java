@@ -36,6 +36,6 @@ public final class GetPullRequestComments implements TaskTool {
 		var request = OneDev.getInstance(PullRequestService.class).load(pullRequestId);
 		if (!SecurityUtils.canReadCode(subject, request.getProject()))
 			throw new UnauthorizedException();
-		return new ToolExecutionResult(convertToJson(PullRequestHelper.getComments(request)), false);
+		return new ToolExecutionResult(convertToJson(PullRequestHelper.getComments(request, null)), false);
 	}
 }

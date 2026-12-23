@@ -123,17 +123,9 @@ public class PullRequestHelper {
         return builds;
     }
 
-    public static List<Map<String, Object>> getComments(PullRequest pullRequest) {
-        var comments = new ArrayList<Map<String, Object>>();
-        pullRequest.getComments().stream().sorted(Comparator.comparing(PullRequestComment::getId)).forEach(comment -> {
-            var commentMap = new HashMap<String, Object>();
-            commentMap.put("id", comment.getId());
-            commentMap.put("user", comment.getUser().getName());
-            commentMap.put("date", comment.getDate());
-            commentMap.put("content", comment.getContent());
-            comments.add(commentMap);
-        });
-        return comments;
+    public static List<Map<String, Object>> getComments(PullRequest pullRequest, @Nullable User ai) {
+        return pullRequest.getComments().stream().sorted(Comparator.comparing(PullRequestComment::getId))
+                .map(comment -> CommentHelper.getDetail(comment, ai)).toList();
     }
 
     static CodeComment addCodeComment(PullRequest pullRequest, User user, String filePath,
@@ -211,7 +203,7 @@ public class PullRequestHelper {
                 });
     }
 
-    public static List<Map<String, Object>> getCodeComments(PullRequest pullRequest) {
+    public static List<Map<String, Object>> getCodeComments(PullRequest pullRequest, @Nullable User ai) {
         var project = pullRequest.getProject();
         var headCommitId = ObjectId.fromString(pullRequest.getLatestUpdate().getHeadCommitHash());
         Map<Pair<String, String>, Map<Integer, Integer>> lineMappingCache = new HashMap<>();
@@ -252,12 +244,12 @@ public class PullRequestHelper {
                         commentMap.put("endLine", mark.getRange().getToRow() + 1);
                         commentMap.put("commit", mark.getCommitHash());
                     }
-                    commentMap.put("user", comment.getUser().getName());
+                    CommentHelper.putAuthorInfo(commentMap, comment.getUser(), ai);
                     commentMap.put("date", comment.getCreateDate());
                     commentMap.put("content", comment.getContent());
                     commentMap.put("resolved", comment.isResolved());
 
-                    commentMap.put("replies", CodeCommentHelper.getReplies(comment));
+                    commentMap.put("replies", CodeCommentHelper.getReplies(comment, ai));
 
                     codeComments.add(commentMap);
                 });

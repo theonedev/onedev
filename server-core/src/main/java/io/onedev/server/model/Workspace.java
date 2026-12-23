@@ -39,6 +39,7 @@ import io.onedev.server.cluster.ClusterService;
 import io.onedev.server.entityreference.WorkspaceReference;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.logging.workspace.WorkspaceLoggingSupport;
+import io.onedev.server.model.support.ProjectBelonging;
 import io.onedev.server.model.support.workspace.spec.WorkspaceSpec;
 import io.onedev.server.search.entity.SortField;
 import io.onedev.server.web.util.TextUtils;
@@ -50,6 +51,7 @@ import io.onedev.server.web.util.TextUtils;
 				@Index(columnList="project_id"),
 				@Index(columnList="issue_id"),
 				@Index(columnList="request_id"),
+				@Index(columnList="codeComment_id"),
 				@Index(columnList="agent_id"),
 				@Index(columnList=Workspace.PROP_SPEC),
 				@Index(columnList= Workspace.PROP_STATUS),
@@ -169,6 +171,10 @@ public class Workspace extends AbstractEntity {
 	@JoinColumn
 	private PullRequest request;
 
+	@ManyToOne(fetch=FetchType.LAZY)
+	@JoinColumn
+	private CodeComment codeComment;
+
 	@Column(nullable=false)
 	private String specName;
 
@@ -263,6 +269,24 @@ public class Workspace extends AbstractEntity {
 
 	public void setRequest(@Nullable PullRequest request) {
 		this.request = request;
+	}
+
+	@Nullable
+	public CodeComment getCodeComment() {
+		return codeComment;
+	}
+
+	public void setCodeComment(@Nullable CodeComment codeComment) {
+		this.codeComment = codeComment;
+	}
+
+	@Nullable
+	public ProjectBelonging getTaskTarget() {
+		if (getIssue() != null)
+			return getIssue();
+		if (getRequest() != null)
+			return getRequest();
+		return getCodeComment();
 	}
 
 	public String getSpecName() {
@@ -375,6 +399,8 @@ public class Workspace extends AbstractEntity {
 			return "issue " + getIssue().getReference().toString(getProject());
 		else if (getRequest() != null)
 			return "pull request " + getRequest().getReference().toString(getProject());
+		else if (getCodeComment() != null)
+			return "code comment #" + getCodeComment().getId();
 		else if (getBranch() != null)
 			return "branch " + getBranch();
 		else

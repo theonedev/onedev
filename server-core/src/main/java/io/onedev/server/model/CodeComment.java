@@ -137,6 +137,9 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	
 	@OneToMany(mappedBy="comment", cascade=CascadeType.REMOVE)
 	private Collection<PendingSuggestionApply> pendingSuggestionApplies = new ArrayList<>();
+
+	@OneToMany(mappedBy="codeComment", cascade=CascadeType.REMOVE)
+	private Collection<Workspace> workspaces = new ArrayList<>();
 		
 	@Column(nullable=false)
 	private String uuid = UUID.randomUUID().toString();

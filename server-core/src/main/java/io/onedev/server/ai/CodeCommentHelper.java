@@ -46,12 +46,12 @@ public class CodeCommentHelper {
         return Map.of("id", comment.getId(), "link", getUrlService().urlFor(comment, true));
     }
 
-    public static Map<String, Object> getDetail(CodeComment comment) {        
+    public static Map<String, Object> getDetail(CodeComment comment, @Nullable User ai) {
         var typeReference = new TypeReference<LinkedHashMap<String, Object>>() {};
         var data = getObjectMapper().convertValue(comment, typeReference);
         data.remove("uuid");
         data.remove("userId");
-        data.put("user", comment.getUser().getName());
+        CommentHelper.putAuthorInfo(data, comment.getUser(), ai);
         data.remove("statusChangedById");
         if (comment.getStatusChangedBy() != null)
             data.put("statusChangedBy", comment.getStatusChangedBy().getName());
@@ -65,16 +65,8 @@ public class CodeCommentHelper {
         return data;
     }
 
-    public static List<Map<String, Object>> getReplies(CodeComment comment) {
-        return comment.getVisibleReplies(null).stream().map(CodeCommentHelper::getDetail).toList();
-    }
-
-    public static Map<String, Object> getDetail(CodeCommentReply reply) {
-        var replyMap = new LinkedHashMap<String, Object>();
-        replyMap.put("user", reply.getUser().getName());
-        replyMap.put("date", reply.getDate());
-        replyMap.put("content", reply.getContent());
-        return replyMap;
+    public static List<Map<String, Object>> getReplies(CodeComment comment, @Nullable User ai) {
+        return comment.getVisibleReplies(null).stream().map(reply -> CommentHelper.getDetail(reply, ai)).toList();
     }
 
     private static ObjectMapper getObjectMapper() {

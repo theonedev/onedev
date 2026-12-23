@@ -34,6 +34,7 @@ import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueComment;
 import io.onedev.server.model.IssueSchedule;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.User;
 import io.onedev.server.model.support.issue.field.FieldUtils;
 import io.onedev.server.model.support.issue.field.spec.BooleanField;
 import io.onedev.server.model.support.issue.field.spec.BuildChoiceField;
@@ -97,18 +98,16 @@ public class IssueHelper {
         return summary;
     }
 
-    public static List<Map<String, Object>> getComments(Issue issue) {
-        var comments = new ArrayList<Map<String, Object>>();
-        issue.getComments().stream().sorted(Comparator.comparing(IssueComment::getId)).forEach(comment -> {
-            var commentMap = new HashMap<String, Object>();
-            commentMap.put("id", comment.getId());
-            commentMap.put("user", comment.getUser().getName());
-            commentMap.put("onBehalfOf", comment.getOnBehalfOf());
-            commentMap.put("date", comment.getDate());
-            commentMap.put("content", comment.getContent());            
-            comments.add(commentMap);
-        });
-        return comments;
+    public static List<Map<String, Object>> getComments(Issue issue, @Nullable User ai) {
+        return issue.getComments().stream().sorted(Comparator.comparing(IssueComment::getId))
+                .map(comment -> {
+                    var data = CommentHelper.getDetail(comment, ai);
+                    data.put("onBehalfOf", comment.getOnBehalfOf());
+                    // External senders use project entitlement instead of the system account's.
+                    if (comment.getOnBehalfOf() != null && ai != null)
+                        data.put("authorEntitledToAi", issue.getProject().isEntitledToAi(ai));
+                    return data;
+                }).toList();
     }
 
     public static Map<String, Object> getDetail(@Nullable Project currentProject, Issue issue) {

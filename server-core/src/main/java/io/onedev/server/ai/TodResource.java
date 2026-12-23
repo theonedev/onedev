@@ -527,16 +527,22 @@ public class TodResource {
         return ProjectHelper.getDetail(getProject(projectPath));
     }
 
+    private @Nullable User getAiForComments() {
+        var user = SecurityUtils.getUser();
+        if (user == null)
+            throw new UnauthenticatedException();
+        return user.getType() == User.Type.AI ? user : null;
+    }
+
     @Path("/get-issue-comments")
     @GET
     public List<Map<String, Object>> getIssueComments(
                 @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference) {
-        if (SecurityUtils.getUser() == null)
-            throw new UnauthenticatedException();
+        var ai = getAiForComments();
         var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
         var issue = getIssue(currentProject, issueReference);
-        return IssueHelper.getComments(issue);
+        return IssueHelper.getComments(issue, ai);
     }
 
     @Path("/edit-issue-comment")
@@ -1121,13 +1127,12 @@ public class TodResource {
     public List<Map<String, Object>> getPullRequestComments(
                 @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference) {
-        if (SecurityUtils.getUser() == null)
-            throw new UnauthenticatedException();
+        var ai = getAiForComments();
 
         var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
         var pullRequest = getPullRequest(currentProject, pullRequestReference);
                 
-        return PullRequestHelper.getComments(pullRequest);
+        return PullRequestHelper.getComments(pullRequest, ai);
     }
 
     @Path("/get-pull-request-code-comments")
@@ -1135,15 +1140,13 @@ public class TodResource {
     public List<Map<String, Object>> getPullRequestCodeComments(
                 @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference) {
-        var user = SecurityUtils.getUser();
-        if (user == null)
-            throw new UnauthenticatedException();
+        var ai = getAiForComments();
 
         var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
 
         var pullRequest = getPullRequest(currentProject, pullRequestReference);
 
-        return PullRequestHelper.getCodeComments(pullRequest);
+        return PullRequestHelper.getCodeComments(pullRequest, ai);
     }
 
     @Path("/get-pull-request-builds")
@@ -1695,6 +1698,29 @@ public class TodResource {
             var comment = PullRequestHelper.addCodeComment(pullRequest, user, filePath, fromLineNumber, toLineNumber, post);
             return CodeCommentHelper.getIdentity(comment);
         });
+    }
+
+    @Path("/get-code-comment")
+    @GET
+    public Map<String, Object> getCodeComment(@QueryParam("commentId") @NotNull Long commentId) {
+        var ai = getAiForComments();
+        var comment = codeCommentService.get(commentId);
+        if (comment == null || comment.isDraft())
+            throw new NotFoundException("Published code comment not found: " + commentId);
+        if (!SecurityUtils.canReadCode(comment.getProject()))
+            throw new UnauthorizedException();
+
+        var data = CodeCommentHelper.getDetail(comment, ai);
+        var context = comment.getCompareContext();
+        data.put("link", urlService.urlFor(comment, true));
+        data.put("commitHash", comment.getMark().getCommitHash());
+        data.put("oldCommitHash", context.getOldCommitHash());
+        data.put("newCommitHash", context.getNewCommitHash());
+        data.put("whitespaceOption", context.getWhitespaceOption());
+        if (context.getPullRequest() != null)
+            data.put("pullRequest", context.getPullRequest().getReference().toString(null));
+        data.put("replies", CodeCommentHelper.getReplies(comment, ai));
+        return data;
     }
 
     @Path("/add-code-comment-reply")

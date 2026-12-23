@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import io.onedev.agent.workspace.FileData;
 import io.onedev.agent.workspace.GitExecutionResult;
+import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
@@ -90,5 +91,7 @@ public interface WorkspaceService extends EntityService<Workspace> {
 
 	void workOnPullRequest(User ai, PullRequest request, ObjectId commitId, @Nullable String branch,
 						   Date eventDate, List<Long> participatingUserIds);
+
+	void workOnCodeComment(User ai, CodeComment comment, Date eventDate, List<Long> participatingUserIds);
 
 }

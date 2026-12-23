@@ -36,7 +36,7 @@ public final class GetIssueComments implements TaskTool {
 		var issue = OneDev.getInstance(IssueService.class).load(issueId);
 		if (!SecurityUtils.canAccessIssue(subject, issue))
 			throw new UnauthorizedException();
-		return new ToolExecutionResult(convertToJson(IssueHelper.getComments(issue)), false);
+		return new ToolExecutionResult(convertToJson(IssueHelper.getComments(issue, null)), false);
 	}
 
 }

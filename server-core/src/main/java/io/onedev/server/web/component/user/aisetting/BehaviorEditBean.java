@@ -53,8 +53,9 @@ public class BehaviorEditBean implements Serializable {
 	}
 
 	@Editable(order=200, description="""
-			By default, the AI user considers comments only when mentioned or when it has a role in the issue or pull request. \
-			Enable this to include comments on all issues and pull requests it watches. This may increase token usage.""")
+			By default, the AI user considers mentions and comments on issues and pull requests where it has a role. \
+			Enable this to also consider comments on all issues and pull requests it watches. This may increase token usage. \
+			This setting does not affect standalone code comments.""")
 	public boolean isProactive() {
 		return proactive;
 	}
