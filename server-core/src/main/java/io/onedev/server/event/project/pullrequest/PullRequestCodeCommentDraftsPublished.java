@@ -18,8 +18,6 @@ import io.onedev.server.model.PullRequestChange;
 import io.onedev.server.model.PullRequestComment;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.ActivityDescription;
-import io.onedev.server.notification.ActivityDetail;
-import io.onedev.server.notification.HtmlTextRenderer;
 import io.onedev.server.notification.NotificationBody;
 import io.onedev.server.notification.NotificationRenderer;
 import io.onedev.server.service.PullRequestChangeService;
@@ -41,9 +39,7 @@ public class PullRequestCodeCommentDraftsPublished extends PullRequestEvent impl
 
 	private transient List<MarkdownText> draftTexts;
 
-	private transient ActivityDetail detail;
-
-	private transient NotificationBody bodyWithCode;
+	private transient NotificationBody body;
 
 	public PullRequestCodeCommentDraftsPublished(User author, Date date, PullRequest request,
 			@Nullable PullRequestChange change, @Nullable PullRequestComment note, List<CodeCommentDraft> drafts) {
@@ -126,42 +122,23 @@ public class PullRequestCodeCommentDraftsPublished extends PullRequestEvent impl
 	}
 
 	@Override
-	public ActivityDetail getActivityDetail() {
-		if (detail == null) {
-			var renderer = new HtmlTextRenderer();
-			renderDrafts(renderer, false);
-			detail = renderer.getDetail();
-		}
-		return detail;
+	public NotificationBody getBody() {
+		if (body == null)
+			body = super.getBody();
+		return body;
 	}
 
 	@Override
-	public NotificationBody getBodyWithCode() {
-		if (bodyWithCode == null)
-			bodyWithCode = CodeSnippetSupport.super.getBodyWithCode();
-		return bodyWithCode;
-	}
-
-	@Override
-	protected void renderDetail(NotificationRenderer renderer, boolean includeCode) {
-		// The compact detail also serves as the fallback for oversized channel messages.
-		if (includeCode && !drafts.isEmpty())
-			renderDrafts(renderer, true);
-		else
-			renderer.detail(getActivityDetail());
-	}
-
-	private void renderDrafts(NotificationRenderer renderer, boolean includeCode) {
+	protected void renderDetail(NotificationRenderer renderer) {
 		var texts = draftTexts();
 		for (int i = 0; i < drafts.size(); i++) {
 			var draft = drafts.get(i);
 			renderer.file(draft.notificationLabel(), draft.url(true));
-			if (includeCode) {
-				var snippet = draft.comment().getSnippet();
-				if (snippet != null)
-					renderer.snippet(snippet);
-			}
+			var snippet = draft.comment().getSnippet();
+			if (snippet != null)
+				renderer.snippet(snippet);
 			renderer.comment(texts.get(i));
+			renderer.replyToCodeComment(draft.commentId());
 		}
 	}
 

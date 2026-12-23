@@ -31,7 +31,8 @@ public class DefaultPullRequestWatchService extends BaseEntityService<PullReques
 	@Override
 	public void watch(PullRequest request, User user, boolean watching) {
 		PullRequestWatch watch = (PullRequestWatch) request.getWatch(user, true);
-		if (watch.isNew()) {
+        assert watch != null;
+        if (watch.isNew()) {
 			watch.setWatching(watching);
 			dao.persist(watch);
 		}

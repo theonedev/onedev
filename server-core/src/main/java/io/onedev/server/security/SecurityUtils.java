@@ -652,7 +652,11 @@ public class SecurityUtils extends org.apache.shiro.SecurityUtils {
 	}
 		
 	public static boolean canReadPack(Project project) {
-		return getSubject().isPermitted(new ProjectPermission(project, new ReadPack()));
+		return canReadPack(getSubject(), project);
+	}
+
+	public static boolean canReadPack(Subject subject, Project project) {
+		return subject.isPermitted(new ProjectPermission(project, new ReadPack()));
 	}
 		
 	public static boolean canAccessSite(Project project, String siteName) {

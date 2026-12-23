@@ -13,6 +13,7 @@ import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
 import io.onedev.server.event.project.issue.IssueEvent;
 import io.onedev.server.event.project.pack.PackEvent;
+import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentDraftsPublished;
 import io.onedev.server.event.project.pullrequest.PullRequestEvent;
 import io.onedev.server.markdown.ExternalLinkFormatter;
 import io.onedev.server.markdown.MarkdownFormatter;
@@ -184,17 +185,22 @@ public abstract class ChannelNotificationManager<T extends ChannelNotificationSe
 	 * separate from Markdown so each integration can display it literally.
 	 */
 	protected <R> R renderBody(Message message, Function<List<Section>, R> render, Predicate<R> fits) {
-		var body = render.apply(getSections(message, true));
-		// Keep comments and links if adding snippets would exceed the channel's message limit.
-		if (message.event() instanceof CodeSnippetSupport && !fits.test(body))
-			return render.apply(getSections(message, false));
-		return body;
-	}
-
-	private List<Section> getSections(Message message, boolean includeCode) {
 		var renderer = new ChannelRenderer(message.summary());
-		message.event().renderBody(renderer, includeCode);
-		return renderer.getSections();
+		var event = message.event();
+		event.renderBody(renderer);
+		var body = render.apply(renderer.getSections());
+		if (!(event instanceof CodeSnippetSupport) || fits.test(body))
+			return body;
+
+		// Omit the entire code discussion, keeping a separate review note if it fits.
+		if (event instanceof PullRequestCodeCommentDraftsPublished && event.getCommentText() != null) {
+			var withNote = new ChannelRenderer(message.summary());
+			withNote.comment(event.getCommentText());
+			body = render.apply(withNote.getSections());
+			if (fits.test(body))
+				return body;
+		}
+		return render.apply(List.of(new Section(SectionType.TEXT, message.summary())));
 	}
 
 	protected String renderMarkdown(List<Section> body, String eventUrl) {

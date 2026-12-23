@@ -13,6 +13,7 @@ import java.io.Serializable;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -40,8 +41,6 @@ import io.onedev.server.event.project.issue.IssueOpened;
 import io.onedev.server.event.project.issue.IssuesMoved;
 import io.onedev.server.exception.ExceptionUtils;
 import io.onedev.server.mail.MailService;
-import io.onedev.server.model.EmailAddress;
-import io.onedev.server.model.Group;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueWatch;
 import io.onedev.server.model.User;
@@ -53,6 +52,7 @@ import io.onedev.server.search.entity.QueryWatchBuilder;
 import io.onedev.server.search.entity.issue.IssueQuery;
 import io.onedev.server.search.entity.issue.IssueQueryParseOption;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.EmailAddressService;
 import io.onedev.server.service.IssueAuthorizationService;
 import io.onedev.server.service.IssueCommentService;
 import io.onedev.server.service.IssueMentionService;
@@ -74,6 +74,9 @@ public class IssueNotificationManager implements Serializable {
 	
 	@Inject
 	private MailService mailService;
+
+	@Inject
+	private EmailAddressService emailAddressService;
 
 	@Inject
 	private IssueAuthorizationService authorizationService;
@@ -166,6 +169,11 @@ public class IssueNotificationManager implements Serializable {
 		}
 	}
 	
+	private @Nullable String getIssueNotificationAddress(Issue issue, User recipient) {
+		return NotificationUtils.getNotificationAddress(recipient, issue.getProject(), "issue #" + issue.getNumber(),
+				subject -> SecurityUtils.canAccessIssue(subject, issue));
+	}
+
 	private String getSenderName(InternetAddress internetAddress) {
 		var senderName = internetAddress.getPersonal();
 		if (senderName == null)
@@ -208,47 +216,25 @@ public class IssueNotificationManager implements Serializable {
 				watchService.watch(issue, user, true);
 		}
 
-		Map<String, Group> newGroups = event.getNewGroups();
-		Map<String, Collection<User>> newUsers = event.getNewUsers();
-		
+		// Process groups first so their subject and thread win when a user appears in both.
+		var fieldUsers = new LinkedHashMap<String, Collection<User>>();
+		event.getNewGroups().forEach((field, group) -> fieldUsers.put(field, group.getMembers()));
+		fieldUsers.putAll(event.getNewUsers());
+
 		String replyAddress = mailService.getReplyAddress(issue);
 		boolean replyable = replyAddress != null;
-		for (Map.Entry<String, Group> entry: newGroups.entrySet()) {
-			String subject = getSubject(issue, entry.getKey() + ": You", false);
-			String threadingReferences = String.format("<you-in-field-%s-%s@onedev>", entry.getKey(), issue.getUUID());
-			for (User member: entry.getValue().getMembers()) {
-				if (notifiedUsers.add(member)) {
-					if (member.getType() != AI) {
-						EmailAddress emailAddress = member.getPrimaryEmailAddress();
-						if (emailAddress != null && emailAddress.isVerified()) {
-							var body = getEmailBody(event, summary, url, replyable, null);
-							mailService.sendMailAsync(Sets.newHashSet(emailAddress.getValue()), 
-									Lists.newArrayList(), Lists.newArrayList(), subject, 
-									body.html(), body.text(),
-									replyAddress, senderName, threadingReferences);
-						}
-					} else if (isAiEligible(null, issue, member, true) && canCreateWorkspace(member, issue, true)) { 
-						workOnIssue(member, issue, event);
-					}
-				}
-			}
-			
-			for (User member: entry.getValue().getMembers()) {
-				watchService.watch(issue, member, true);
-				authorizationService.authorize(issue, member);
-			}
-		}
-		
-		for (Map.Entry<String, Collection<User>> entry: newUsers.entrySet()) {
+		for (var entry : fieldUsers.entrySet()) {
 			String subject = getSubject(issue, entry.getKey() + ": You", false);
 			String threadingReferences = String.format("<you-in-field-%s-%s@onedev>", entry.getKey(), issue.getUUID());
 			for (User assignedUser: entry.getValue()) {
+				watchService.watch(issue, assignedUser, true);
+				authorizationService.authorize(issue, assignedUser);
 				if (notifiedUsers.add(assignedUser)) {
 					if (assignedUser.getType() != AI) {
-						EmailAddress emailAddress = assignedUser.getPrimaryEmailAddress();
-						if (emailAddress != null && emailAddress.isVerified()) {
+						var emailAddress = getIssueNotificationAddress(issue, assignedUser);
+						if (emailAddress != null) {
 							var body = getEmailBody(event, summary, url, replyable, null);
-							mailService.sendMailAsync(Sets.newHashSet(emailAddress.getValue()), 
+							mailService.sendMailAsync(Sets.newHashSet(emailAddress),
 									Lists.newArrayList(), Lists.newArrayList(), subject, 
 									body.html(), body.text(),
 									replyAddress, senderName, threadingReferences);
@@ -257,11 +243,6 @@ public class IssueNotificationManager implements Serializable {
 						workOnIssue(assignedUser, issue, event);
 					}
 				} 
-			}
-
-			for (User each: entry.getValue()) {
-				watchService.watch(issue, each, true);
-				authorizationService.authorize(issue, each);
 			}
 		}
 		
@@ -277,10 +258,10 @@ public class IssueNotificationManager implements Serializable {
 							String subject = getSubject(issue, activityTitle, true);
 							String threadingReferences = String.format("<mentioned-%s@onedev>", issue.getUUID());
 							
-							EmailAddress emailAddress = mentionedUser.getPrimaryEmailAddress();
-							if (emailAddress != null && emailAddress.isVerified()) {
+							var emailAddress = getIssueNotificationAddress(issue, mentionedUser);
+							if (emailAddress != null) {
 								var body = getEmailBody(event, summary, url, replyable, null);
-								mailService.sendMailAsync(Sets.newHashSet(emailAddress.getValue()), 
+								mailService.sendMailAsync(Sets.newHashSet(emailAddress),
 										Sets.newHashSet(), Sets.newHashSet(), subject, 
 										body.html(), body.text(),
 										replyAddress, senderName, threadingReferences);
@@ -299,27 +280,27 @@ public class IssueNotificationManager implements Serializable {
 
 		Collection<String> bccEmailAddresses = new HashSet<>();
 		
-		if (user != null && !notifiedUsers.contains(user)
-				&& user.getPrimaryEmailAddress() != null 
-				&& user.getPrimaryEmailAddress().isVerified()) {
-			bccEmailAddresses.add(user.getPrimaryEmailAddress().getValue());
+		if (user != null && !notifiedUsers.contains(user)) {
+			var emailAddress = getIssueNotificationAddress(issue, user);
+			if (emailAddress != null)
+				bccEmailAddresses.add(emailAddress);
 		}
 		
 		for (IssueWatch watch: issue.getWatches()) {
 			Date visitDate = userInfoManager.getIssueVisitDate(watch.getUser(), issue);
 			if (watch.isWatching()
-						&& (visitDate == null || visitDate.before(event.getDate()))
-						&& !notifiedUsers.contains(watch.getUser())
-						&& !isListening(listeningEmailAddresses, watch.getUser())
-						&& SecurityUtils.canAccessIssue(watch.getUser().asSubject(), issue)) {
+					&& (visitDate == null || visitDate.before(event.getDate()))
+					&& !watch.getUser().equals(user)
+					&& !notifiedUsers.contains(watch.getUser())
+					&& !isListening(listeningEmailAddresses, watch.getUser())) {
 				if (watch.getUser().getType() != AI) {
-					EmailAddress emailAddress = watch.getUser().getPrimaryEmailAddress();
-					if (emailAddress != null && emailAddress.isVerified())
-						bccEmailAddresses.add(emailAddress.getValue());
+					var emailAddress = getIssueNotificationAddress(issue, watch.getUser());
+					if (emailAddress != null)
+						bccEmailAddresses.add(emailAddress);
 				} else if (event instanceof IssueCommentCreated
 						&& user != null
 						&& (!user.isSystem() || onBehalfOf != null)
-						&& !user.equals(watch.getUser()) 
+						&& SecurityUtils.canAccessIssue(watch.getUser().asSubject(), issue)
 						&& (watch.getUser().getAiSetting().isProactive() || !issue.getRoles(watch.getUser()).isEmpty())
 						&& isAiEligible(user, issue, watch.getUser(), false) 
 						&& canCreateWorkspace(watch.getUser(), issue, false)) {
@@ -338,7 +319,11 @@ public class IssueNotificationManager implements Serializable {
 		for (var participant: issue.getExternalParticipants()) {
 			if (!listeningEmailAddresses.contains(participant.getAddress()) 
 					&& !notifiedEmailAddresses.contains(participant.getAddress())) {
-				bccEmailAddresses.add(participant.getAddress());
+				// External addresses participate by invitation. A verified account must also have issue access.
+				var owner = NotificationUtils.getVerifiedOwner(emailAddressService, participant.getAddress());
+				if (owner == null || NotificationUtils.getAuthorizedSubject(owner, issue.getProject(),
+						"issue #" + issue.getNumber(), subject -> SecurityUtils.canAccessIssue(subject, issue)) != null)
+					bccEmailAddresses.add(participant.getAddress());
 			}
 		}
 
@@ -416,11 +401,10 @@ public class IssueNotificationManager implements Serializable {
 				Date visitDate = userInfoManager.getIssueVisitDate(watch.getUser(), issue);
 				if (watch.isWatching()
 						&& (visitDate == null || visitDate.before(event.getDate()))
-						&& !watch.getUser().equals(user)
-						&& SecurityUtils.canAccessIssue(watch.getUser().asSubject(), issue)) {
-					EmailAddress emailAddress = watch.getUser().getPrimaryEmailAddress();
-					if (emailAddress != null && emailAddress.isVerified())
-						bccEmailAddresses.add(emailAddress.getValue());
+						&& !watch.getUser().equals(user)) {
+					var emailAddress = getIssueNotificationAddress(issue, watch.getUser());
+					if (emailAddress != null)
+						bccEmailAddresses.add(emailAddress);
 				}
 			}
 

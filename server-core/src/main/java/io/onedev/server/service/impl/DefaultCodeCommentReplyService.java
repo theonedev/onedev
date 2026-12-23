@@ -25,6 +25,7 @@ import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
 import io.onedev.server.persistence.annotation.Sessional;
 import io.onedev.server.persistence.annotation.Transactional;
+import io.onedev.server.persistence.dao.Restrictions;
 import io.onedev.server.service.CodeCommentReplyService;
 
 @Singleton
@@ -73,6 +74,14 @@ public class DefaultCodeCommentReplyService extends BaseEntityService<CodeCommen
 			listenerRegistry.post(new CodeCommentReplyDeleted(reply));
 	}
 	
+	@Sessional
+	@Override
+	public CodeCommentReply findByMessageId(String messageId) {
+		var criteria = newCriteria();
+		criteria.add(Restrictions.eq(CodeCommentReply.PROP_MESSAGE_ID, messageId));
+		return find(criteria);
+	}
+
 	@Sessional
 	@Override
 	public List<CodeCommentReply> query(User creator, Date fromDate, Date toDate) {

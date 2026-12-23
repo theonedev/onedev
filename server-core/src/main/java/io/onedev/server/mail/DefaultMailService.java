@@ -3,24 +3,14 @@ package io.onedev.server.mail;
 import static com.google.common.collect.Lists.newArrayList;
 import static io.onedev.server.model.Setting.Key.MAIL;
 import static java.util.Arrays.asList;
+import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toSet;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.ObjectStreamException;
-import java.io.Serializable;
-import java.io.UnsupportedEncodingException;
+import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.attribute.FileTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Properties;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -84,6 +74,8 @@ import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.OneDev;
 import io.onedev.server.attachment.AttachmentService;
 import io.onedev.server.cluster.ClusterService;
+import io.onedev.server.service.CodeCommentReplyService;
+import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.EmailAddressService;
 import io.onedev.server.service.IssueAuthorizationService;
 import io.onedev.server.service.IssueCommentService;
@@ -99,6 +91,7 @@ import io.onedev.server.event.Listen;
 import io.onedev.server.event.entity.EntityPersisted;
 import io.onedev.server.event.system.SystemStarted;
 import io.onedev.server.event.system.SystemStopping;
+import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.EmailAddress;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueComment;
@@ -163,6 +156,12 @@ public class DefaultMailService implements MailService, Serializable {
 	private PullRequestWatchService pullRequestWatchService;
 
 	@Inject
+	private CodeCommentService codeCommentService;
+
+	@Inject
+	private CodeCommentReplyService codeCommentReplyService;
+
+	@Inject
 	private ExecutorService executorService;
 
 	@Inject
@@ -221,7 +220,8 @@ public class DefaultMailService implements MailService, Serializable {
 		}
 	}
 
-	public Object writeReplace() throws ObjectStreamException {
+	@Serial
+    public Object writeReplace() throws ObjectStreamException {
 		return new ManagedSerializedForm(MailService.class);
 	}
 	
@@ -261,7 +261,7 @@ public class DefaultMailService implements MailService, Serializable {
 		buffer.reset();
 		buffer.get(threadIndexBytes, 0, 6);
 
-		byte[] md5Bytes = DigestUtils.md5(references.toString());
+		byte[] md5Bytes = DigestUtils.md5(references);
 		System.arraycopy(md5Bytes, 0, threadIndexBytes, 6, md5Bytes.length);
 		return Base64.encodeBase64String(threadIndexBytes);
 	}
@@ -419,16 +419,13 @@ public class DefaultMailService implements MailService, Serializable {
 	@Transactional
 	@Listen
 	public void on(EntityPersisted event) {
-		if (event.getEntity() instanceof Setting) {
-			Setting setting = (Setting) event.getEntity();
-			if (setting.getKey() == MAIL) {
-				transactionService.runAfterCommit(() -> clusterService.submitToServer(clusterService.getLeaderServerAddress(), () -> {
-					Thread copy = thread;
-					if (copy != null)
-						copy.interrupt();
-					return null;
-				}));
-			}
+		if (event.getEntity() instanceof Setting setting && setting.getKey() == MAIL) {
+			transactionService.runAfterCommit(() -> clusterService.submitToServer(clusterService.getLeaderServerAddress(), () -> {
+				Thread copy = thread;
+				if (copy != null)
+					copy.interrupt();
+				return null;
+			}));
 		}
 	}
 	
@@ -489,7 +486,12 @@ public class DefaultMailService implements MailService, Serializable {
 								} catch (NumberFormatException e) {
 									throw new ExplicitException("Invalid id specified in recipient address: " + parsedReceiverAddress);
 								}
-								if (subAddress.contains("issue")) {
+								if (subAddress.startsWith("codecomment~")) {
+									if (fromUser == null)
+										throw new ExplicitException("No account found with verified email address: " + fromAddress);
+									addCodeCommentReply(entityId, message, fromUser);
+									return;
+								} else if (subAddress.contains("issue")) {
 									involvedIssue = issueService.get(entityId);
 									if (involvedIssue == null)
 										throw new ExplicitException("Non-existent issue specified in recipient address: " + parsedReceiverAddress);
@@ -687,6 +689,32 @@ public class DefaultMailService implements MailService, Serializable {
 		return String.format("<div class='%s'>\n\n", COMMENT_MARKER) + content + "\n\n</div>";
 	}
 	
+	private void addCodeCommentReply(Long commentId, Message message, User author) {
+		var comment = codeCommentService.get(commentId);
+		if (comment == null || comment.isDraft())
+			throw new ExplicitException("No published code comment with id: " + commentId);
+		var project = comment.getProject();
+		var subject = author.asSubject();
+		if (!SecurityUtils.canReadCode(subject, project))
+			throw new UnauthorizedException("Code read permission required for project: " + project.getPath());
+		SecurityUtils.checkWorkOnProject(subject, project);
+
+		var messageId = getMessageId(message);
+		if (messageId != null && codeCommentReplyService.findByMessageId(messageId) != null) {
+			logger.warn("Ignored code comment reply with duplicate message id");
+			return;
+		}
+		var content = parseBody(message, project, comment.getAttachmentGroup());
+		if (content != null) {
+			var reply = new CodeCommentReply();
+			reply.setComment(comment);
+			reply.setUser(author);
+			reply.setMessageId(messageId);
+			reply.setContent(decorateContent(content));
+			codeCommentReplyService.create(reply);
+		}
+	}
+
 	private void addComment(Issue issue, Message message, InternetAddress authorInternetAddress, @Nullable User author, 
 							Collection<InternetAddress> receiverInternetAddresses) {
 		if (issue.getProject().isMaintenance() && !SecurityUtils.canWorkOnProject(SecurityUtils.asSubject(author), issue.getProject()))
@@ -822,7 +850,7 @@ public class DefaultMailService implements MailService, Serializable {
 	
 	@Listen
 	public void on(SystemStarted event) {
-		clusterService.getHazelcastInstance().getCluster().addMembershipListener(new MembershipListener() {
+		requireNonNull(clusterService.getHazelcastInstance()).getCluster().addMembershipListener(new MembershipListener() {
 
 			@Override
 			public void memberAdded(MembershipEvent membershipEvent) {
@@ -996,13 +1024,13 @@ public class DefaultMailService implements MailService, Serializable {
 					}
 
 					long time = System.currentTimeMillis();
-					while (true) { 
+					while (true) {
 						if (testMode)
 							Thread.sleep(5000);
 						else
-							Thread.sleep(imapSetting.getPollInterval()*1000);
+							Thread.sleep(imapSetting.getPollInterval()* 1000L);
 						processMessages(inbox, messageNumber);
-						
+
 						// discard inbox periodically to save memory
 						if (System.currentTimeMillis()-time > MAX_INBOX_LIFE*1000)
 							break;
@@ -1044,6 +1072,11 @@ public class DefaultMailService implements MailService, Serializable {
 	@Override
 	public String getReplyAddress(PullRequest request) {
 		return getFeedbackAddress("pullrequest~" + request.getId());
+	}
+
+	@Override
+	public String getCodeCommentReplyAddress(Long commentId) {
+		return getFeedbackAddress("codecomment~" + commentId);
 	}
 	
 	@Override
@@ -1150,7 +1183,7 @@ public class DefaultMailService implements MailService, Serializable {
 				Document doc = Jsoup.parse(part.getContent().toString());
 				for (Element element: doc.getElementsByTag("img")) {
 					String src = element.attr("src");
-					if (src != null && src.startsWith("cid:")) {
+					if (src.startsWith("cid:")) {
 						String contentId = "<" + src.substring("cid:".length()) + ">";
 						attachments.referenced.add(contentId);
 						Attachment attachment = attachments.identifiable.get(contentId);

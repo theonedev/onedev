@@ -1,6 +1,5 @@
 package io.onedev.server.notification;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
@@ -29,9 +28,11 @@ import io.onedev.server.util.CodeCommentSnippet;
 class CodeCommentNotificationManagerTest {
 
 	@Test
-	void includesSnippetsOnlyForReadersOnCommentsAndReplies() throws Exception {
+	void sendsCommentsAndRepliesOnlyToCodeReaders() throws Exception {
 		var manager = new CodeCommentNotificationManager();
 		var mail = mock(MailService.class);
+		var address = "notifications+codecomment~42@example.org";
+		when(mail.getCodeCommentReplyAddress(42L)).thenReturn(address);
 		var users = mock(UserService.class);
 		FieldUtils.writeField(manager, "mailService", mail, true);
 		FieldUtils.writeField(manager, "userService", users, true);
@@ -98,16 +99,14 @@ class CodeCommentNotificationManagerTest {
 				var mentionedThread = "<mentioned-team/app-codecomment-42@onedev>";
 				verify(mail).sendMailAsync(eq(Set.of("author@example.org")), any(), any(), eq(subject),
 						contains("x &lt; y\n</pre>" + content), contains("3  x < y\n\n" + content),
-						any(), any(), eq("<team/app-codecomment-42@onedev>"));
+						eq(address), any(), eq("<team/app-codecomment-42@onedev>"));
 				verify(mail).sendMailAsync(eq(Set.of("reader@example.org")), any(), any(), eq(mentionedSubject),
-						contains("x &lt; y\n</pre>" + content), contains("3  x < y\n\n" + content),
-						any(), any(), eq(mentionedThread));
-				verify(mail).sendMailAsync(eq(Set.of("guest@example.org")), any(), any(), eq(mentionedSubject),
-						argThat(html -> html.contains(content) && !html.contains("<pre")),
-						argThat(text -> text.contains(content) && !text.contains("x < y")), any(), any(), eq(mentionedThread));
-				verify(mail, times(3)).sendMailAsync(any(), any(), any(), any(), any(), any(), any(), any(), any());
+						argThat(html -> html.contains("x &lt; y\n</pre>" + content)
+								&& html.contains("Reply to this email") && !html.contains("mailto:")),
+						argThat(text -> text.contains("3  x < y\n\n" + content) && !text.contains(address)),
+						eq(address), any(), eq(mentionedThread));
+				verify(mail, times(2)).sendMailAsync(any(), any(), any(), any(), any(), any(), any(), any(), any());
 				verify(comment, times(1)).getSnippet();
-				assertFalse(event.getBody().html().contains("<pre"));
 			}
 
 			when(author.isNotifyOwnEvents()).thenReturn(false);
@@ -116,14 +115,14 @@ class CodeCommentNotificationManagerTest {
 			clearInvocations(mail, comment);
 			manager.on(created);
 			verify(comment, never()).getSnippet();
-			verify(mail).sendMailAsync(eq(Set.of("guest@example.org")), any(), any(), any(),
-					contains(commentText), contains(commentText), any(), any(), any());
+			verify(mail, never()).sendMailAsync(any(), any(), any(), any(), any(), any(), any(), any(), any());
 		}
 	}
 
 	private User recipient(long id, String name, boolean canReadCode) {
 		var user = mock(User.class, RETURNS_DEEP_STUBS);
 		when(user.getId()).thenReturn(id);
+		when(user.getName()).thenReturn(name);
 		when(user.getPrimaryEmailAddress().isVerified()).thenReturn(true);
 		when(user.getPrimaryEmailAddress().getValue()).thenReturn(name + "@example.org");
 		when(user.asSubject().isPermitted(any(Permission.class))).thenReturn(canReadCode);

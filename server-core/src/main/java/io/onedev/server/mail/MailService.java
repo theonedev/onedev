@@ -36,6 +36,9 @@ public interface MailService {
 	String getReplyAddress(PullRequest request);
 
 	@Nullable
+	String getCodeCommentReplyAddress(Long commentId);
+
+	@Nullable
 	String getUnsubscribeAddress(Issue issue);
 
 	@Nullable

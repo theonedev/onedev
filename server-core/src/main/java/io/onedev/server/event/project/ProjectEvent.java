@@ -101,12 +101,9 @@ public abstract class ProjectEvent extends Event implements Serializable {
 		return null;
 	}
 	
-	/**
-	 * Renders the body for both email and channels. Only request snippets for
-	 * a destination allowed to receive source code.
-	 */
-	public final void renderBody(NotificationRenderer renderer, boolean includeCode) {
-		if (includeCode && this instanceof CodeSnippetSupport.SingleComment single) {
+	/** Renders the full notification for an authorized destination. */
+	public final void renderBody(NotificationRenderer renderer) {
+		if (this instanceof CodeSnippetSupport.SingleComment single) {
 			var snippet = single.getComment().getSnippet();
 			if (snippet != null)
 				renderer.snippet(snippet);
@@ -114,19 +111,19 @@ public abstract class ProjectEvent extends Event implements Serializable {
 		var comment = getCommentText();
 		if (comment != null)
 			renderer.comment(comment);
-		renderDetail(renderer, includeCode);
+		renderDetail(renderer);
 	}
 
-	protected void renderDetail(NotificationRenderer renderer, boolean includeCode) {
+	protected void renderDetail(NotificationRenderer renderer) {
 		var detail = getActivityDetail();
 		if (detail != null)
 			renderer.detail(detail);
 	}
 
-	/** Returns the body without source snippets, or {@code null} for a summary-only event. */
+	/** Returns the full email body, or {@code null} for a summary-only event. */
 	public @Nullable NotificationBody getBody() {
 		var renderer = new HtmlTextRenderer();
-		renderBody(renderer, false);
+		renderBody(renderer);
 		return renderer.getBody();
 	}
 

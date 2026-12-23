@@ -17,4 +17,8 @@ public interface NotificationRenderer {
 
 	void snippet(CodeCommentSnippet snippet);
 
+	/** Destinations supporting thread-specific replies can offer an action after the comment. */
+	default void replyToCodeComment(Long commentId) {
+	}
+
 }

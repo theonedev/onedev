@@ -1,5 +1,7 @@
 package io.onedev.server.model;
 
+import static io.onedev.server.model.CodeCommentReply.PROP_MESSAGE_ID;
+
 import java.io.Serial;
 
 import jakarta.persistence.Entity;
@@ -15,7 +17,7 @@ import io.onedev.server.model.support.EntityComment;
 
 @Entity
 @Table(indexes={
-		@Index(columnList="comment_id"), @Index(columnList="user_id"),
+		@Index(columnList="comment_id"), @Index(columnList="user_id"), @Index(columnList=PROP_MESSAGE_ID)
 })
 public class CodeCommentReply extends EntityComment {
 	
@@ -26,11 +28,15 @@ public class CodeCommentReply extends EntityComment {
 
 	public static final String PROP_DRAFT = "draft";
 
+	public static final String PROP_MESSAGE_ID = "messageId";
+
 	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(nullable=false)
 	private CodeComment comment;
 
 	private boolean draft;
+
+	private String messageId;
 
 	public CodeComment getComment() {
 		return comment;
@@ -46,6 +52,14 @@ public class CodeCommentReply extends EntityComment {
 
 	public void setDraft(boolean draft) {
 		this.draft = draft;
+	}
+
+	public @Nullable String getMessageId() {
+		return messageId;
+	}
+
+	public void setMessageId(@Nullable String messageId) {
+		this.messageId = messageId;
 	}
 
 	public boolean isVisibleTo(@Nullable User user) {

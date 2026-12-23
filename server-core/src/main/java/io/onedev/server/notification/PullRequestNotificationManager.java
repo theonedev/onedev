@@ -3,8 +3,8 @@ package io.onedev.server.notification;
 import static io.onedev.server.model.Build.Status.SUCCESSFUL;
 import static io.onedev.server.model.PullRequestReview.Status.PENDING;
 import static io.onedev.server.model.User.Type.AI;
-import static io.onedev.server.notification.NotificationUtils.canReceiveFullBody;
 import static io.onedev.server.notification.NotificationUtils.formatActivity;
+import static io.onedev.server.notification.NotificationUtils.getCodeNotificationAddress;
 import static io.onedev.server.notification.NotificationUtils.getEmailBody;
 import static io.onedev.server.notification.NotificationUtils.getSubject;
 import static io.onedev.server.notification.NotificationUtils.isListening;
@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-import org.apache.shiro.authz.Permission;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +44,6 @@ import io.onedev.server.event.project.pullrequest.PullRequestUpdated;
 import io.onedev.server.exception.ExceptionUtils;
 import io.onedev.server.mail.MailService;
 import io.onedev.server.model.Build;
-import io.onedev.server.model.EmailAddress;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestAssignment;
 import io.onedev.server.model.PullRequestReview;
@@ -63,8 +61,6 @@ import io.onedev.server.search.entity.EntityQuery;
 import io.onedev.server.search.entity.QueryWatchBuilder;
 import io.onedev.server.search.entity.pullrequest.PullRequestQuery;
 import io.onedev.server.security.SecurityUtils;
-import io.onedev.server.security.permission.ProjectPermission;
-import io.onedev.server.security.permission.ReadCode;
 import io.onedev.server.service.PullRequestCommentService;
 import io.onedev.server.service.PullRequestMentionService;
 import io.onedev.server.service.PullRequestWatchService;
@@ -231,9 +227,27 @@ public class PullRequestNotificationManager implements Serializable {
 			var senderName = user != null ? user.getDisplayName() : null;
 			var summary = formatActivity(event);
 
-			String replyAddress = mailService.getReplyAddress(request);
+			String replyAddress = event instanceof PullRequestCodeCommentEvent codeCommentEvent
+					? mailService.getCodeCommentReplyAddress(codeCommentEvent.getComment().getId())
+					: mailService.getReplyAddress(request);
 			boolean replyable = replyAddress != null;
+			boolean codeComment = event instanceof PullRequestCodeCommentEvent
+					|| event instanceof PullRequestCodeCommentDraftsPublished;
 	
+			class DirectMail {
+				void send(User recipient, String title, String summary, String thread) {
+					var address = getCodeNotificationAddress(request, recipient);
+					if (address == null)
+						return;
+					var subject = getSubject(request, title, mentionedUsers.contains(recipient));
+					var references = "<%s-%s@onedev>".formatted(thread, request.getUUID());
+					var body = getEmailBody(event, summary, url, replyable, null);
+					mailService.sendMailAsync(Lists.newArrayList(address), Lists.newArrayList(), Lists.newArrayList(),
+							subject, body.html(), body.text(), replyAddress, senderName, references);
+				}
+			}
+			var direct = new DirectMail();
+
 			Set<User> reviewers = new HashSet<>();
 			Set<User> assignees = new HashSet<>();
 			if (event instanceof PullRequestOpened) {
@@ -250,17 +264,7 @@ public class PullRequestNotificationManager implements Serializable {
 				if (thread != null
 						&& submitter.getType() != AI
 						&& notifiedUsers.add(submitter)) {
-					String subject = getSubject(request, activityTitle, mentionedUsers.contains(submitter));
-					String threadingReferences = String.format("<%s-%s@onedev>",
-							thread, request.getUUID());
-					EmailAddress emailAddress = submitter.getPrimaryEmailAddress();
-					if (emailAddress != null && emailAddress.isVerified()) {
-						var body = getEmailBody(event, summary, url, replyable, null, canReceiveFullBody(event, submitter));
-						mailService.sendMailAsync(Lists.newArrayList(emailAddress.getValue()),
-								Lists.newArrayList(), Lists.newArrayList(), subject,
-								body.html(), body.text(),
-								replyAddress, senderName, threadingReferences);
-					}
+					direct.send(submitter, activityTitle, summary, thread);
 				}
 				if (submitter.getType() == AI && changeData instanceof PullRequestRequestedForChangesData
 						&& notifiedUsers.add(submitter)
@@ -277,19 +281,10 @@ public class PullRequestNotificationManager implements Serializable {
 			for (User assignee : assignees) {
 				watchService.watch(request, assignee, true);
 				if (assignee.getType() != AI && notifiedUsers.add(assignee)) {
-					String subject = getSubject(request, "Assigned to You", mentionedUsers.contains(assignee));
-					String threadingReferences = String.format("<assigned-%s@onedev>", request.getUUID());
 					var assignmentSummary = senderName != null
 							? senderName + " assigned this pull request to you"
 							: "This pull request was assigned to you";
-					EmailAddress emailAddress = assignee.getPrimaryEmailAddress();
-					if (emailAddress != null && emailAddress.isVerified()) {
-						var body = getEmailBody(event, assignmentSummary, url, replyable, null);
-						mailService.sendMailAsync(Lists.newArrayList(emailAddress.getValue()),
-								Lists.newArrayList(), Lists.newArrayList(), subject,
-								body.html(), body.text(),
-								replyAddress, senderName, threadingReferences);
-					}
+					direct.send(assignee, "Assigned to You", assignmentSummary, "assigned");
 				} 
 			}
 
@@ -297,19 +292,10 @@ public class PullRequestNotificationManager implements Serializable {
 				watchService.watch(request, reviewer, true);
 				if (notifiedUsers.add(reviewer)) {
 					if (reviewer.getType() != AI) {
-						String subject = getSubject(request, "Review Requested", mentionedUsers.contains(reviewer));
-						String threadingReferences = String.format("<review-invitation-%s@onedev>", request.getUUID());
 						var reviewInvitationSummary = senderName != null
 								? senderName + " requested your review"
 								: "Your review was requested";
-						EmailAddress emailAddress = reviewer.getPrimaryEmailAddress();
-						if (emailAddress != null && emailAddress.isVerified()) {
-							var body = getEmailBody(event, reviewInvitationSummary, url, replyable, null);
-							mailService.sendMailAsync(Lists.newArrayList(emailAddress.getValue()),
-									Lists.newArrayList(), Lists.newArrayList(), subject,
-									body.html(), body.text(),
-									replyAddress, senderName, threadingReferences);
-						}
+						direct.send(reviewer, "Review Requested", reviewInvitationSummary, "review-invitation");
 					} else if (isAiEligible(null, request, reviewer, true) 
 							&& canCreateWorkspace(reviewer, request, true)) {				
 						workOnPullRequest(reviewer, request, event);
@@ -322,17 +308,7 @@ public class PullRequestNotificationManager implements Serializable {
 				watchService.watch(request, mentionedUser, true);
 				if (notifiedUsers.add(mentionedUser)) {
 					if (mentionedUser.getType() != AI) {
-						String subject = getSubject(request, activityTitle, true);
-						String threadingReferences = String.format("<mentioned-%s@onedev>", request.getUUID());
-
-						EmailAddress emailAddress = mentionedUser.getPrimaryEmailAddress();
-						if (emailAddress != null && emailAddress.isVerified()) {
-							var body = getEmailBody(event, summary, url, replyable, null, canReceiveFullBody(event, mentionedUser));
-							mailService.sendMailAsync(Sets.newHashSet(emailAddress.getValue()),
-									Sets.newHashSet(), Sets.newHashSet(), subject,
-									body.html(), body.text(),
-									replyAddress, senderName, threadingReferences);
-						}
+						direct.send(mentionedUser, activityTitle, summary, "mentioned");
 					} else if (user != null
 							&& !user.isSystem()
 							&& !user.equals(mentionedUser)
@@ -345,30 +321,28 @@ public class PullRequestNotificationManager implements Serializable {
 
 			if (!event.isMinor()) {
 				Collection<String> bccEmailAddresses = new HashSet<>();
-				if (user != null && !notifiedUsers.contains(user) 
-						&& user.getPrimaryEmailAddress() != null 
-						&& user.getPrimaryEmailAddress().isVerified()) {
-					bccEmailAddresses.add(user.getPrimaryEmailAddress().getValue());
+				if (user != null && !notifiedUsers.contains(user)) {
+					var emailAddress = getCodeNotificationAddress(request, user);
+					if (emailAddress != null)
+						bccEmailAddresses.add(emailAddress);
 				}
 
 				for (PullRequestWatch watch : request.getWatches()) {
 					Date visitDate = userInfoManager.getPullRequestVisitDate(watch.getUser(), request);
-					Permission permission = new ProjectPermission(request.getProject(), new ReadCode());
 					if (watch.isWatching()
+							&& !watch.getUser().equals(user)
 							&& (visitDate == null || visitDate.before(event.getDate()))
 							&& (!(event instanceof PullRequestUpdated) || !watch.getUser().equals(request.getSubmitter()))
 							&& !notifiedUsers.contains(watch.getUser())
-							&& !isListening(listeningEmailAddresses, watch.getUser())
-							&& watch.getUser().asSubject().isPermitted(permission)) {
+							&& !isListening(listeningEmailAddresses, watch.getUser())) {
 						if (watch.getUser().getType() != AI) {
-							EmailAddress emailAddress = watch.getUser().getPrimaryEmailAddress();
-							if (emailAddress != null && emailAddress.isVerified())
-								bccEmailAddresses.add(emailAddress.getValue());
-						} else if ((event instanceof PullRequestCommentCreated || event instanceof PullRequestCodeCommentEvent
-								|| event instanceof PullRequestCodeCommentDraftsPublished)
+							var emailAddress = getCodeNotificationAddress(request, watch.getUser());
+							if (emailAddress != null)
+								bccEmailAddresses.add(emailAddress);
+						} else if ((event instanceof PullRequestCommentCreated || codeComment)
+								&& SecurityUtils.canReadCode(watch.getUser().asSubject(), request.getProject())
 								&& user != null 
 								&& !user.isSystem()
-								&& !user.equals(watch.getUser()) 
 								&& (watch.getUser().getAiSetting().isProactive() || !request.getRoles(watch.getUser()).isEmpty())
 								&& isAiEligible(user, request, watch.getUser(), false)
 								&& canCreateWorkspace(watch.getUser(), request, false)) {
@@ -382,7 +356,7 @@ public class PullRequestNotificationManager implements Serializable {
 					String subject = getSubject(request, activityTitle, false);
 					String threadingReferences = "<" + request.getUUID() + "@onedev>";
 					Unsubscribable unsubscribable = new Unsubscribable(mailService.getUnsubscribeAddress(request));
-					var body = getEmailBody(event, summary, url, replyable, unsubscribable, true);
+					var body = getEmailBody(event, summary, url, replyable, unsubscribable);
 					mailService.sendMailAsync(
 							Lists.newArrayList(), Lists.newArrayList(),
 							bccEmailAddresses, subject, body.html(), body.text(),

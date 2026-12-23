@@ -23,6 +23,7 @@ import io.onedev.server.model.User;
 import io.onedev.server.model.support.administration.emailtemplates.EmailTemplates;
 import io.onedev.server.model.support.issue.changedata.IssueStateChangeData;
 import io.onedev.server.oem.OemUtils;
+import io.onedev.server.service.EmailAddressService;
 import io.onedev.server.service.IssueQueryPersonalizationService;
 import io.onedev.server.service.IssueWatchService;
 import io.onedev.server.service.SettingService;
@@ -35,6 +36,7 @@ class IssueNotificationManagerTest {
 		var manager = new IssueNotificationManager();
 		var mail = mock(MailService.class);
 		FieldUtils.writeField(manager, "mailService", mail, true);
+		FieldUtils.writeField(manager, "emailAddressService", mock(EmailAddressService.class), true);
 		FieldUtils.writeField(manager, "userService", mock(UserService.class), true);
 		FieldUtils.writeField(manager, "queryPersonalizationService", mock(IssueQueryPersonalizationService.class), true);
 		FieldUtils.writeField(manager, "watchService", mock(IssueWatchService.class), true);
