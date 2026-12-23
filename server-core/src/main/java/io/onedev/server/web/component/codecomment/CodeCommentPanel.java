@@ -12,6 +12,7 @@ import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.User;
+import io.onedev.server.model.Workspace;
 import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.AuditService;
@@ -21,6 +22,7 @@ import io.onedev.server.service.UrlService;
 import io.onedev.server.util.DateUtils;
 import io.onedev.server.web.ajaxlistener.ConfirmClickListener;
 import io.onedev.server.web.ajaxlistener.ConfirmLeaveListener;
+import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.component.RepeatingView;
 import io.onedev.server.web.component.comment.CommentInput;
 import io.onedev.server.web.component.floating.FloatingPanel;
@@ -33,6 +35,7 @@ import io.onedev.server.web.component.markdown.SuggestionSupport;
 import io.onedev.server.web.component.user.ident.Mode;
 import io.onedev.server.web.component.user.ident.UserIdentPanel;
 import io.onedev.server.web.component.workspace.speclist.WorkspaceSpecListPanel;
+import io.onedev.server.web.page.base.BasePage;
 import io.onedev.server.xodus.VisitInfoService;
 import jakarta.inject.Inject;
 import org.apache.wicket.Component;
@@ -61,11 +64,13 @@ import org.apache.wicket.util.visit.IVisitor;
 import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.Objects;
+import java.util.Set;
 
 import static io.onedev.server.web.translation.Translation._T;
+import static java.util.Objects.requireNonNull;
 
 public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 
@@ -90,6 +95,9 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 	private final Long commentId;
 
 	private RepeatingView repliesView;
+
+	// Publishing a draft changes its date, so keep the date we actually rendered.
+	private Date lastReplyDate;
 	
 	public CodeCommentPanel(String id, Long commentId) {
 		super(id);
@@ -371,7 +379,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 
 					@Override
 					protected Project getProject() {
-						return getCodeComment().getProject();
+						return requireNonNull(getCodeComment()).getProject();
 					}
 
 					@Override
@@ -381,7 +389,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 
 					@Override
 					protected ObjectId getCommitId() {
-						return getCodeComment().getMark().getCommitId();
+						return requireNonNull(getCodeComment()).getMark().getCommitId();
 					}
 
 					@Override
@@ -408,23 +416,53 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 	private WebMarkupContainer newMessagesContainer() {
 		var messages = new WebMarkupContainer("messages");
 		messages.setOutputMarkupId(true);
-		var comment = getComment();
-		var user = SecurityUtils.getAuthUser();
 		repliesView = new RepeatingView("replies");
-		for (var reply : comment.getVisibleReplies(user)) {
-			var fragment = new ReplyFragment(reply.getId());
-			if (!reply.getUser().equals(user) && !comment.isVisitedAfter(reply.getDate()))
-				fragment.add(AttributeAppender.append("class", "new"));
-			repliesView.add(fragment);
-		}
+		var comment = getComment();
+		lastReplyDate = comment.getCreateDate();
+		for (var reply : comment.getVisibleReplies(SecurityUtils.getAuthUser()))
+			addReply(reply);
 		messages.add(newCommentOrReplyContainer(), repliesView);
 		return messages;
 	}
 
-	private void onReplyDeleted(IPartialPageRequestHandler target, Long replyId) {
+	private ReplyFragment addReply(CodeCommentReply reply) {
+		var fragment = new ReplyFragment(reply.getId());
+		repliesView.add(fragment);
+		lastReplyDate = reply.getDate();
+		return fragment;
+	}
+
+	private void updateComment(IPartialPageRequestHandler handler) {
+		var comment = getComment();
+		handler.addChildren(getParent(), CodeCommentStatusPanel.class);
+		var draft = get("messages:comment:draft");
+		if (draft != null && draft.isVisible() && !comment.isDraft())
+			handler.add(get("messages:comment").replaceWith(newCommentOrReplyContainer()));
+
+		var previousDate = lastReplyDate;
+		for (var reply : comment.getVisibleReplies(SecurityUtils.getAuthUser())) {
+			if (reply.getDate().after(previousDate)) {
+				// Replace a published draft unless the user is still editing it.
+				var existing = repliesView.get(reply.getId().toString());
+				if (existing != null && !(existing instanceof ReplyFragment))
+					continue;
+				removeReply(handler, reply.getId());
+				var fragment = addReply(reply);
+				handler.prependJavaScript("$('#%s').append(\"<div id='%s'></div>\");"
+						.formatted(repliesView.getParent().getMarkupId(), fragment.getMarkupId()));
+				handler.add(fragment);
+			}
+		}
+
+		// The reply form replaces the actions while composing.
+		if (get("actions:resolve") != null && get("actions").isVisibleInHierarchy())
+			handler.add(get("actions"));
+	}
+
+	private void removeReply(IPartialPageRequestHandler target, Long replyId) {
 		var fragment = repliesView.get(replyId.toString());
 		if (fragment != null) {
-			target.appendJavaScript("$('#%s').remove();".formatted(fragment.getMarkupId()));
+			target.prependJavaScript("$('#%s').remove();".formatted(fragment.getMarkupId()));
 			fragment.remove();
 		}
 	}
@@ -434,6 +472,19 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 		super.onInitialize();
 
 		add(newMessagesContainer(), newActionsContainer());
+		add(new ChangeObserver() {
+
+			@Override
+			protected Collection<String> findObservables() {
+				return Set.of(CodeComment.getChangeObservable(commentId),
+						Workspace.getCodeCommentWorkspacesChangeObservable(commentId));
+			}
+
+			@Override
+			public void onObservableChanged(IPartialPageRequestHandler handler, Collection<String> changedObservables) {
+				updateComment(handler);
+			}
+		});
 
 		RequestCycle.get().getListeners().add(new IRequestCycleListener() {
 
@@ -465,24 +516,20 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 				onAddReply(contentQuoted.getHandler());
 			}
 		} else if (event.getPayload() instanceof CodeCommentDraftsChanged changed) {
-			var handler = changed.getHandler();
-			if (changed.hasPublishedDrafts(commentId)) {
-				var messages = newMessagesContainer();
-				replace(messages);
-				handler.add(messages, get("actions"));
-				handler.addChildren(getParent(), CodeCommentStatusPanel.class);
-			}
 			for (var draft : changed.getDeletedDrafts()) {
 				if (draft.replyId() != null && draft.commentId().equals(commentId))
-					onReplyDeleted(handler, draft.replyId());
+					removeReply(changed.getHandler(), draft.replyId());
 			}
 		}
 	}
 	
 	private void changeStatus(AjaxRequestTarget target, boolean resolved) {
 		commentService.changeStatus(getComment(), SecurityUtils.getAuthUser(), resolved);
-		target.add(get("actions"));
-		target.addChildren(getParent(), CodeCommentStatusPanel.class);
+		notifyCommentChange(target);
+	}
+
+	private void notifyCommentChange(AjaxRequestTarget target) {
+		((BasePage) getPage()).notifyObservableChange(target, CodeComment.getChangeObservable(commentId));
 	}
 
 	private void onAddReply(IPartialPageRequestHandler handler) {
@@ -532,12 +579,8 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 				reply.setDraft(draft);
 				replyService.create(reply);
 
-				var fragment = new ReplyFragment(reply.getId());
-				repliesView.add(fragment);
-				target.prependJavaScript("$('#%s').append(\"<div id='%s'></div>\");"
-						.formatted(repliesView.getParent().getMarkupId(), fragment.getMarkupId()));
-				target.add(fragment);
-				target.add(editFragment.replaceWith(newActionsContainer()));
+				editFragment.replaceWith(newActionsContainer());
+				notifyCommentChange(target);
 			}
 
 			@Override
@@ -563,8 +606,8 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 	@Override
 	public List<ChatTool> getChatTools() {
 		return ToolUtils.wrapForChat(List.of(
-				new GetCodeComment(Objects.requireNonNull(commentId)),
-				new GetCodeCommentReplies(Objects.requireNonNull(commentId))));
+				new GetCodeComment(requireNonNull(commentId)),
+				new GetCodeCommentReplies(requireNonNull(commentId))));
 	}
 	
 	private class ReplyFragment extends Fragment {
@@ -575,6 +618,8 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 			super(replyId.toString(), "commentOrReplyViewFrag", CodeCommentPanel.this);
 			this.replyId = replyId;
 			var reply = getReply();
+			if (!reply.getUser().equals(SecurityUtils.getAuthUser()) && !getComment().isVisitedAfter(reply.getDate()))
+				add(AttributeAppender.append("class", "new"));
 			setOutputMarkupId(true);
 			setMarkupId(reply.getAnchor());
 			add(AttributeAppender.append("name", reply.getAnchor()));
@@ -747,7 +792,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 				public void onClick(AjaxRequestTarget target) {
 					var reply = getReply();
 					replyService.delete(reply);
-					onReplyDeleted(target, replyId);
+					removeReply(target, replyId);
 					if (reply.isDraft())
 						CodeCommentDraftsChanged.send(target);
 				}

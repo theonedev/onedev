@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import io.onedev.server.model.support.CompareContext;
@@ -48,6 +49,7 @@ import io.onedev.server.event.project.codecomment.CodeCommentDeleted;
 import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentEvent;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyCreated;
+import io.onedev.server.event.project.codecomment.CodeCommentStatusChanged;
 import io.onedev.server.event.project.codecomment.CodeCommentsDeleted;
 import io.onedev.server.event.project.codecomment.DraftCodeCommentSaved;
 import io.onedev.server.event.project.pullrequest.PullRequestCodeCommentCreated;
@@ -245,12 +247,16 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	@Transactional
 	@Override
 	public void changeStatus(Collection<CodeComment> comments, User user, boolean resolved) {
+		var changedIdsByProject = new HashMap<Project, Set<Long>>();
 		for (var comment: comments) {
 			if (!comment.isDraft() && comment.isResolved() != resolved) {
 				comment.setResolved(resolved);
 				comment.setStatusChangedBy(user);
+				changedIdsByProject.computeIfAbsent(comment.getProject(), it -> new HashSet<>()).add(comment.getId());
 			}
 		}
+		changedIdsByProject.forEach((project, ids) ->
+				listenerRegistry.post(new CodeCommentStatusChanged(project, user, ids)));
 	}
 
 	@Transactional

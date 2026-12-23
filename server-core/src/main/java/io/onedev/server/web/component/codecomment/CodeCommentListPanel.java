@@ -64,6 +64,7 @@ import io.onedev.server.search.entity.codecomment.CodeCommentQuery;
 import io.onedev.server.search.entity.codecomment.FuzzyCriteria;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.web.WebConstants;
+import io.onedev.server.web.behavior.ChangeObserver;
 import io.onedev.server.web.behavior.CodeCommentQueryBehavior;
 import io.onedev.server.web.component.datatable.DefaultDataTable;
 import io.onedev.server.web.component.datatable.selectioncolumn.SelectionColumn;
@@ -77,6 +78,7 @@ import io.onedev.server.web.component.savedquery.SavedQueriesClosed;
 import io.onedev.server.web.component.savedquery.SavedQueriesLink;
 import io.onedev.server.web.component.savedquery.SavedQueriesOpened;
 import io.onedev.server.web.component.sortedit.SortEditPanel;
+import io.onedev.server.web.page.base.BasePage;
 import io.onedev.server.web.util.LoadableDetachableDataProvider;
 import io.onedev.server.web.util.QuerySaveSupport;
 import io.onedev.server.web.util.paginghistory.PagingHistorySupport;
@@ -215,6 +217,8 @@ public abstract class CodeCommentListPanel extends Panel {
 				var comments = allQueried ? queryComments(0, commentsTable.getItemCount())
 						: selectionColumn.getSelections().stream().map(IModel::getObject).toList();
 				codeCommentService.changeStatus(comments, SecurityUtils.getAuthUser(), resolved);
+				((BasePage) getPage()).notifyObservablesChange(target, comments.stream()
+						.map(comment -> CodeComment.getChangeObservable(comment.getId())).toList());
 				selectionColumn.getSelections().clear();
 				dataProvider.detach();
 				target.add(body);
@@ -641,7 +645,14 @@ public abstract class CodeCommentListPanel extends Panel {
 			public void populateItem(Item<ICellPopulator<CodeComment>> cellItem, String componentId, IModel<CodeComment> rowModel) {
 				var comment = rowModel.getObject();
 				var fragment = new Fragment(componentId, "contentFrag", CodeCommentListPanel.this);
-				fragment.add(CodeCommentStatusPanel.newStatusIcon("status", rowModel));
+				var commentId = comment.getId();
+				fragment.add(CodeCommentStatusPanel.newStatusIcon("status", rowModel).add(new ChangeObserver() {
+
+					@Override
+					protected Collection<String> findObservables() {
+						return List.of(CodeComment.getChangeObservable(commentId));
+					}
+				}));
 
 				var link = new ExternalLink("description", urlService.urlFor(comment, false));
 				link.add(new Label("label", StringUtils.abbreviate(comment.getContent(), MAX_DESCRIPTION_LEN)));

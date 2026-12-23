@@ -3,6 +3,7 @@ package io.onedev.server.web.page.project.pullrequests.detail.operationdlg;
 import static io.onedev.server.web.translation.Translation._T;
 
 import java.text.MessageFormat;
+import java.util.HashSet;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
@@ -19,6 +20,8 @@ import org.apache.wicket.markup.repeater.RepeatingView;
 import org.apache.wicket.model.Model;
 import org.jspecify.annotations.Nullable;
 
+import io.onedev.server.model.CodeComment;
+import io.onedev.server.model.PullRequest;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.CodeCommentService.PublishAction;
@@ -28,6 +31,7 @@ import io.onedev.server.web.component.codecomment.CodeCommentDraftsChanged;
 import io.onedev.server.web.component.codecomment.CodeCommentSnippetPanel;
 import io.onedev.server.web.component.markdown.MarkdownViewer;
 import io.onedev.server.web.component.modal.ModalPanel;
+import io.onedev.server.web.page.base.BasePage;
 import jakarta.inject.Inject;
 
 public abstract class PublishDraftsPanel extends CommentableOperationPanel {
@@ -82,7 +86,7 @@ public abstract class PublishDraftsPanel extends CommentableOperationPanel {
 			public void onClick(AjaxRequestTarget target) {
 				codeCommentService.deleteDrafts(SecurityUtils.getSubject(), getLatestUpdate().getRequest().getProject(), drafts);
 				closeModal();
-				CodeCommentDraftsChanged.sendDeleted(target, drafts);
+				CodeCommentDraftsChanged.send(target, drafts);
 			}
 		}.setVisible(!drafts.isEmpty()));
 
@@ -101,9 +105,14 @@ public abstract class PublishDraftsPanel extends CommentableOperationPanel {
 	@Override
 	protected @Nullable String operate(AjaxRequestTarget target) {
 		var operation = action.isVisible() ? action.getModelObject() : PublishAction.PUBLISH;
-		codeCommentService.publishDrafts(SecurityUtils.getSubject(), getLatestUpdate(), drafts, operation,
+		var update = getLatestUpdate();
+		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, operation,
 				StringUtils.isBlank(getComment()) ? null : getComment());
-		CodeCommentDraftsChanged.sendPublished(target, drafts);
+		var observables = new HashSet<String>();
+		observables.add(PullRequest.getChangeObservable(update.getRequest().getId()));
+		for (var draft : drafts)
+			observables.add(CodeComment.getChangeObservable(draft.commentId()));
+		((BasePage) getPage()).notifyObservablesChange(target, observables);
 		return null;
 	}
 

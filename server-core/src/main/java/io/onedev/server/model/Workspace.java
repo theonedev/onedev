@@ -506,6 +506,10 @@ public class Workspace extends AbstractEntity {
 		return "pull-request-workspaces:" + requestId;
 	}
 
+	public static String getCodeCommentWorkspacesChangeObservable(Long commentId) {
+		return "code-comment-workspaces:" + commentId;
+	}
+
 	public String getStatusChangeObservable() {
 		return "workspace-status:" + getId();
 	}

@@ -422,6 +422,7 @@ import io.onedev.server.web.upload.DefaultUploadService;
 import io.onedev.server.web.upload.UploadService;
 import io.onedev.server.web.websocket.AlertEventBroadcaster;
 import io.onedev.server.web.websocket.BuildEventBroadcaster;
+import io.onedev.server.web.websocket.CodeCommentEventBroadcaster;
 import io.onedev.server.web.websocket.CommitIndexedBroadcaster;
 import io.onedev.server.web.websocket.DefaultWebSocketService;
 import io.onedev.server.web.websocket.IssueEventBroadcaster;
@@ -757,6 +758,7 @@ public class CoreModule extends AbstractPluginModule {
 		
 		bind(UrlService.class).to(DefaultUrlService.class);
 		bind(PullRequestEventBroadcaster.class);
+		bind(CodeCommentEventBroadcaster.class);
 		bind(IssueEventBroadcaster.class);
 		bind(BuildEventBroadcaster.class);
 		bind(WorkspaceEventBroadcaster.class);

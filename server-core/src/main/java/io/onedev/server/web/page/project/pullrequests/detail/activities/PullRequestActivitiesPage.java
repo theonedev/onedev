@@ -121,13 +121,20 @@ public class PullRequestActivitiesPage extends PullRequestDetailPage {
 			showChangeHistory = Boolean.valueOf(cookie.getValue());
 	}
 	
-	private Component newActivityRow(String id, PullRequestActivity activity) {
-		var row = activity.render(id);		
+	private Component newActivityRow(PullRequestActivity activity, boolean isNew) {
+		var row = activity.render(activitiesView.newChildId());
 		row.add(AttributeAppender.append("class", activity.getClass().getSimpleName()));
-		if (activity instanceof PullRequestCommentActivity) 
+		User user = null;
+		if (activity instanceof PullRequestCommentActivity commentActivity) {
 			row.add(AttributeAppender.append("class", "comment"));
-		else 
+			user = commentActivity.getComment().getUser();
+		} else {
+			if (activity instanceof PullRequestChangeActivity pullRequestChangeActivity)
+				user = pullRequestChangeActivity.getChange().getUser();
 			row.add(AttributeAppender.append("class", "non-comment"));
+		}
+		if (isNew && (user == null || !user.equals(SecurityUtils.getAuthUser())))
+			row.add(AttributeAppender.append("class", "new"));
 		row.setDefaultModel(Model.of(activity));
 		row.setOutputMarkupId(true);		
 		return row;
@@ -137,39 +144,29 @@ public class PullRequestActivitiesPage extends PullRequestDetailPage {
 		PullRequest request = getPullRequest();
 		List<PullRequestActivity> activities = new ArrayList<>();
 		
-		List<PullRequestActivity> otherActivities = new ArrayList<>();
-		
 		if (showComments) {
 			for (PullRequestComment comment: request.getComments()) 
-				otherActivities.add(new PullRequestCommentActivity(comment));
+				activities.add(new PullRequestCommentActivity(comment));
 		}
 
 		if (showCommits) {
 			for (PullRequestUpdate update: request.getUpdates()) {
 				if (!update.getCommits().isEmpty())
-					otherActivities.add(new PullRequestUpdateActivity(update));
+					activities.add(new PullRequestUpdateActivity(update));
 			}
 		}
 
 		if (showChangeHistory) {
-			for (PullRequestChange change: getPullRequest().getChanges()) {
-				if (!(change.getData() instanceof ReferencedFromAware) 
-						&& !(change.getData() instanceof PullRequestDescriptionChangeData)) {
-					if (change.getData() instanceof ReferencedFromAware) {
-						var referencedFromAware = (ReferencedFromAware<?>) change.getData();
-						if (ReferencedFromAware.canDisplay(referencedFromAware))
-							otherActivities.add(new PullRequestChangeActivity(change));		
-					} else {
-						otherActivities.add(new PullRequestChangeActivity(change));
-					}							
+			for (PullRequestChange change: request.getChanges()) {
+				if (!(change.getData() instanceof PullRequestDescriptionChangeData)) {
+					if (!(change.getData() instanceof ReferencedFromAware<?> referencedFromAware)
+							|| ReferencedFromAware.canDisplay(referencedFromAware))
+						activities.add(new PullRequestChangeActivity(change));
 				}
 			}
 		}
 		
-		otherActivities.sort(Comparator.comparingLong(o -> o.getDate().getTime()));
-		
-		activities.addAll(otherActivities);
-		
+		activities.sort(Comparator.comparingLong(o -> o.getDate().getTime()));
 		return activities;
 	}
 
@@ -216,9 +213,8 @@ public class PullRequestActivitiesPage extends PullRequestDetailPage {
 						newActivities.add(activity);
 				}
 
-				for (PullRequestActivity activity: oldActivities) {
-					activitiesView.add(newActivityRow(activitiesView.newChildId(), activity));
-				}
+				for (PullRequestActivity activity: oldActivities)
+					activitiesView.add(newActivityRow(activity, false));
 
 				if (!oldActivities.isEmpty() && !newActivities.isEmpty()) {
 					Date sinceDate = new DateTime(newActivities.iterator().next().getDate()).minusSeconds(1).toDate();
@@ -226,11 +222,8 @@ public class PullRequestActivitiesPage extends PullRequestDetailPage {
 						activitiesView.add(newSinceChangesRow(activitiesView.newChildId(), sinceDate));
 				}
 				
-				for (PullRequestActivity activity: newActivities) {
-					Component row = newActivityRow(activitiesView.newChildId(), activity);
-					row.add(AttributeAppender.append("class", "new"));
-					activitiesView.add(row);
-				}
+				for (PullRequestActivity activity: newActivities)
+					activitiesView.add(newActivityRow(activity, true));
 				
 				super.onBeforeRender();
 			}
@@ -386,8 +379,8 @@ public class PullRequestActivitiesPage extends PullRequestDetailPage {
 				Collection<ObjectId> commitIds = new HashSet<>();
 
 				for (PullRequestActivity activity: newActivities) {
-					Component newActivityRow = newActivityRow(activitiesView.newChildId(), activity); 
-					newActivityRow.add(AttributeAppender.append("class", "new"));
+					boolean isNew = !(activity instanceof PullRequestCommentActivity) || !getPullRequest().isVisitedAfter(activity.getDate());
+					Component newActivityRow = newActivityRow(activity, isNew);
 					activitiesView.add(newActivityRow);
 					
 					String script;

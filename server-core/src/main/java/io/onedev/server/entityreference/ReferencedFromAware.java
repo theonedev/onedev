@@ -13,7 +13,7 @@ public interface ReferencedFromAware<T extends AbstractEntity> {
 	@Nullable
 	T getReferencedFrom();
 	
-	public static boolean canDisplay(ReferencedFromAware<?> referencedFromAware) {
+	static boolean canDisplay(ReferencedFromAware<?> referencedFromAware) {
 		AbstractEntity referencedFrom = referencedFromAware.getReferencedFrom();
 		if (referencedFrom instanceof Issue) 
 			return SecurityUtils.canAccessIssue((Issue) referencedFrom);

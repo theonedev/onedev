@@ -24,7 +24,7 @@ import io.onedev.server.service.UrlService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.util.commenttext.CommentText;
 
-public abstract class ProjectEvent extends Event implements Serializable {
+public abstract class ProjectEvent extends Event {
 
 	@Serial
 	private static final long serialVersionUID = 1L;

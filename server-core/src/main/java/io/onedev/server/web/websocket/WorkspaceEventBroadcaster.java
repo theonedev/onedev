@@ -1,18 +1,22 @@
 package io.onedev.server.web.websocket;
 
+import static io.onedev.server.model.Workspace.getCodeCommentWorkspacesChangeObservable;
+import static io.onedev.server.model.Workspace.getIssueWorkspacesChangeObservable;
+import static io.onedev.server.model.Workspace.getPullRequestWorkspacesChangeObservable;
+
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Set;
 
-import io.onedev.server.event.project.workspace.*;
-import io.onedev.server.model.Issue;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import io.onedev.server.event.Listen;
-import io.onedev.server.event.entity.EntityPersisted;
-import io.onedev.server.event.entity.EntityRemoved;
-import io.onedev.server.model.Workspace;
+import io.onedev.server.event.project.workspace.WorkspaceActive;
+import io.onedev.server.event.project.workspace.WorkspaceCreated;
+import io.onedev.server.event.project.workspace.WorkspaceDeleted;
+import io.onedev.server.event.project.workspace.WorkspaceInactive;
+import io.onedev.server.event.project.workspace.WorkspaceTerminalOpened;
+import io.onedev.server.event.project.workspace.WorkspacesDeleted;
 
 @Singleton
 public class WorkspaceEventBroadcaster {
@@ -22,38 +26,34 @@ public class WorkspaceEventBroadcaster {
 
 	@Listen
 	public void on(WorkspaceCreated event) {
-		if (event.getWorkspace().getIssue() != null)
-			notifyIssueWorkspacesChange(Set.of(event.getWorkspace().getIssue().getId()));
-		if (event.getWorkspace().getRequest() != null)
-			notifyPullRequestWorkspacesChange(Set.of(event.getWorkspace().getRequest().getId()));
+		var workspace = event.getWorkspace();
+		if (workspace.getIssue() != null)
+			webSocketService.notifyObservableChange(getIssueWorkspacesChangeObservable(workspace.getIssue().getId()), null);
+		if (workspace.getRequest() != null)
+			webSocketService.notifyObservableChange(getPullRequestWorkspacesChangeObservable(workspace.getRequest().getId()), null);
+		if (workspace.getCodeComment() != null)
+			webSocketService.notifyObservableChange(getCodeCommentWorkspacesChangeObservable(workspace.getCodeComment().getId()), null);
 	}
 
 	@Listen
 	public void on(WorkspaceDeleted event) {
 		if (event.getIssueId() != null)
-			notifyIssueWorkspacesChange(Set.of(event.getIssueId()));
+			webSocketService.notifyObservableChange(getIssueWorkspacesChangeObservable(event.getIssueId()), null);
 		if (event.getPullRequestId() != null)
-			notifyPullRequestWorkspacesChange(Set.of(event.getPullRequestId()));
+			webSocketService.notifyObservableChange(getPullRequestWorkspacesChangeObservable(event.getPullRequestId()), null);
+		if (event.getCodeCommentId() != null)
+			webSocketService.notifyObservableChange(getCodeCommentWorkspacesChangeObservable(event.getCodeCommentId()), null);
 	}
 
 	@Listen
 	public void on(WorkspacesDeleted event) {
-		notifyIssueWorkspacesChange(event.getIssueIds());
-		notifyPullRequestWorkspacesChange(event.getPullRequestIds());
-	}
-
-	private void notifyIssueWorkspacesChange(Collection<Long> issueIds) {
 		var observables = new ArrayList<String>();
-		for (var issueId: issueIds)
-			observables.add(Workspace.getIssueWorkspacesChangeObservable(issueId));
-		if (!observables.isEmpty())
-			webSocketService.notifyObservablesChange(observables, null);
-	}
-
-	private void notifyPullRequestWorkspacesChange(Collection<Long> requestIds) {
-		var observables = new ArrayList<String>();
-		for (var requestId: requestIds)
-			observables.add(Workspace.getPullRequestWorkspacesChangeObservable(requestId));
+		for (var issueId: event.getIssueIds())
+			observables.add(getIssueWorkspacesChangeObservable(issueId));
+		for (var requestId: event.getPullRequestIds())
+			observables.add(getPullRequestWorkspacesChangeObservable(requestId));
+		for (var commentId: event.getCodeCommentIds())
+			observables.add(getCodeCommentWorkspacesChangeObservable(commentId));
 		if (!observables.isEmpty())
 			webSocketService.notifyObservablesChange(observables, null);
 	}

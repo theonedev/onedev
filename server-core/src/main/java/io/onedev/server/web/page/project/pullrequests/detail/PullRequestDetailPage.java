@@ -2192,13 +2192,6 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		return review != null && review.getStatus() == PENDING;
 	}
 
-	@Override
-	public void onEvent(IEvent<?> event) {
-		super.onEvent(event);
-		if (event.getPayload() instanceof CodeCommentDraftsChanged changed && changed.hasPublishedDrafts())
-			notifyPullRequestChange(changed.getHandler());
-	}
-
 	private ChangeObserver newDraftsObserver() {
 		return new ChangeObserver() {
 
@@ -2210,9 +2203,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 			@Override
 			public void onEvent(Component component, IEvent<?> event) {
 				super.onEvent(component, event);
-				// Publishing drafts already refreshes this component via the pull request observable.
-				// Creating or deleting private drafts only triggers a local refresh.
-				if (event.getPayload() instanceof CodeCommentDraftsChanged changed && !changed.hasPublishedDrafts())
+				if (event.getPayload() instanceof CodeCommentDraftsChanged changed)
 					changed.getHandler().add(component);
 			}
 		};

@@ -97,15 +97,15 @@ public abstract class IssueActivitiesPanel extends Panel {
 		WebRequest request = (WebRequest) RequestCycle.get().getRequest();
 		Cookie cookie = request.getCookie(COOKIE_SHOW_COMMENTS);
 		if (cookie != null)
-			showComments = Boolean.valueOf(cookie.getValue());
+			showComments = Boolean.parseBoolean(cookie.getValue());
 		
 		cookie = request.getCookie(COOKIE_SHOW_CHANGE_HISTORY);
 		if (cookie != null)
-			showChangeHistory = Boolean.valueOf(cookie.getValue());
+			showChangeHistory = Boolean.parseBoolean(cookie.getValue());
 
 		cookie = request.getCookie(COOKIE_SHOW_WORK_LOG);
 		if (cookie != null)
-			showWorkLog = Boolean.valueOf(cookie.getValue());
+			showWorkLog = Boolean.parseBoolean(cookie.getValue());
 	}
 
 	@Override
@@ -114,23 +114,14 @@ public abstract class IssueActivitiesPanel extends Panel {
 		addOrReplace(activitiesView);
 		Issue issue = getIssue();
 
-		for (IssueActivity activity: getActivities()) {
-			if (issue.isVisitedAfter(activity.getDate())) {
-				activitiesView.add(newActivityRow(activitiesView.newChildId(), activity));
-			} else {
-				Component row = newActivityRow(activitiesView.newChildId(), activity);
-				row.add(AttributeAppender.append("class", "new"));
-				activitiesView.add(row);
-			}
-		}		
+		for (IssueActivity activity: getActivities())
+			activitiesView.add(newActivityRow(activity, !issue.isVisitedAfter(activity.getDate())));
 		
 		super.onBeforeRender();
 	}
 	
 	private List<IssueActivity> getActivities() {
 		List<IssueActivity> activities = new ArrayList<>();
-
-		List<IssueActivity> otherActivities = new ArrayList<>();
 		
 		if (showChangeHistory) {
 			var project = getIssue().getProject();
@@ -140,43 +131,45 @@ public abstract class IssueActivitiesPanel extends Panel {
 						&& !(change.getData() instanceof IssueOwnSpentTimeChangeData)
 						&& !(change.getData() instanceof IssueTotalSpentTimeChangeData)
 						&& !(change.getData() instanceof IssueOwnEstimatedTimeChangeData && !canAccessTimeTracking(project))) {
-					if (change.getData() instanceof ReferencedFromAware) {
-						var referencedFromAware = (ReferencedFromAware<?>) change.getData();
-						if (ReferencedFromAware.canDisplay(referencedFromAware))
-							otherActivities.add(new IssueChangeActivity(change));		
-					} else {
-			            otherActivities.add(new IssueChangeActivity(change));
-					}
+					if (!(change.getData() instanceof ReferencedFromAware<?> referencedFromAware)
+							|| ReferencedFromAware.canDisplay(referencedFromAware))
+						activities.add(new IssueChangeActivity(change));
 				}
 			}
 		}
 		
 		if (showComments) {
 			for (IssueComment comment: getIssue().getComments())  
-				otherActivities.add(new IssueCommentActivity(comment));
+				activities.add(new IssueCommentActivity(comment));
 		}
 		
 		if (showWorkLog && getIssue().getProject().isTimeTracking() 
 				&& OneDev.getInstance(SubscriptionService.class).isSubscriptionActive()
 				&& canAccessTimeTracking(getIssue().getProject())) {
 			for (IssueWork work: getIssue().getWorks())
-				otherActivities.add(new IssueWorkActivity(work));
+				activities.add(new IssueWorkActivity(work));
 		}
 		
-		otherActivities.sort(Comparator.comparingLong(o -> o.getDate().getTime()));
-		
-		activities.addAll(otherActivities);
-		
+		activities.sort(Comparator.comparingLong(o -> o.getDate().getTime()));
 		return activities;
 	}
 	
-	private Component newActivityRow(String id, IssueActivity activity) {
-		var row = activity.render(id);		
+	private Component newActivityRow(IssueActivity activity, boolean isNew) {
+		var row = activity.render(activitiesView.newChildId());
 		row.add(AttributeAppender.append("class", activity.getClass().getSimpleName()));
-		if (activity instanceof IssueCommentActivity) 
+		User trigger = null;
+		if (activity instanceof IssueCommentActivity commentActivity) {
 			row.add(AttributeAppender.append("class", "comment"));
-		else 
+			trigger = commentActivity.getComment().getUser();
+		} else {
+			if (activity instanceof IssueChangeActivity issueChangeActivity)
+				trigger = issueChangeActivity.getChange().getUser();
+			else if (activity instanceof IssueWorkActivity issueWorkActivity)
+				trigger = issueWorkActivity.getWork().getUser();
 			row.add(AttributeAppender.append("class", "non-comment"));
+		}
+		if (isNew && (trigger == null || !trigger.equals(SecurityUtils.getAuthUser())))
+			row.add(AttributeAppender.append("class", "new"));
 		row.setDefaultModel(Model.of(activity));
 		row.setOutputMarkupId(true);		
 		return row;
@@ -207,8 +200,8 @@ public abstract class IssueActivitiesPanel extends Panel {
 				}
 				
 				for (IssueActivity activity: newActivities) {
-					Component newActivityRow = newActivityRow(activitiesView.newChildId(), activity); 
-					newActivityRow.add(AttributeAppender.append("class", "new"));
+					boolean isNew = !(activity instanceof IssueCommentActivity) || !getIssue().isVisitedAfter(activity.getDate());
+					Component newActivityRow = newActivityRow(activity, isNew);
 					activitiesView.add(newActivityRow);
 					
 					String script;
@@ -378,12 +371,7 @@ public abstract class IssueActivitiesPanel extends Panel {
 			}
 
 		});
-		showCommentsLink.add(AttributeAppender.append("class", new IModel<String>() {
-			@Override
-			public String getObject() {
-				return showComments?"active":"";
-			}
-		}));
+		showCommentsLink.add(AttributeAppender.append("class", (IModel<String>) () -> showComments?"active":""));
 		
 		fragment.add(new AjaxLink<Void>("showChangeHistory") {
 

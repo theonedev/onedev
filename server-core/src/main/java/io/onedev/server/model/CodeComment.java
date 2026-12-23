@@ -316,6 +316,10 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 		return uuid;
 	}
 
+	public static String getChangeObservable(Long commentId) {
+		return "code-comment:" + commentId;
+	}
+
 	public List<User> getParticipants() {
 		if (participants == null) {
 			participants = new LinkedHashSet<>();

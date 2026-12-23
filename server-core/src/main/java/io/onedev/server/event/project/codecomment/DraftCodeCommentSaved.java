@@ -15,11 +15,18 @@ public class DraftCodeCommentSaved extends ProjectEvent {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
+	private final Long commentId;
+
 	private final String attachmentGroup;
 
 	public DraftCodeCommentSaved(CodeComment comment) {
 		super(null, new Date(), comment.getProject());
+		commentId = comment.getId();
 		attachmentGroup = comment.getAttachmentGroup();
+	}
+
+	public Long getCommentId() {
+		return commentId;
 	}
 
 	public String getAttachmentGroup() {

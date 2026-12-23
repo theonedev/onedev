@@ -2,16 +2,13 @@ package io.onedev.server.event.project.workspace;
 
 import io.onedev.server.event.project.ProjectEvent;
 import io.onedev.server.model.Project;
-import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.Workspace;
 import io.onedev.server.security.SecurityUtils;
 
 import java.io.Serial;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
-import java.util.stream.Collectors;
 
 public class WorkspacesDeleted extends ProjectEvent {
 
@@ -24,6 +21,8 @@ public class WorkspacesDeleted extends ProjectEvent {
 
 	private final Collection<Long> pullRequestIds = new HashSet<>();
 
+	private final Collection<Long> codeCommentIds = new HashSet<>();
+
 	public WorkspacesDeleted(Project project, Collection<Workspace> workspaces) {
 		super(SecurityUtils.getUser(), new Date(), project);
 		for (var workspace: workspaces) {
@@ -32,6 +31,8 @@ public class WorkspacesDeleted extends ProjectEvent {
 				issueIds.add(workspace.getIssue().getId());
 			if (workspace.getRequest() != null)
 				pullRequestIds.add(workspace.getRequest().getId());
+			if (workspace.getCodeComment() != null)
+				codeCommentIds.add(workspace.getCodeComment().getId());
 		}
 	}
 
@@ -45,6 +46,10 @@ public class WorkspacesDeleted extends ProjectEvent {
 
 	public Collection<Long> getPullRequestIds() {
 		return pullRequestIds;
+	}
+
+	public Collection<Long> getCodeCommentIds() {
+		return codeCommentIds;
 	}
 
 }
