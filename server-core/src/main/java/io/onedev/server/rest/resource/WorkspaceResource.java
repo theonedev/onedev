@@ -136,7 +136,7 @@ public class WorkspaceResource {
 				throw new NotAcceptableException("Pull request does not belong to specified project");
 		}
 
-		Workspace workspace = workspaceService.create(user, project, issue, request, commitId,
+		Workspace workspace = workspaceService.create(user, project, issue, request, null, commitId,
 				data.getBranch(), data.getSpecName());
 		return workspace.getId();
 	}

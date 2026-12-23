@@ -224,10 +224,11 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 	@Transactional
 	@Override
 	public Workspace create(User user, Project project, @Nullable Issue issue, @Nullable PullRequest request,
-							ObjectId commitId, @Nullable String branch, String specName) {
+							@Nullable CodeComment codeComment, ObjectId commitId, @Nullable String branch, String specName) {
 		var workspace = newWorkspace(user, project, commitId, branch);
 		workspace.setIssue(issue);
 		workspace.setRequest(request);
+		workspace.setCodeComment(codeComment);
 		workspace.setSpecName(specName);
 		return create(workspace);
 	}

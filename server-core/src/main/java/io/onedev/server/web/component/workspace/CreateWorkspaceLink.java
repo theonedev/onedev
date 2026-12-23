@@ -7,6 +7,7 @@ import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
+import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
@@ -43,10 +44,15 @@ public abstract class CreateWorkspaceLink extends AjaxLink<Void> {
 		return null;
 	}
 
+	@Nullable
+	protected CodeComment getCodeComment() {
+		return null;
+	}
+
 	@Override
 	public void onClick(AjaxRequestTarget target) {
 		var workspace = workspaceService.create(SecurityUtils.getUser(), getProject(),
-				getIssue(), getPullRequest(), getCommitId(), getBranch(), getSpec().getName());
+				getIssue(), getPullRequest(), getCodeComment(), getCommitId(), getBranch(), getSpec().getName());
 		setResponsePage(WorkspaceDefaultPage.class, WorkspaceDefaultPage.paramsOf(workspace));
 	}
 

@@ -3,6 +3,7 @@ package io.onedev.server.search.entity.workspace;
 import static io.onedev.server.model.AbstractEntity.NAME_NUMBER;
 import static io.onedev.server.model.Workspace.NAME_ACTIVE_DATE;
 import static io.onedev.server.model.Workspace.NAME_BRANCH;
+import static io.onedev.server.model.Workspace.NAME_CODE_COMMENT;
 import static io.onedev.server.model.Workspace.NAME_COMMIT;
 import static io.onedev.server.model.Workspace.NAME_CREATE_DATE;
 import static io.onedev.server.model.Workspace.NAME_ISSUE;
@@ -200,6 +201,9 @@ public class WorkspaceQuery extends EntityQuery<Workspace> {
 							case NAME_PULL_REQUEST:
 								criterias.add(new PullRequestCriteria(project, value, operator));
 								break;
+							case NAME_CODE_COMMENT:
+								criterias.add(new CodeCommentCriteria(getNumber(value), operator));
+								break;
 							case NAME_BRANCH:
 								criterias.add(new BranchCriteria(value, operator));
 								break;
@@ -288,8 +292,8 @@ public class WorkspaceQuery extends EntityQuery<Workspace> {
 			case IsNot:
 				if (!fieldName.equals(NAME_NUMBER) && !fieldName.equals(NAME_PROJECT)
 						&& !fieldName.equals(NAME_ISSUE) && !fieldName.equals(NAME_PULL_REQUEST)
-						&& !fieldName.equals(NAME_BRANCH) && !fieldName.equals(NAME_COMMIT)
-						&& !fieldName.equals(NAME_SPEC)) {
+						&& !fieldName.equals(NAME_CODE_COMMENT) && !fieldName.equals(NAME_BRANCH)
+						&& !fieldName.equals(NAME_COMMIT) && !fieldName.equals(NAME_SPEC)) {
 					throw newOperatorException(fieldName, operator);
 				}
 				break;

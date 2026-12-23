@@ -226,6 +226,10 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 		this.pendingSuggestionApplies = pendingSuggestionApplies;
 	}
 
+	public Collection<Workspace> getWorkspaces() {
+		return workspaces;
+	}
+
 	public String getUUID() {
 		return uuid;
 	}

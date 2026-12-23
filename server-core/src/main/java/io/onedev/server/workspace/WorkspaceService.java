@@ -28,12 +28,12 @@ public interface WorkspaceService extends EntityService<Workspace> {
 
 	default Workspace create(User user, Project project, ObjectId commitId,
 							 @Nullable String branch, String specName) {
-		return create(user, project, null, null, commitId, branch, specName);
+		return create(user, project, null, null, null, commitId, branch, specName);
 	}
 
 	Workspace create(User user, Project project, @Nullable Issue issue,
-					 @Nullable PullRequest pullRequest, ObjectId commitId,
-					 @Nullable String branch, String specName);
+					 @Nullable PullRequest pullRequest, @Nullable CodeComment codeComment,
+					 ObjectId commitId, @Nullable String branch, String specName);
 
 	void update(Workspace workspace);
 

@@ -5,6 +5,7 @@ import static io.onedev.server.search.entity.workspace.WorkspaceQueryLexer.Is;
 import static io.onedev.server.web.translation.Translation._T;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,6 +31,7 @@ import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
 import io.onedev.server.OneDev;
+import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
@@ -38,6 +40,7 @@ import io.onedev.server.model.Workspace;
 import io.onedev.server.model.Workspace.Status;
 import io.onedev.server.model.support.workspace.spec.WorkspaceSpec;
 import io.onedev.server.search.entity.workspace.BranchCriteria;
+import io.onedev.server.search.entity.workspace.CodeCommentCriteria;
 import io.onedev.server.search.entity.workspace.CommitCriteria;
 import io.onedev.server.search.entity.workspace.IssueCriteria;
 import io.onedev.server.search.entity.workspace.ProjectCriteria;
@@ -75,6 +78,11 @@ public abstract class WorkspaceSpecListPanel extends Panel {
 
 	@Nullable
 	protected PullRequest getPullRequest() {
+		return null;
+	}
+
+	@Nullable
+	protected CodeComment getCodeComment() {
 		return null;
 	}
 
@@ -136,6 +144,11 @@ public abstract class WorkspaceSpecListPanel extends Panel {
 				@Override
 				protected PullRequest getPullRequest() {
 					return WorkspaceSpecListPanel.this.getPullRequest();
+				}
+
+				@Override
+				protected CodeComment getCodeComment() {
+					return WorkspaceSpecListPanel.this.getCodeComment();
 				}
 
 				@Override
@@ -206,44 +219,42 @@ public abstract class WorkspaceSpecListPanel extends Panel {
 		criterias.add(new ProjectCriteria(getProject().getPath(), Is));
 		criterias.add(new SpecCriteria(specName, Is));
 		var issue = getIssue();
-		if (issue != null) {
+		var pullRequest = getPullRequest();
+		var codeComment = getCodeComment();
+		if (issue != null)
 			criterias.add(new IssueCriteria(getProject(), issue, Is));
-		} else {
-			var pullRequest = getPullRequest();
-			if (pullRequest != null) {
-				criterias.add(new PullRequestCriteria(getProject(), pullRequest, Is));
-			} else if (getBranch() != null) {
-				var branch = getBranch();
-				criterias.add(new BranchCriteria(branch, Is));
-			} else {
-				criterias.add(new CommitCriteria(getProject(), getCommitId(), Is));
-			}
-		}
+		else if (pullRequest != null)
+			criterias.add(new PullRequestCriteria(getProject(), pullRequest, Is));
+		else if (codeComment != null)
+			criterias.add(new CodeCommentCriteria(codeComment.getId(), Is));
+		else if (getBranch() != null)
+			criterias.add(new BranchCriteria(getBranch(), Is));
+		else
+			criterias.add(new CommitCriteria(getProject(), getCommitId(), Is));
 		return Criteria.andCriterias(criterias);
 	}
 
 	private List<Workspace> getWorkspaces(String specName) {
 		var issue = getIssue();
-		if (issue != null) {
-			return issue.getWorkspaces().stream()
-					.filter(it -> it.getSpecName().equals(specName))
+		var pullRequest = getPullRequest();
+		var codeComment = getCodeComment();
+		Collection<Workspace> workspaces;
+		if (issue != null)
+			workspaces = issue.getWorkspaces();
+		else if (pullRequest != null)
+			workspaces = pullRequest.getWorkspaces();
+		else if (codeComment != null)
+			workspaces = codeComment.getWorkspaces();
+		else {
+			var query = new WorkspaceQuery(buildWorkspaceCriteria(specName));
+			return workspaceService.query(SecurityUtils.getSubject(), getProject(), query, 0, Integer.MAX_VALUE).stream()
 					.sorted(Comparator.comparing(Workspace::getNumber))
 					.collect(Collectors.toList());
-		} else {
-			var pullRequest = getPullRequest();
-			if (pullRequest != null) {
-				return pullRequest.getWorkspaces().stream()
-						.filter(it -> it.getSpecName().equals(specName))
-						.sorted(Comparator.comparing(Workspace::getNumber))
-						.collect(Collectors.toList());
-			} else {
-				var query = new WorkspaceQuery(buildWorkspaceCriteria(specName));
-				var workspaces = workspaceService.query(SecurityUtils.getSubject(), getProject(), query, 0, Integer.MAX_VALUE);
-				return workspaces.stream()
-						.sorted(Comparator.comparing(Workspace::getNumber))
-						.collect(Collectors.toList());
-			}
 		}
+		return workspaces.stream()
+				.filter(it -> it.getSpecName().equals(specName))
+				.sorted(Comparator.comparing(Workspace::getNumber))
+				.collect(Collectors.toList());
 	}
 
 	private String buildWorkspaceQueryString(String specName) {

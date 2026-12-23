@@ -83,6 +83,8 @@ public class Workspace extends AbstractEntity {
 
 	public static final String PROP_PULL_REQUEST = "request";
 
+	public static final String PROP_CODE_COMMENT = "codeComment";
+
 	public static final String PROP_SPEC = "specName";
 
 	public static final String PROP_BRANCH = "branch";
@@ -107,6 +109,8 @@ public class Workspace extends AbstractEntity {
 
 	public static final String NAME_PULL_REQUEST = "Pull Request";
 
+	public static final String NAME_CODE_COMMENT = "Code Comment";
+
 	public static final String NAME_BRANCH = "Branch";
 
 	public static final String NAME_COMMIT = "Commit";
@@ -124,8 +128,8 @@ public class Workspace extends AbstractEntity {
 	public static final String PROP_ACTIVE_DATE = "activeDate";
 
 	public static final List<String> QUERY_FIELDS = Lists.newArrayList(
-			NAME_NUMBER, NAME_PROJECT, NAME_ISSUE, NAME_PULL_REQUEST, NAME_BRANCH, NAME_COMMIT,
-			NAME_SPEC, NAME_CREATE_DATE, NAME_ACTIVE_DATE);
+			NAME_NUMBER, NAME_PROJECT, NAME_ISSUE, NAME_PULL_REQUEST, NAME_CODE_COMMENT,
+			NAME_BRANCH, NAME_COMMIT, NAME_SPEC, NAME_CREATE_DATE, NAME_ACTIVE_DATE);
 
 	public static final Map<String, SortField<Workspace>> SORT_FIELDS = new LinkedHashMap<>();
 	static {

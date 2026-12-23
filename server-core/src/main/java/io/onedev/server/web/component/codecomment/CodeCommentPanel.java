@@ -23,6 +23,8 @@ import io.onedev.server.web.ajaxlistener.ConfirmClickListener;
 import io.onedev.server.web.ajaxlistener.ConfirmLeaveListener;
 import io.onedev.server.web.component.RepeatingView;
 import io.onedev.server.web.component.comment.CommentInput;
+import io.onedev.server.web.component.floating.FloatingPanel;
+import io.onedev.server.web.component.link.DropdownLink;
 import io.onedev.server.web.component.link.copytoclipboard.CopyToClipboardLink;
 import io.onedev.server.web.component.markdown.ContentQuoted;
 import io.onedev.server.web.component.markdown.MarkdownEditor;
@@ -30,8 +32,10 @@ import io.onedev.server.web.component.markdown.MarkdownViewer;
 import io.onedev.server.web.component.markdown.SuggestionSupport;
 import io.onedev.server.web.component.user.ident.Mode;
 import io.onedev.server.web.component.user.ident.UserIdentPanel;
+import io.onedev.server.web.component.workspace.speclist.WorkspaceSpecListPanel;
 import io.onedev.server.xodus.VisitInfoService;
 import jakarta.inject.Inject;
+import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.attributes.AjaxRequestAttributes;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
@@ -54,6 +58,7 @@ import org.apache.wicket.model.Model;
 import org.apache.wicket.request.cycle.IRequestCycleListener;
 import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.util.visit.IVisitor;
+import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Date;
@@ -320,6 +325,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 			}
 			
 		});
+		actionsContainer.add(newWorkspacesLink());
 		actionsContainer.add(new AjaxLink<Void>("delete") {
 
 			@Override
@@ -349,6 +355,54 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 		});
 
 		return actionsContainer;
+	}
+
+	private Component newWorkspacesLink() {
+		var link = new DropdownLink("workspaces") {
+
+			@Override
+			protected Component newContent(String id, FloatingPanel dropdown) {
+				return new WorkspaceSpecListPanel(id) {
+
+					@Override
+					protected CodeComment getCodeComment() {
+						return getComment();
+					}
+
+					@Override
+					protected Project getProject() {
+						return getCodeComment().getProject();
+					}
+
+					@Override
+					protected String getBranch() {
+						return null;
+					}
+
+					@Override
+					protected ObjectId getCommitId() {
+						return getCodeComment().getMark().getCommitId();
+					}
+
+					@Override
+					protected boolean isOnInfoVisible() {
+						return false;
+					}
+				};
+			}
+
+			@Override
+			protected void onConfigure() {
+				super.onConfigure();
+				var comment = getComment();
+				var project = comment.getProject();
+				setVisible(comment.getCompareContext().getPullRequest() == null
+						&& !project.getHierarchyWorkspaceSpecs().isEmpty()
+						&& project.canCreateWorkspace(SecurityUtils.getSubject()));
+			}
+		};
+		link.add(new Label("count", (IModel<Integer>) () -> getComment().getWorkspaces().size()));
+		return link;
 	}
 	
 	private WebMarkupContainer newMessagesContainer() {

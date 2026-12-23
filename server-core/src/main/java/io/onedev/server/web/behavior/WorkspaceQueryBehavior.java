@@ -113,6 +113,8 @@ public class WorkspaceQueryBehavior extends ANTLRAssistBehavior {
 											return SuggestionUtils.suggestIssues(project, matchWith, InputAssistBehavior.MAX_SUGGESTIONS);
 										case Workspace.NAME_PULL_REQUEST:
 											return SuggestionUtils.suggestPullRequests(project, matchWith, InputAssistBehavior.MAX_SUGGESTIONS);
+										case Workspace.NAME_CODE_COMMENT:
+											return SuggestionUtils.suggestNumber(matchWith, _T("find by code comment id"), true);
 										case Workspace.NAME_BRANCH:
 											if (!matchWith.contains("*"))
 												return SuggestionUtils.suggestBranches(project, matchWith);
