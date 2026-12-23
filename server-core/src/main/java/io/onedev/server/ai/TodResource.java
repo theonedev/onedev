@@ -1714,9 +1714,6 @@ public class TodResource {
         var context = comment.getCompareContext();
         data.put("link", urlService.urlFor(comment, true));
         data.put("commitHash", comment.getMark().getCommitHash());
-        data.put("oldCommitHash", context.getOldCommitHash());
-        data.put("newCommitHash", context.getNewCommitHash());
-        data.put("whitespaceOption", context.getWhitespaceOption());
         if (context.getPullRequest() != null)
             data.put("pullRequest", context.getPullRequest().getReference().toString(null));
         data.put("replies", CodeCommentHelper.getReplies(comment, ai));
