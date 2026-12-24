@@ -104,7 +104,9 @@ class TodCodeCommentTest {
 			assertEquals("Check the old side", data.get("content"));
 			assertEquals("https://example.org/comment", data.get("link"));
 			assertEquals(context.getOldCommitHash(), data.get("commitHash"));
-			assertEquals(context.getNewCommitHash(), data.get("newCommitHash"));
+			assertFalse(data.containsKey("oldCommitHash"));
+			assertFalse(data.containsKey("newCommitHash"));
+			assertFalse(data.containsKey("whitespaceOption"));
 			assertEquals("app.java", data.get("filePath"));
 			assertEquals(4, data.get("fromLineNumber"));
 			assertEquals(6, data.get("toLineNumber"));

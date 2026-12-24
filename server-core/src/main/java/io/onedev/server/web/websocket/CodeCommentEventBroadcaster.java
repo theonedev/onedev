@@ -1,6 +1,7 @@
 package io.onedev.server.web.websocket;
 
 import io.onedev.server.event.Listen;
+import io.onedev.server.event.project.codecomment.CodeCommentEdited;
 import io.onedev.server.event.project.codecomment.CodeCommentReplyCreated;
 import io.onedev.server.event.project.codecomment.CodeCommentStatusChanged;
 import io.onedev.server.event.project.codecomment.DraftCodeCommentSaved;
@@ -14,6 +15,12 @@ public class CodeCommentEventBroadcaster {
 
 	@Inject
 	private WebSocketService webSocketService;
+
+	@Listen
+	public void on(CodeCommentEdited event) {
+		webSocketService.notifyObservableChange(CodeComment.getTitleChangeObservable(event.getComment().getId()),
+				event.getSourcePage());
+	}
 
 	@Listen
 	public void on(CodeCommentStatusChanged event) {

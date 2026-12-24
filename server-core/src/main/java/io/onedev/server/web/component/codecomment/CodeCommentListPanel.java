@@ -49,6 +49,7 @@ import com.google.common.collect.Sets;
 
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.OneDev;
+import io.onedev.server.ai.CodeCommentSummarizer;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.model.CodeComment;
@@ -86,10 +87,11 @@ import io.onedev.server.xodus.VisitInfoService;
 
 public abstract class CodeCommentListPanel extends Panel {
 
-	private static final int MAX_DESCRIPTION_LEN = 200;
-
 	@Inject
 	private CodeCommentService codeCommentService;
+
+	@Inject
+	private CodeCommentSummarizer summarizer;
 
 	@Inject
 	private UrlService urlService;
@@ -581,7 +583,9 @@ public abstract class CodeCommentListPanel extends Panel {
 
 			@Override
 			public Iterator<? extends CodeComment> iterator(long first, long count) {
-				return queryComments(first, count).iterator();
+				var comments = queryComments(first, count);
+				summarizer.generateMissing(comments);
+				return comments.iterator();
 			}
 
 			@Override
@@ -654,8 +658,14 @@ public abstract class CodeCommentListPanel extends Panel {
 					}
 				}));
 
-				var link = new ExternalLink("description", urlService.urlFor(comment, false));
-				link.add(new Label("label", StringUtils.abbreviate(comment.getContent(), MAX_DESCRIPTION_LEN)));
+				var link = new ExternalLink("title", urlService.urlFor(comment, false));
+				link.add(new Label("label", rowModel.map(CodeComment::getTitle)).add(new ChangeObserver() {
+
+					@Override
+					protected Collection<String> findObservables() {
+						return List.of(CodeComment.getTitleChangeObservable(commentId));
+					}
+				}));
 				fragment.add(link);
 
 				fragment.add(new Label("file", MessageFormat.format(_T("on file {0}"), comment.getMark().getPath())));

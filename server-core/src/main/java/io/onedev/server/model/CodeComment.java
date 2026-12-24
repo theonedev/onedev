@@ -56,6 +56,8 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	private static final long serialVersionUID = 1L;
 	
 	public static final int MAX_CONTENT_LEN = 100000;
+
+	public static final int MAX_SUMMARY_LEN = 200;
 	
 	public static final String PROP_PROJECT = "project";
 	
@@ -109,6 +111,9 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	
 	@Column(nullable=false, length=MAX_CONTENT_LEN)
 	private String content;
+
+	@Column(length=MAX_SUMMARY_LEN)
+	private String summary;
 	
 	@Column(nullable=false)
 	private Date createDate = new Date();
@@ -170,7 +175,23 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	}
 	
 	public void setContent(String content) {
-		this.content = StringUtils.abbreviate(content, MAX_CONTENT_LEN);
+		content = StringUtils.abbreviate(content, MAX_CONTENT_LEN);
+		if (!content.equals(this.content))
+			summary = null;
+		this.content = content;
+	}
+
+	@Nullable
+	public String getSummary() {
+		return summary;
+	}
+
+	public void setSummary(@Nullable String summary) {
+		this.summary = StringUtils.abbreviate(summary, MAX_SUMMARY_LEN);
+	}
+
+	public String getTitle() {
+		return summary != null ? summary : StringUtils.abbreviate(StringUtils.normalizeSpace(content), MAX_SUMMARY_LEN);
 	}
 
 	public Date getCreateDate() {
@@ -318,6 +339,10 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 
 	public static String getChangeObservable(Long commentId) {
 		return "code-comment:" + commentId;
+	}
+
+	public static String getTitleChangeObservable(Long commentId) {
+		return "code-comment-title:" + commentId;
 	}
 
 	public List<User> getParticipants() {

@@ -42,6 +42,7 @@ import com.google.common.base.Preconditions;
 
 import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.OneDev;
+import io.onedev.server.ai.CodeCommentSummarizer;
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.ListenerRegistry;
 import io.onedev.server.event.project.codecomment.CodeCommentCreated;
@@ -99,6 +100,9 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	private CodeCommentReplyService codeCommentReplyService;
 
 	@Inject
+	private CodeCommentSummarizer summarizer;
+
+	@Inject
 	private PullRequestReviewService reviewService;
 
 	@Inject
@@ -128,6 +132,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		
 		comment.setLastActivity(new LastActivity(comment.getUser(), comment.getCreateDate(), CodeCommentCreated.DESCRIPTION));
 		dao.persist(comment);
+		summarizer.generateMissing(List.of(comment));
 
 		if (comment.isDraft()) {
 			listenerRegistry.post(new DraftCodeCommentSaved(comment));
@@ -145,6 +150,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	public void update(CodeComment comment) {
  		Preconditions.checkState(!comment.isNew());
 		dao.persist(comment);
+		summarizer.generateMissing(List.of(comment));
 		if (comment.isDraft())
 			listenerRegistry.post(new DraftCodeCommentSaved(comment));
 		else

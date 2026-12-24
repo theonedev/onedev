@@ -15,6 +15,7 @@ import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+import io.onedev.server.ai.*;
 import jakarta.inject.Singleton;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -70,10 +71,6 @@ import io.onedev.commons.loader.AbstractPlugin;
 import io.onedev.commons.loader.AbstractPluginModule;
 import io.onedev.commons.utils.ExceptionUtils;
 import io.onedev.k8shelper.KubernetesHelper;
-import io.onedev.server.ai.BuildSpecSchemaResource;
-import io.onedev.server.ai.ChatToolsContribution;
-import io.onedev.server.ai.TodPostReader;
-import io.onedev.server.ai.TodResource;
 import io.onedev.server.annotation.Shallow;
 import io.onedev.server.assets.AssetsSyncManager;
 import io.onedev.server.attachment.AttachmentService;
@@ -620,6 +617,7 @@ public class CoreModule extends AbstractPluginModule {
 		bind(UserEntitlementService.class).to(DefaultUserEntitlementService.class);
 		bind(ProjectEntitlementService.class).to(DefaultProjectEntitlementService.class);
 		bind(AssetsSyncManager.class);
+		bind(CodeCommentSummarizer.class);
 		
 		bind(WebHookManager.class);
 		
