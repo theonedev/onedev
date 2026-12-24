@@ -79,7 +79,11 @@ public class PullRequestHelper {
         }
         var preview = open ? pullRequest.getCurrentMergePreview() : null;
         data.put("hasMergeConflicts", preview != null && preview.getMergeCommitHash() == null);
-        data.put("latestUpdateId", pullRequest.getLatestUpdate().getId());
+        data.put("updates", pullRequest.getSortedUpdates().stream().map(update -> Map.of(
+                "id", update.getId(),
+                "date", update.getDate(),
+                "headCommitHash", update.getHeadCommitHash(),
+                "targetHeadCommitHash", update.getTargetHeadCommitHash())).toList());
         data.put("baseCommitHash", pullRequest.getComparisonBase().commit().name());
         data.put("headCommitHash", pullRequest.getLatestUpdate().getHeadCommitHash());
         var excludedFiles = pullRequest.getProject().findExcludedAiReviewFiles();
@@ -97,6 +101,11 @@ public class PullRequestHelper {
             var reviewMap = new HashMap<String, Object>();
             reviewMap.put("reviewer", review.getUser().getName());
             reviewMap.put("status", review.getStatus());
+            var reviewedUpdate = review.getUpdate();
+            if (reviewedUpdate != null) {
+                reviewMap.put("reviewedUpdateId", reviewedUpdate.getId());
+                reviewMap.put("reviewedCommitHash", reviewedUpdate.getHeadCommitHash());
+            }
             reviews.add(reviewMap);
         }        
         data.put("reviews", reviews);
