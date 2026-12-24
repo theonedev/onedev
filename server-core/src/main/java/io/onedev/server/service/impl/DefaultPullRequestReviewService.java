@@ -380,7 +380,7 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 		var request = update.getRequest();
 		lockOpenRequest(request);
 		if (!request.getLatestUpdate().equals(update))
-			throw new NotAcceptableException("Pull request has a newer update. Refresh before submitting your review");
+			throw new NotAcceptableException("Pull request has a newer update. Please review the latest update before submitting your decision");
 
 		var review = getActiveReview(request, reviewer);
 		review.setUpdate(update);
