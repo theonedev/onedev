@@ -9996,6 +9996,15 @@ public class DataMigrator {
 				for (var reply : dom.getRootElement().elements())
 					reply.addElement("draft").setText("false");
 				dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("PullRequestChanges.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				var reasons = dom.selectNodes(
+						"/list/*/data[@class='io.onedev.server.model.support.pullrequest.changedata.PullRequestMergeData']/reason");
+				if (!reasons.isEmpty()) {
+					for (var reason : reasons)
+						reason.detach();
+					dom.writeToFile(file, false);
+				}
 			} else if (file.getName().startsWith("EntityIdCounters.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);
 				for (var counter : dom.getRootElement().elements()) {
@@ -10005,14 +10014,7 @@ public class DataMigrator {
 						break;
 					}
 				}
-			}
-		}
-		changeFiles.forEach(FileUtils::deletePath);
-	}
-
-	private void migrate265(File dataDir, Stack<Integer> versions) {
-		for (var file : Objects.requireNonNull(dataDir.listFiles())) {
-			if (file.getName().startsWith("Projects.xml")) {
+			} else if (file.getName().startsWith("Projects.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);
 				var notifications = dom.selectNodes("//io.onedev.server.model.support.channelnotification.ChannelNotification");
 				if (!notifications.isEmpty()) {
@@ -10045,6 +10047,7 @@ public class DataMigrator {
 				}
 			}
 		}
+		changeFiles.forEach(FileUtils::deletePath);
 	}
 
 }
