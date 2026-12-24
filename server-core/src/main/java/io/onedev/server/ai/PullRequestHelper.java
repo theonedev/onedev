@@ -101,11 +101,9 @@ public class PullRequestHelper {
             var reviewMap = new HashMap<String, Object>();
             reviewMap.put("reviewer", review.getUser().getName());
             reviewMap.put("status", review.getStatus());
-            var reviewedUpdate = review.getUpdate();
-            if (reviewedUpdate != null) {
-                reviewMap.put("reviewedUpdateId", reviewedUpdate.getId());
-                reviewMap.put("reviewedCommitHash", reviewedUpdate.getHeadCommitHash());
-            }
+            var update = review.getUpdate();
+            if (update != null)
+                reviewMap.put("updateId", update.getId());
             reviews.add(reviewMap);
         }        
         data.put("reviews", reviews);

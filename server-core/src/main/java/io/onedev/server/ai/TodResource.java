@@ -1469,27 +1469,27 @@ public class TodResource {
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> approvePullRequest(
-                @QueryParam("reviewedUpdateId") @NotNull Long reviewedUpdateId,
+                @QueryParam("updateId") @NotNull Long updateId,
                 @Nullable TodPost post) {
-        return reviewPullRequest(reviewedUpdateId, true, post);
+        return reviewPullRequest(updateId, true, post);
     }
 
     @Path("/request-changes-on-pull-request")
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> requestChangesOnPullRequest(
-                @QueryParam("reviewedUpdateId") @NotNull Long reviewedUpdateId,
+                @QueryParam("updateId") @NotNull Long updateId,
                 @Nullable TodPost post) {
-        return reviewPullRequest(reviewedUpdateId, false, post);
+        return reviewPullRequest(updateId, false, post);
     }
 
-    private Map<String, Object> reviewPullRequest(Long reviewedUpdateId, boolean approved, @Nullable TodPost post) {
+    private Map<String, Object> reviewPullRequest(Long updateId, boolean approved, @Nullable TodPost post) {
         var subject = SecurityUtils.getSubject();
         if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
-        var update = pullRequestUpdateService.get(reviewedUpdateId);
+        var update = pullRequestUpdateService.get(updateId);
         if (update == null)
-            throw new NotFoundException("Pull request update not found: " + reviewedUpdateId);
+            throw new NotFoundException("Pull request update not found: " + updateId);
 
         var request = update.getRequest();
         pullRequestReviewService.submitDecision(subject, update, approved, () -> {
