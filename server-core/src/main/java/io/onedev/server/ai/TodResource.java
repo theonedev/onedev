@@ -1163,26 +1163,6 @@ public class TodResource {
         return PullRequestHelper.getBuilds(currentProject, pullRequest);
     }
 
-    @Path("/get-pull-request-patch-info")
-    @GET
-    public Map<String, String> getPullRequestPatchInfo(
-                @QueryParam("currentProject") String currentProjectPath,
-                @QueryParam("reference") @NotNull String pullRequestReference) {
-        var user = SecurityUtils.getUser();
-        if (user == null)
-            throw new UnauthenticatedException();
-
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
-
-        var patchInfo = new HashMap<String, String>();
-        patchInfo.put("projectId", pullRequest.getProject().getId().toString());
-        patchInfo.put("oldCommitHash", pullRequest.getComparisonBase().commit().name());
-        patchInfo.put("newCommitHash", pullRequest.getLatestUpdate().getHeadCommitHash());
-        return patchInfo;
-    }
-
     private MergeStrategy getMergeStrategy(Project project, @Nullable String mergeStrategyName) {
         if (mergeStrategyName != null) {
             try {
@@ -1713,7 +1693,6 @@ public class TodResource {
         var data = CodeCommentHelper.getDetail(comment, ai);
         var context = comment.getCompareContext();
         data.put("link", urlService.urlFor(comment, true));
-        data.put("commitHash", comment.getMark().getCommitHash());
         if (context.getPullRequest() != null)
             data.put("pullRequest", context.getPullRequest().getReference().toString(null));
         data.put("replies", CodeCommentHelper.getReplies(comment, ai));

@@ -15,10 +15,9 @@ import org.eclipse.jgit.lib.ObjectId;
 
 import org.jspecify.annotations.Nullable;
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
+
+import static java.util.Objects.requireNonNull;
 
 public abstract class BlobChange implements Serializable {
 
@@ -174,7 +173,7 @@ public abstract class BlobChange implements Serializable {
 	public boolean displaysOriginalTextForOldRange(PlanarRange range) {
 		if (whitespaceOption == WhitespaceOption.DO_NOT_IGNORE)
 			return true;
-		var oldLines = getOldText().getLines();
+		var oldLines = requireNonNull(getOldText()).getLines();
 		for (var block: getDiffBlocks()) {
 			if (block.getOldStart() > range.getToRow())
 				break;
@@ -195,14 +194,16 @@ public abstract class BlobChange implements Serializable {
 	public abstract Project getProject();
 	
 	public ObjectId getOldCommitId() {
-		if (oldBlobIdent.revision.equals(ObjectId.zeroId().name().toString())) 
+        assert oldBlobIdent.revision != null;
+        if (oldBlobIdent.revision.equals(ObjectId.zeroId().name()))
 			return ObjectId.zeroId();
 		else 
 			return getProject().getRevCommit(oldBlobIdent.revision, true);
 	}
 	
 	public ObjectId getNewCommitId() {
-		if (newBlobIdent.revision.equals(ObjectId.zeroId().name().toString())) 
+        assert newBlobIdent.revision != null;
+        if (newBlobIdent.revision.equals(ObjectId.zeroId().name()))
 			return ObjectId.zeroId();
 		else 
 			return getProject().getRevCommit(newBlobIdent.revision, true);

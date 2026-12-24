@@ -1,25 +1,29 @@
 package io.onedev.server.web.component.diff;
 
+import static io.onedev.server.web.WebConstants.DIFF_CONTEXT_SIZE;
+import static io.onedev.server.web.WebConstants.DIFF_EXPAND_SIZE;
+
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import io.onedev.server.util.diff.DiffBlock;
-import io.onedev.server.web.WebConstants;
+import io.onedev.server.util.diff.DiffMatchPatch.Operation;
+import io.onedev.server.web.util.DiffPlanarRange;
 
-/**
- * Utility class to handle diff expansion logic that is common between
- * TextDiffPanel and BlobTextDiffPanel.
- */
 public class DiffExpandSupport implements Serializable {
-	
-	private final Map<Integer, ContextSizes> contextSizes = new HashMap<>();
 
-	/**
-	 * Direction of the arrow clicked by user. DOWN continues downwards from the previous hunk, 
-	 * that is, it grows the top context of the gap. UP continues upwards from the next hunk, 
-	 * that is, it grows the bottom context of the gap.
-	 */
+	// A comment can split a block's hidden lines into two independently expandable gaps.
+	private final Map<Integer, Gap> gaps = new HashMap<>();
+
+	private record Gap(int from, int to) implements Serializable {
+		// Block-relative line indices, with an exclusive upper bound.
+		boolean contains(int line) {
+			return line >= from && line < to;
+		}
+	}
+
 	public enum Direction {
 		DOWN, UP;
 
@@ -32,138 +36,87 @@ public class DiffExpandSupport implements Serializable {
 		}
 	}
 
-	public static class ContextSizes implements Serializable {
-
-		private final int top;
-
-		private final int bottom;
-
-		public ContextSizes(int top, int bottom) {
-			this.top = top;
-			this.bottom = bottom;
-		}
-
-		public int getTop() {
-			return top;
-		}
-
-		public int getBottom() {
-			return bottom;
-		}
+	private static Gap defaultGap(int index, int size, int totalBlocks) {
+		int from = index == 0 ? 0 : Math.min(size, DIFF_CONTEXT_SIZE);
+		int to = index == totalBlocks - 1 ? size : Math.max(from, size - DIFF_CONTEXT_SIZE);
+		return new Gap(from, to);
 	}
-	
+
 	/**
-	 * Gets the current or default context size for a given block index.
+	 * Expose the open comment and its context without expanding intervening lines.
+	 * The first gap uses the block index. A second gap uses the same index offset
+	 * by the block count so both controls keep stable ids during expansion.
 	 */
-	public ContextSizes getContextSizes(int blockIndex, int blockSize, int totalBlocks) {
-		ContextSizes contextSizes = this.contextSizes.get(blockIndex);
-		if (contextSizes != null)
-			return contextSizes;
-		if (blockIndex == 0)
-			return new ContextSizes(0, Math.min(WebConstants.DIFF_CONTEXT_SIZE, blockSize));
-		else if (blockIndex == totalBlocks - 1)
-			return new ContextSizes(Math.min(WebConstants.DIFF_CONTEXT_SIZE, blockSize), 0);
-		else
-			return new ContextSizes(
-					Math.min(WebConstants.DIFF_CONTEXT_SIZE, (blockSize + 1) / 2),
-					Math.min(WebConstants.DIFF_CONTEXT_SIZE, blockSize / 2));
-	}
-	
-	/**
-	 * Expands the context for a given block index.
-	 * @return the new context size after expansion
-	 */
-	public ContextSizes expand(int blockIndex, int blockSize, int totalBlocks, Direction direction) {
-		ContextSizes lastContextSizes = getContextSizes(blockIndex, blockSize, totalBlocks);
-		int top = lastContextSizes.getTop();
-		int bottom = lastContextSizes.getBottom();
-		if (blockIndex == 0) {
-			bottom = Math.min(blockSize, bottom + WebConstants.DIFF_EXPAND_SIZE);
-		} else if (blockIndex == totalBlocks - 1) {
-			top = Math.min(blockSize, top + WebConstants.DIFF_EXPAND_SIZE);
-		} else if (direction == Direction.DOWN) {
-			top = Math.min(blockSize - bottom, top + WebConstants.DIFF_EXPAND_SIZE);
-		} else {
-			bottom = Math.min(blockSize - top, bottom + WebConstants.DIFF_EXPAND_SIZE);
-		}
-		ContextSizes newContextSizes = new ContextSizes(top, bottom);
-		contextSizes.put(blockIndex, newContextSizes);
-		return newContextSizes;
-	}
-	
-	/**
-	 * Appends equal lines with context and expanders.
-	 * 
-	 * @param builder the string builder to append to
-	 * @param blockIndex the index of the current equal block
-	 * @param lastContextSizes the previous top and bottom context sizes
-	 * @param contextSizes the current top and bottom context sizes to render
-	 * @param block the diff block containing equal lines
-	 * @param totalBlocks total number of diff blocks
-	 * @param callback callback to append individual lines and expanders
-	 */
-	public void appendEquals(StringBuilder builder, int blockIndex, ContextSizes lastContextSizes,
-			ContextSizes contextSizes, DiffBlock<String> block, int totalBlocks, ExpandCallback callback) {
-		
-		if (blockIndex == 0) {
-			// First block: show last N context lines
-			int start = block.getElements().size() - contextSizes.getBottom();
-			if (start < 0)
-				start = 0;
-			else if (start > 0)
-				callback.appendExpander(builder, blockIndex, start, false, true);
-			for (int j = start; j < block.getElements().size() - lastContextSizes.getBottom(); j++)
-				callback.appendEqual(builder, block, j, lastContextSizes.getBottom());
-		} else if (blockIndex == totalBlocks - 1) {
-			// Last block: show first N context lines
-			int end = block.getElements().size();
-			int skipped = 0;
-			if (end > contextSizes.getTop()) {
-				skipped = end - contextSizes.getTop();
-				end = contextSizes.getTop();
-			}
-			for (int j = lastContextSizes.getTop(); j < end; j++)
-				callback.appendEqual(builder, block, j, lastContextSizes.getTop());
-			if (skipped != 0)
-				callback.appendExpander(builder, blockIndex, skipped, true, false);
-		} else {
-			// Middle block: top and bottom contexts grow independently until they meet
-			for (int j = lastContextSizes.getTop(); j < contextSizes.getTop(); j++)
-				callback.appendEqual(builder, block, j, lastContextSizes.getTop());
-			int skipped = block.getElements().size() - contextSizes.getTop() - contextSizes.getBottom();
-			if (skipped > 0)
-				callback.appendExpander(builder, blockIndex, skipped, true, true);
-			for (int j = block.getElements().size() - contextSizes.getBottom();
-					j < block.getElements().size() - lastContextSizes.getBottom(); j++) {
-				callback.appendEqual(builder, block, j, lastContextSizes.getBottom());
+	public void reveal(List<DiffBlock<String>> blocks, DiffPlanarRange range) {
+		for (int i = 0; i < blocks.size(); i++) {
+			var block = blocks.get(i);
+			if (block.getOperation() != Operation.EQUAL)
+				continue;
+			int start = range.isLeftSide() ? block.getOldStart() : block.getNewStart();
+			var gap = defaultGap(i, block.getElements().size(), blocks.size());
+			int from = Math.max(gap.from, range.getFromRow() - start - DIFF_CONTEXT_SIZE);
+			int to = Math.min(gap.to, range.getToRow() - start + 1 + DIFF_CONTEXT_SIZE);
+			if (from >= to)
+				continue;
+			if (from == gap.from) {
+				gaps.put(i, new Gap(to, gap.to));
+			} else {
+				gaps.put(i, new Gap(gap.from, from));
+				if (to < gap.to)
+					gaps.put(i + blocks.size(), new Gap(to, gap.to));
 			}
 		}
 	}
-	
-	/**
-	 * Callback interface for appending lines and expanders.
-	 */
+
+	public void appendEquals(StringBuilder builder, List<DiffBlock<String>> blocks, int index, ExpandCallback callback) {
+		var block = blocks.get(index);
+		int size = block.getElements().size();
+		var original = defaultGap(index, size, blocks.size());
+		var gap = gaps.getOrDefault(index, original);
+		appendLines(builder, block, 0, gap.from, original, callback);
+		appendGap(builder, index, gap, size, callback);
+		int secondId = index + blocks.size();
+		var second = gaps.get(secondId);
+		if (second != null) {
+			appendLines(builder, block, gap.to, second.from, original, callback);
+			appendGap(builder, secondId, second, size, callback);
+			gap = second;
+		}
+		appendLines(builder, block, gap.to, size, original, callback);
+	}
+
+	/** Render only the replacement for the clicked expander. */
+	public void expand(StringBuilder builder, List<DiffBlock<String>> blocks, int gapId, Direction direction,
+			ExpandCallback callback) {
+		int index = gapId < blocks.size() ? gapId : gapId - blocks.size();
+		var block = blocks.get(index);
+		int size = block.getElements().size();
+		var original = defaultGap(index, size, blocks.size());
+		var previous = gaps.getOrDefault(gapId, original);
+		var gap = direction == Direction.DOWN
+				? new Gap(Math.min(previous.from + DIFF_EXPAND_SIZE, previous.to), previous.to)
+				: new Gap(previous.from, Math.max(previous.from, previous.to - DIFF_EXPAND_SIZE));
+		gaps.put(gapId, gap);
+		appendLines(builder, block, previous.from, gap.from, original, callback);
+		appendGap(builder, gapId, gap, size, callback);
+		appendLines(builder, block, gap.to, previous.to, original, callback);
+	}
+
+	private void appendLines(StringBuilder builder, DiffBlock<String> block, int from, int to, Gap original,
+			ExpandCallback callback) {
+		for (int i = from; i < to; i++)
+			callback.appendEqual(builder, block, i, original.contains(i));
+	}
+
+	private void appendGap(StringBuilder builder, int gapId, Gap gap, int size, ExpandCallback callback) {
+		if (gap.from < gap.to)
+			callback.appendExpander(builder, gapId, gap.to - gap.from, gap.from > 0, gap.to < size);
+	}
+
 	public interface ExpandCallback {
-		/**
-		 * Appends an equal (unchanged) line.
-		 * 
-		 * @param builder the string builder
-		 * @param block the diff block
-		 * @param lineIndex the line index within the block
-		 * @param lastContextSize the previous context size (0 means original, >0 means expanded)
-		 */
-		void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, int lastContextSize);
-		
-		/**
-		 * Appends an expander row.
-		 * 
-		 * @param builder the string builder
-		 * @param blockIndex the block index
-		 * @param skippedLines the number of skipped lines
-		 * @param canExpandDown true to show a down arrow revealing more lines below the previous hunk
-		 * @param canExpandUp true to show an up arrow revealing more lines above the next hunk
-		 */
-		void appendExpander(StringBuilder builder, int blockIndex, int skippedLines,
+		void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, boolean expanded);
+
+		void appendExpander(StringBuilder builder, int gapId, int skippedLines,
 				boolean canExpandDown, boolean canExpandUp);
 	}
 }

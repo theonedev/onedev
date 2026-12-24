@@ -249,10 +249,14 @@ public abstract class RevisionDiffPanel extends Panel {
 
 	private void autoSelectChange() {
 		if (annotationSupport != null && annotationSupport.getOpenComment() != null) {
-			var commentPath = annotationSupport.getOpenComment().getMark().getPath();
-			if (getBlobChange(commentPath) != null) {
-				currentBlobPath = commentPath;
-				return;
+			var commentMark = annotationSupport.getOpenComment().getMark();
+			boolean leftSide = commentMark.getCommitId().equals(getOldCommitId());
+			for (var change : getChanges()) {
+				var path = leftSide ? change.getOldBlobIdent().path : change.getPath();
+				if (commentMark.getPath().equals(path)) {
+					currentBlobPath = change.getPath();
+					return;
+				}
 			}
 		}
 		currentBlobPath = getChanges().isEmpty() ? null : getChanges().get(0).getPath();
@@ -1771,37 +1775,31 @@ public abstract class RevisionDiffPanel extends Panel {
 						target.appendJavaScript("$(window).resize();");
 					}
 
+					// The browser reveals comments as their ranges become visible during expansion.
 					private transient Map<CodeComment, PlanarRange> oldComments;
+
+					private transient Map<CodeComment, PlanarRange> newComments;
 
 					@Override
 					public Map<CodeComment, PlanarRange> getOldComments() {
 						if (oldComments == null) {
 							oldComments = new HashMap<>();
-							if (change.getOldBlobIdent().path != null) {
-								for (Map.Entry<CodeComment, PlanarRange> entry:
-										annotationSupport.getOldComments(change.getOldBlobIdent().path).entrySet()) {
-									var range = new DiffPlanarRange(true, entry.getValue());
-										if (change.isVisible(range) && change.displaysOriginalTextForOldRange(range))
-										oldComments.put(entry.getKey(), entry.getValue());
-								}
+							var path = change.getOldBlobIdent().path;
+							if (path != null) {
+								annotationSupport.getOldComments(path).forEach((comment, range) -> {
+									if (change.displaysOriginalTextForOldRange(range))
+										oldComments.put(comment, range);
+								});
 							}
 						}
 						return oldComments;
 					}
 
-					private transient Map<CodeComment, PlanarRange> newComments;
-
 					@Override
 					public Map<CodeComment, PlanarRange> getNewComments() {
 						if (newComments == null) {
-							newComments = new HashMap<>();
-							if (change.getNewBlobIdent().path != null) {
-								for (Map.Entry<CodeComment, PlanarRange> entry:
-										annotationSupport.getNewComments(change.getNewBlobIdent().path).entrySet()) {
-									if (change.isVisible(new DiffPlanarRange(false, entry.getValue())))
-										newComments.put(entry.getKey(), entry.getValue());
-								}
-							}
+							var path = change.getNewBlobIdent().path;
+							newComments = path != null ? annotationSupport.getNewComments(path) : Map.of();
 						}
 						return newComments;
 					}

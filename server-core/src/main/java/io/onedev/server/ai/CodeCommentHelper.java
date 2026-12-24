@@ -17,6 +17,7 @@ import io.onedev.server.OneDev;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.Mark;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.UrlService;
@@ -56,13 +57,18 @@ public class CodeCommentHelper {
         if (comment.getStatusChangedBy() != null)
             data.put("statusChangedBy", comment.getStatusChangedBy().getName());
         data.put("project", comment.getProject().getPath());
-        data.put("filePath", comment.getMark().getPath());
-        data.put("fromLineNumber", comment.getMark().getRange().getFromRow() + 1);
-        data.put("toLineNumber", comment.getMark().getRange().getToRow() + 1);
+        putLocation(data, comment.getMark());
         data.remove("lastActivity");
         data.remove("compareContext");
         data.remove("mark");
         return data;
+    }
+
+    static void putLocation(Map<String, Object> data, Mark mark) {
+        data.put("commitHash", mark.getCommitHash());
+        data.put("filePath", mark.getPath());
+        data.put("fromLineNumber", mark.getRange().getFromRow() + 1);
+        data.put("toLineNumber", mark.getRange().getToRow() + 1);
     }
 
     public static List<Map<String, Object>> getReplies(CodeComment comment, @Nullable User ai) {

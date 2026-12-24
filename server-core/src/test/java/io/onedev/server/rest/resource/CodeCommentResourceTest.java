@@ -184,6 +184,71 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 
 	@ParameterizedTest
 	@ValueSource(booleans = {true, false})
+	void acceptsAnyInBoundsRangeOnEitherSideOfAChangedFile(boolean leftSide) {
+		var head = ObjectId.fromString("a".repeat(40));
+		when(gitService.hasObjects(project, head)).thenReturn(true);
+		when(project.getChangedFiles(COMMIT_ID, head)).thenReturn(List.of("file.txt"));
+		var file = mock(Blob.class);
+		when(file.getText()).thenReturn(new Blob.Text(StandardCharsets.UTF_8, "same\n".repeat(100)));
+		when(project.getBlob(any(BlobIdent.class), eq(false))).thenReturn(file);
+		var data = createData();
+		data.getCompareContext().setNewCommitHash(head.name());
+		var markedCommit = leftSide ? COMMIT : head.name();
+		data.getMark().setCommitHash(markedCommit);
+		data.getMark().setRange(rangeData(49, 0, 51, 4));
+		doAnswer(invocation -> {
+			CodeComment comment = invocation.getArgument(0);
+			assertEquals(COMMIT_ID, comment.getCompareContext().getOldCommitId());
+			assertEquals(head, comment.getCompareContext().getNewCommitId());
+			assertEquals(markedCommit, comment.getMark().getCommitHash());
+			assertEquals(new PlanarRange(49, 0, 51, 4), comment.getMark().getRange());
+			comment.setId(4L);
+			return null;
+		}).when(comments).create(any());
+
+		assertEquals(4L, resource.createComment(data));
+		verify(comments).create(any());
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {true, false})
+	void requiresSingleRevisionForUnchangedFiles(boolean leftSide) {
+		var head = ObjectId.fromString("a".repeat(40));
+		var request = mock(PullRequest.class);
+		when(pullRequests.load(3L)).thenReturn(request);
+		when(request.getProject()).thenReturn(project);
+		when(request.isRelatedCommit(COMMIT_ID)).thenReturn(true);
+		when(request.isRelatedCommit(head)).thenReturn(true);
+		when(gitService.hasObjects(project, head)).thenReturn(true);
+		when(project.getChangedFiles(COMMIT_ID, head)).thenReturn(List.of("other.txt"));
+		var data = createData();
+		data.getCompareContext().setPullRequestId(3L);
+		data.getCompareContext().setNewCommitHash(head.name());
+		var markedCommit = leftSide ? COMMIT : head.name();
+		data.getMark().setCommitHash(markedCommit);
+		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
+		verifyNoInteractions(comments);
+
+		data.getCompareContext().setOldCommitHash(markedCommit);
+		data.getCompareContext().setNewCommitHash(markedCommit);
+		doAnswer(invocation -> {
+			CodeComment comment = invocation.getArgument(0);
+			assertSame(request, comment.getCompareContext().getPullRequest());
+			assertEquals(markedCommit, comment.getCompareContext().getOldCommitHash());
+			assertEquals(markedCommit, comment.getCompareContext().getNewCommitHash());
+			assertEquals(markedCommit, comment.getMark().getCommitHash());
+			comment.setId(4L);
+			return null;
+		}).when(comments).create(any());
+
+		assertEquals(4L, resource.createComment(data));
+		when(project.getBlob(new BlobIdent(markedCommit, "file.txt"), false)).thenReturn(null);
+		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
+		verify(comments).create(any());
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {true, false})
 	void createsCommentFromJsonWithPullRequestContext(boolean scopedToken) throws Exception {
 		if (scopedToken)
 			security.when(SecurityUtils::getAuthUser).thenReturn(null);

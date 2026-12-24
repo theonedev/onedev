@@ -30,7 +30,6 @@ import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
-import io.onedev.server.ai.PullRequestHelper;
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.git.BlobIdent;
 import io.onedev.server.git.service.GitService;
@@ -49,7 +48,6 @@ import io.onedev.server.search.entity.codecomment.CodeCommentQuery;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.util.diff.DiffUtils;
 import io.onedev.server.util.diff.WhitespaceOption;
-import io.onedev.server.web.util.DiffPlanarRange;
 
 @Path("/code-comments")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -168,14 +166,17 @@ public class CodeCommentResource {
 						&& range.getToColumn() < range.getFromColumn()) {
 			throw new NotAcceptableException("Invalid comment range");
 		}
+		if (!context.getOldCommitHash().equals(context.getNewCommitHash())
+				&& !project.getChangedFiles(context.getOldCommitId(), context.getNewCommitId()).contains(mark.getPath())) {
+			throw new NotAcceptableException("File is unchanged in this comparison. "
+					+ "Use the same commit hash for both commits to comment in the file view.");
+		}
 		var blob = project.getBlob(mark.getBlobIdent(), false);
 		if (blob == null || blob.getText() == null)
 			throw new NotAcceptableException("Comment path must refer to a text file at the specified commit");
 		var lines = blob.getText().getLines();
 		if (range.getToRow() >= lines.size())
 			throw new NotAcceptableException("Comment range is outside the file");
-		if (!context.getOldCommitHash().equals(context.getNewCommitHash()))
-			validateDiffRange(project, mark, context);
 
 		var comment = new CodeComment();
 		comment.setProject(project);
@@ -185,15 +186,6 @@ public class CodeCommentResource {
 		comment.setCompareContext(context);
 		commentService.create(comment);
 		return comment.getId();
-	}
-
-	private void validateDiffRange(Project project, Mark mark, CompareContext context) {
-		var leftSide = mark.getCommitHash().equals(context.getOldCommitHash());
-		var range = new DiffPlanarRange(leftSide, mark.getRange());
-		var changes = PullRequestHelper.findDiffChanges(project, context.getOldCommitId(), context.getNewCommitId(),
-				mark.getPath(), leftSide, context.getWhitespaceOption());
-		if (changes.noneMatch(it -> it.isVisible(range)))
-			throw new NotAcceptableException("Comment range must be within a diff hunk");
 	}
 
 	private void validateCommit(Project project, @Nullable PullRequest request, String commitHash) {
@@ -306,8 +298,8 @@ public class CodeCommentResource {
 		@Valid
 		@Api(description="Comparison context with full old/new commit hashes and optional pullRequestId. "
 				+ "Trailing whitespace is ignored. "
-				+ "The marked commit must be one of the comparison commits. If the commits differ, the marked range must be within a diff hunk. "
-				+ "For a comment on a single revision, use the same hash for both commits")
+				+ "The marked commit must be one of the comparison commits. If the commits differ, the file must have changed. "
+				+ "To comment in the file view, use the same hash for both commits.")
 		public CompareContextData getCompareContext() {
 			return compareContext;
 		}

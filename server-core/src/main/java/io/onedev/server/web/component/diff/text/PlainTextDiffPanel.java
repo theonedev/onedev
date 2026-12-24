@@ -72,20 +72,15 @@ public class PlainTextDiffPanel extends Panel {
             protected void respond(AjaxRequestTarget target) {
                 IRequestParameters params = RequestCycle.get().getRequest().getPostParameters();
                 if ("expand".equals(params.getParameterValue("action").toString(""))) {                    
-                    int index = params.getParameterValue("param1").toInt();
-                    DiffBlock<String> block = diffBlocks.get(index);
-                    var lastContextSizes = expandSupport.getContextSizes(index, block.getElements().size(), diffBlocks.size());
+                    int gapId = params.getParameterValue("param1").toInt();
                     var direction = DiffExpandSupport.Direction.fromString(
                             params.getParameterValue("param2").toString("down"));
-                    var contextSizes = expandSupport.expand(index, block.getElements().size(), diffBlocks.size(), direction);
-                    
                     StringBuilder builder = new StringBuilder();
-                    expandSupport.appendEquals(builder, index, lastContextSizes, contextSizes,
-                            block, diffBlocks.size(), new ExpandCallbackImpl());
-                    
+                    expandSupport.expand(builder, diffBlocks, gapId, direction, new ExpandCallbackImpl());
+
                     String expanded = Strings.CS.replace(builder.toString(), "\n", "");
                     String script = String.format("onedev.server.plainTextDiff.expand('%s', %d, \"%s\");",
-                            getMarkupId(), index, escapeJavaScript(expanded));
+                            getMarkupId(), gapId, escapeJavaScript(expanded));
                     target.appendJavaScript(script);
                 }
             }
@@ -119,9 +114,7 @@ public class PlainTextDiffPanel extends Panel {
         for (int i = 0; i < diffBlocks.size(); i++) {
             DiffBlock<String> block = diffBlocks.get(i);
             if (block.getOperation() == Operation.EQUAL) {
-                var contextSizes = expandSupport.getContextSizes(i, block.getElements().size(), diffBlocks.size());
-                expandSupport.appendEquals(builder, i, new DiffExpandSupport.ContextSizes(0, 0), contextSizes,
-                        block, diffBlocks.size(), callback);
+                expandSupport.appendEquals(builder, diffBlocks, i, callback);
             } else if (block.getOperation() == Operation.DELETE) {
                 for (int j = 0; j < block.getElements().size(); j++)
                     appendDelete(builder, block, j);
@@ -135,8 +128,8 @@ public class PlainTextDiffPanel extends Panel {
         return builder.toString();
     }
     
-    private void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, int lastContextSize) {
-        if (lastContextSize != 0)
+    private void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, boolean expanded) {
+        if (expanded)
             builder.append("<tr class='code expanded'>");
         else
             builder.append("<tr class='code original'>");
@@ -252,8 +245,8 @@ public class PlainTextDiffPanel extends Panel {
     
     private class ExpandCallbackImpl implements DiffExpandSupport.ExpandCallback {
         @Override
-        public void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, int lastContextSize) {
-            PlainTextDiffPanel.this.appendEqual(builder, block, lineIndex, lastContextSize);
+        public void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, boolean expanded) {
+            PlainTextDiffPanel.this.appendEqual(builder, block, lineIndex, expanded);
         }
         
         @Override

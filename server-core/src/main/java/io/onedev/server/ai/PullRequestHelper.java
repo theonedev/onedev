@@ -1,6 +1,5 @@
 package io.onedev.server.ai;
 
-import java.io.Serial;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -8,15 +7,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import io.onedev.server.model.*;
 import io.onedev.server.model.support.CompareContext;
-import org.apache.commons.lang3.tuple.ImmutablePair;
-import org.apache.commons.lang3.tuple.Pair;
-import org.eclipse.jgit.diff.DiffEntry.ChangeType;
 import org.eclipse.jgit.lib.FileMode;
-import org.eclipse.jgit.lib.ObjectId;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,16 +19,12 @@ import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.OneDev;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.exception.NotFoundException;
-import io.onedev.server.git.BlobChange;
 import io.onedev.server.git.BlobIdent;
-import io.onedev.server.git.GitUtils;
-import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.support.Mark;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.UrlService;
-import io.onedev.server.util.diff.DiffUtils;
 import io.onedev.server.util.diff.WhitespaceOption;
-import io.onedev.server.web.util.DiffPlanarRange;
+import io.onedev.server.util.patternset.PatternSet;
 import org.jspecify.annotations.Nullable;
 
 public class PullRequestHelper {
@@ -90,7 +80,15 @@ public class PullRequestHelper {
         var preview = open ? pullRequest.getCurrentMergePreview() : null;
         data.put("hasMergeConflicts", preview != null && preview.getMergeCommitHash() == null);
         data.put("latestUpdateId", pullRequest.getLatestUpdate().getId());
+        data.put("baseCommitHash", pullRequest.getComparisonBase().commit().name());
         data.put("headCommitHash", pullRequest.getLatestUpdate().getHeadCommitHash());
+        var excludedFiles = pullRequest.getProject().findExcludedAiReviewFiles();
+        if (excludedFiles != null) {
+            var rules = PatternSet.parse(excludedFiles);
+            data.put("reviewExclusions", Map.of(
+                    "patterns", rules.getIncludes().isEmpty() ? List.of("**") : rules.getIncludes(),
+                    "exceptions", rules.getExcludes()));
+        }
         data.put("assignees", pullRequest.getAssignees().stream().map(User::getName).collect(Collectors.toList()));
         var reviews = new ArrayList<Map<String, Object>>();
         for (var review : pullRequest.getReviews()) {
@@ -137,7 +135,6 @@ public class PullRequestHelper {
 
         var project = pullRequest.getProject();
 
-        var oldCommitId = pullRequest.getComparisonBase().commit();
         var newCommitId = pullRequest.getLatestUpdate().getHeadCommitId();
 
         var newBlobIdent = new BlobIdent(newCommitId.name(), filePath, FileMode.REGULAR_FILE.getBits());
@@ -147,14 +144,7 @@ public class PullRequestHelper {
         if (toLineNumber > lines.size())
             throw new NotAcceptableException("'toLineNumber' must not exceed number of lines in the file");
 
-        var blobChange = findDiffChanges(project, oldCommitId, newCommitId, filePath, false,
-                WhitespaceOption.DO_NOT_IGNORE).findFirst().orElseThrow(() ->
-                new NotAcceptableException("Cannot add code comment outside of diff: '" + filePath + "' is not changed"));
-
         var range = new PlanarRange(fromLineNumber - 1, 0, toLineNumber - 1, lines.get(toLineNumber - 1).length());
-        if (!blobChange.isVisible(new DiffPlanarRange(false, range)))
-            throw new NotAcceptableException("Cannot add code comment outside of diff");
-
         var comment = new CodeComment();
         comment.setProject(project);
         comment.setUser(user);
@@ -167,6 +157,9 @@ public class PullRequestHelper {
 
         var compareContext = new CompareContext();
         compareContext.setPullRequest(pullRequest);
+        // Unchanged files have no diff entry, so open them in the source view at the head.
+        var oldCommitId = pullRequest.getChangedFiles().contains(filePath)
+                ? pullRequest.getComparisonBase().commit() : newCommitId;
         compareContext.setOldCommitHash(oldCommitId.name());
         compareContext.setNewCommitHash(newCommitId.name());
         comment.setCompareContext(compareContext);
@@ -176,83 +169,19 @@ public class PullRequestHelper {
         return comment;
     }
 
-    public static Stream<BlobChange> findDiffChanges(Project project, ObjectId oldCommitId, ObjectId newCommitId,
-            String filePath, boolean leftSide, WhitespaceOption whitespaceOption) {
-        var gitService = OneDev.getInstance(GitService.class);
-        var excludedType = leftSide ? ChangeType.ADD : ChangeType.DELETE;
-        return gitService.diff(project, oldCommitId, newCommitId).stream()
-                .filter(it -> it.getChangeType() != excludedType
-                        && filePath.equals(leftSide ? it.getOldPath() : it.getNewPath()))
-                .map(it -> {
-                    var changeType = it.getChangeType();
-                    if (changeType == ChangeType.RENAME && it.getOldPath().equals(it.getNewPath()))
-                        changeType = ChangeType.MODIFY;
-                    var oldBlobIdent = GitUtils.getOldBlobIdent(it, oldCommitId.name());
-                    var newBlobIdent = GitUtils.getNewBlobIdent(it, newCommitId.name());
-                    return new BlobChange(changeType, oldBlobIdent, newBlobIdent, whitespaceOption) {
-
-                        @Serial
-                        private static final long serialVersionUID = 1L;
-
-                        @Override
-                        public Project getProject() {
-                            return project;
-                        }
-
-                    };
-                });
-    }
-
     public static List<Map<String, Object>> getCodeComments(PullRequest pullRequest, @Nullable User ai) {
-        var project = pullRequest.getProject();
-        var headCommitId = ObjectId.fromString(pullRequest.getLatestUpdate().getHeadCommitHash());
-        Map<Pair<String, String>, Map<Integer, Integer>> lineMappingCache = new HashMap<>();
-
         var codeComments = new ArrayList<Map<String, Object>>();
-        pullRequest.getVisibleCodeComments(null)
-                .forEach(comment -> {
-                    Mark mark = comment.getMark();
-                    String commentCommitHash = mark.getCommitHash();
-                    String path = mark.getPath();
-
-                    PlanarRange mappedRange;
-                    if (commentCommitHash.equals(headCommitId.name())) {
-                        mappedRange = mark.getRange();
-                    } else {
-                        var key = new ImmutablePair<>(commentCommitHash, path);
-                        var lineMapping = lineMappingCache.computeIfAbsent(key, k -> {
-                            BlobIdent newBlobIdent = new BlobIdent(headCommitId.name(), path, FileMode.REGULAR_FILE.getBits());
-                            List<String> newLines = project.readLines(newBlobIdent, WhitespaceOption.DO_NOT_IGNORE, false);
-                            if (newLines != null) {
-                                BlobIdent oldBlobIdent = new BlobIdent(commentCommitHash, path, FileMode.REGULAR_FILE.getBits());
-                                List<String> oldLines = project.readLines(oldBlobIdent, WhitespaceOption.DO_NOT_IGNORE, false);
-                                if (oldLines != null)
-                                    return DiffUtils.mapLines(oldLines, newLines);
-                            }
-                            return new HashMap<Integer, Integer>();
-                        });
-                        mappedRange = DiffUtils.mapRange(lineMapping, mark.getRange());
-                    }
-                    var commentMap = new LinkedHashMap<String, Object>();
-                    commentMap.put("id", comment.getId());
-                    commentMap.put("filePath", path);
-                    if (mappedRange != null) {
-                        commentMap.put("startLine", mappedRange.getFromRow() + 1);
-                        commentMap.put("endLine", mappedRange.getToRow() + 1);
-                    } else {
-                        commentMap.put("startLine", mark.getRange().getFromRow() + 1);
-                        commentMap.put("endLine", mark.getRange().getToRow() + 1);
-                        commentMap.put("commit", mark.getCommitHash());
-                    }
-                    CommentHelper.putAuthorInfo(commentMap, comment.getUser(), ai);
-                    commentMap.put("date", comment.getCreateDate());
-                    commentMap.put("content", comment.getContent());
-                    commentMap.put("resolved", comment.isResolved());
-
-                    commentMap.put("replies", CodeCommentHelper.getReplies(comment, ai));
-
-                    codeComments.add(commentMap);
-                });
+        for (var comment : pullRequest.getVisibleCodeComments(null)) {
+            var data = new LinkedHashMap<String, Object>();
+            data.put("id", comment.getId());
+            CodeCommentHelper.putLocation(data, comment.getMark());
+            CommentHelper.putAuthorInfo(data, comment.getUser(), ai);
+            data.put("date", comment.getCreateDate());
+            data.put("content", comment.getContent());
+            data.put("resolved", comment.isResolved());
+            data.put("replies", CodeCommentHelper.getReplies(comment, ai));
+            codeComments.add(data);
+        }
         return codeComments;
     }
 

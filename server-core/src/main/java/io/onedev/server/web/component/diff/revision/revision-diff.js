@@ -48,11 +48,16 @@ onedev.server.revisionDiff = {
 
 		const $comment = $(document.getElementById(state.commentId));
 		const $diff = $(document.getElementById(state.diffId)).find(".blob-text-diff").first();
-		const $codeRow = $diff.length && state.endLine != null
-			? onedev.server.blobTextDiff.getLineCell($diff, state.leftSide, state.endLine).parent() : $();
+		let $codeRow = $();
+		if ($diff.length && state.endLine != null) {
+			const [, $end] = onedev.server.blobTextDiff.getMarkCells($diff, {
+				leftSide: state.leftSide, fromRow: state.startLine, toRow: state.endLine
+			});
+			$codeRow = $end.parent();
+		}
 		const $inlineRows = $revisionDiff.find(".blob-text-diff>table.text-diff>tbody>tr.inline-comment-row");
 		if (!$comment.hasClass("code-comment-thread") || !$codeRow.length) {
-			// Outdated comments may no longer have a line in the current comparison.
+			// Keep outdated comments and comments on hidden lines above the diff.
 			const $home = $revisionDiff.find(">.body>.comment-home");
 			if (!$comment.parent().is($home))
 				$comment.appendTo($home);

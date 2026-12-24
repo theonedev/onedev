@@ -82,6 +82,7 @@ import io.onedev.server.web.component.symboltooltip.SymbolTooltipPanel;
 import io.onedev.server.web.page.base.BasePage;
 import io.onedev.server.web.page.layout.LayoutPage;
 import io.onedev.server.web.page.project.blob.ProjectBlobPage;
+import io.onedev.server.web.page.project.blob.render.BlobRenderer;
 import io.onedev.server.web.page.project.commits.CommitDetailPage;
 import io.onedev.server.web.util.AnnotationInfo;
 import io.onedev.server.web.util.CodeCommentInfo;
@@ -198,10 +199,14 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 		super(id);
 		
 		this.change = change;
-		if (mark != null)
-			this.mark = mark;
-		else if (getAnnotationSupport() != null && getAnnotationSupport().getOpenComment() != null)
-			this.mark = getAnnotationSupport().getOpenComment().getRight();
+		this.mark = mark;
+		var annotations = getAnnotationSupport();
+		var openComment = annotations != null ? annotations.getOpenComment() : null;
+		if (openComment != null) {
+			this.mark = openComment.getRight();
+			if (!change.isVisible(this.mark))
+				expandSupport.reveal(change.getDiffBlocks(), this.mark);
+		}
 
 		this.diffMode = diffMode;
 		if (blame && supportsBlame())
@@ -326,22 +331,15 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 						blameInfo.lastOldCommitHash = null;
 						blameInfo.lastNewCommitHash = null;
 					}
-					int index = params.getParameterValue("param1").toInt();
-					DiffBlock<String> block = change.getDiffBlocks().get(index);
-					var lastContextSizes = expandSupport.getContextSizes(index, block.getElements().size(),
-							change.getDiffBlocks().size());
+					int gapId = params.getParameterValue("param1").toInt();
 					var direction = DiffExpandSupport.Direction.fromString(
 							params.getParameterValue("param2").toString("down"));
-					var contextSizes = expandSupport.expand(index, block.getElements().size(),
-							change.getDiffBlocks().size(), direction);
-					
 					StringBuilder builder = new StringBuilder();
-					expandSupport.appendEquals(builder, index, lastContextSizes, contextSizes,
-							block, change.getDiffBlocks().size(), new ExpandCallbackImpl());
-					
+					expandSupport.expand(builder, change.getDiffBlocks(), gapId, direction, new ExpandCallbackImpl());
+
 					String expanded = Strings.CS.replace(builder.toString(), "\n", "");
 					String script = String.format("onedev.server.blobTextDiff.expand('%s', %d, \"%s\");",
-							getMarkupId(), index, escapeJavaScript(expanded));
+							getMarkupId(), gapId, escapeJavaScript(expanded));
 					target.appendJavaScript(script);
 					break;
 					case "openSelectionPopover":
@@ -350,6 +348,14 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 								params.getParameterValue("param2").toInt());
 						DiffPlanarRange markRange = getRange(params, "param3", "param4", "param5", "param6", "param7");
 						String markUrl = getMarkUrl(markRange);
+						if (markUrl != null && !change.isVisible(markRange)) {
+							// A fresh diff hides expanded lines, so link directly to the selected source.
+							var selection = change.getMark(markRange);
+							var state = new ProjectBlobPage.State(selection.getBlobIdent());
+							state.requestId = PullRequest.idOf(getPullRequest());
+							state.position = BlobRenderer.getSourcePosition(selection.getRange());
+							markUrl = urlFor(ProjectBlobPage.class, ProjectBlobPage.paramsOf(change.getProject(), state)).toString();
+						}
 						boolean whitespaceMismatch = markUrl != null && markRange.isLeftSide()
 								&& !change.displaysOriginalTextForOldRange(markRange);
 						String markedText = markUrl != null && !whitespaceMismatch
@@ -533,7 +539,6 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 		translations.put("whitespace-selection-hint", MessageFormat.format(
 				_T("Switch to “{0}” and select the lines again."), _T("Do not ignore whitespace")));
 		translations.put("selection-crosses-hidden-lines", _T("The selection crosses hidden lines."));
-		translations.put("selection-includes-expanded-lines", _T("The selection includes expanded lines."));
 		translations.put("selection-spans-revisions", _T("The selection starts and ends in different revisions."));
 		translations.put("unable-to-comment-on-synthetic-commit", _T("Unable to comment on synthetic commit"));
 		translations.put("perma-link", _T("Permanent link of this selection")); 
@@ -633,10 +638,7 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 		for (int i=0; i<change.getDiffBlocks().size(); i++) {
 			DiffBlock<String> block = change.getDiffBlocks().get(i);
 			if (block.getOperation() == Operation.EQUAL) {
-				var contextSizes = expandSupport.getContextSizes(i, block.getElements().size(),
-						change.getDiffBlocks().size());
-				expandSupport.appendEquals(builder, i, new DiffExpandSupport.ContextSizes(0, 0), contextSizes,
-						block, change.getDiffBlocks().size(), callback);
+				expandSupport.appendEquals(builder, change.getDiffBlocks(), i, callback);
 			} else if (block.getOperation() == Operation.DELETE) {
 				if (i+1<change.getDiffBlocks().size()) {
 					DiffBlock<String> nextBlock = change.getDiffBlocks().get(i+1);
@@ -787,8 +789,8 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 			builder.append(toHtml(line, null));
 	}
 	
-	private void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, int lastContextSize) {
-		if (lastContextSize != 0)
+	private void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, boolean expanded) {
+		if (expanded)
 			builder.append("<tr class='code expanded'>");
 		else
 			builder.append("<tr class='code original'>");
@@ -1129,8 +1131,8 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 	
 	private class ExpandCallbackImpl implements DiffExpandSupport.ExpandCallback {
 		@Override
-		public void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, int lastContextSize) {
-			BlobTextDiffPanel.this.appendEqual(builder, block, lineIndex, lastContextSize);
+		public void appendEqual(StringBuilder builder, DiffBlock<String> block, int lineIndex, boolean expanded) {
+			BlobTextDiffPanel.this.appendEqual(builder, block, lineIndex, expanded);
 		}
 		
 		@Override

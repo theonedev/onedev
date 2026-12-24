@@ -364,12 +364,10 @@ onedev.server.blobTextDiff = {
 				};
 			}
 
-			const contextRows = "tr.expander, tr.expanded";
-			const $contextRowsBetween = $startTr.nextAll(contextRows).filter($endTr.prevAll(contextRows));
-			if ($contextRowsBetween.hasClass("expander"))
+			$startTr = $start.parent().parent();
+			$endTr = $end.parent().parent();
+			if (!$startTr.is($endTr) && $startTr.nextUntil($endTr, "tr.expander").length)
 				return showInvalidSelection("selection-crosses-hidden-lines");
-			if ($startTr.hasClass("expanded") || $endTr.hasClass("expanded") || $contextRowsBetween.hasClass("expanded"))
-				return showInvalidSelection("selection-includes-expanded-lines");
 			
 			/*
 			 * cursor.line represents line number of selection and cursor.ch represents 
@@ -479,28 +477,15 @@ onedev.server.blobTextDiff = {
 		
 		if (openComment) {
 			$container.data("openComment", openComment);
+			markRange = openComment.range;
 		}
-		var oldComments = annotationInfo.oldAnnotations.comments;
-		for (var line in oldComments) {
-		    if (oldComments.hasOwnProperty(line)) {
-				let oldCommentsOnLine = oldComments[line];
-				for (var i in oldCommentsOnLine) 
-					oldCommentsOnLine[i].range.leftSide = true;
-		    	onedev.server.blobTextDiff.addCommentIndicator($container, true, line, oldCommentsOnLine);
-		    }
-		}
-		var newComments = annotationInfo.newAnnotations.comments;
-		for (var line in newComments) {
-		    if (newComments.hasOwnProperty(line)) {
-				let newCommentsOnLine = newComments[line];
-				for (var i in newCommentsOnLine) 
-					newCommentsOnLine[i].range.leftSide = false;
-		    	onedev.server.blobTextDiff.addCommentIndicator($container, false, line, newCommentsOnLine);
-		    }
-		}
-		
+		$container.data("comments", {
+			old: annotationInfo.oldAnnotations.comments,
+			new: annotationInfo.newAnnotations.comments
+		});
+		this.renderComments($container);
+
 		onedev.server.diffSymbolContext.init($container, symbolContext, translations);
-		onedev.server.blobTextDiff.highlightCommentTrigger($container);				
 		
 		if (markRange) {
 			$container.data("markRange", markRange);
@@ -689,6 +674,11 @@ onedev.server.blobTextDiff = {
 			processBlames(1);
 		}
 		
+		this.renderComments($container);
+		if ($container.data("openComment")) {
+			this.restoreMark($container);
+			onedev.server.revisionDiff.positionComment($container.closest(".revision-diff"));
+		}
 		onedev.server.diffSymbolContext.refresh($container);
 		onedev.server.blobTextDiff.initBlameTooltip(containerId, $expandedTrs.find(">td.blame>a.hash"));
 		onedev.server.blobTextDiff.highlightSyntax($container);
@@ -700,7 +690,13 @@ onedev.server.blobTextDiff = {
 		});
 	},
 	getMarkCells: function($container, {leftSide, fromRow, toRow}) {
-		return [this.getLineCell($container, leftSide, fromRow), this.getLineCell($container, leftSide, toRow)];
+		const $start = this.getLineCell($container, leftSide, fromRow);
+		const $end = this.getLineCell($container, leftSide, toRow);
+		if (!$start.length || !$end.length)
+			return [$(), $()];
+		if (fromRow !== toRow && $start.parent().nextUntil($end.parent(), "tr.expander").length)
+			return [$(), $()];
+		return [$start, $end];
 	},
 	scrollTo: function($container, markRange) {
 		const [$startTd, $endTd] = this.getMarkCells($container, markRange);
@@ -887,10 +883,41 @@ onedev.server.blobTextDiff = {
 			placement: 'auto'
 		});		
 	},
-	addCommentIndicator: function($container, leftSide, line, comments) {
-		var oldOrNew = leftSide?"old":"new";
+	renderComments: function($container) {
+		const comments = $container.data("comments");
+		if (!Object.keys(comments.old).length && !Object.keys(comments.new).length)
+			return;
+
+		for (const hunk of this.getCodeHunks($container)) {
+			for (const side of ["old", "new"]) {
+				const $cells = $(hunk).children(this.getSideCellSelector(side));
+				const lastLine = $cells.last().data(side);
+				for (const cell of $cells) {
+					const line = cell.dataset[side];
+					const onLine = comments[side][line];
+					if (onLine) {
+						// A comment may start in an earlier expansion and end in this one.
+						const visible = onLine.filter(comment => comment.range.toRow <= lastLine);
+						this.updateCommentIndicator($container, side, cell, visible);
+					}
+				}
+			}
+		}
+		this.highlightCommentTrigger($container);
+	},
+	updateCommentIndicator: function($container, oldOrNew, cell, comments) {
+		const leftSide = oldOrNew === "old";
+		const line = cell.dataset[oldOrNew];
+		const $lineNumTd = this.getLineNumForCell($(cell), leftSide);
+		const $previous = $lineNumTd.children(".comment-indicator");
+		if (comments.length === ($previous.data("comments")?.length ?? 0))
+			return;
+		$previous.remove();
 		$container.find("." + oldOrNew + ".comment-popover[data-line='" + line + "']").remove();
-		var $lineNumTd = onedev.server.blobTextDiff.getLineNumTd($container, leftSide, line);
+		if (!comments.length)
+			return;
+		for (const comment of comments)
+			comment.range.leftSide = leftSide;
 		
 		var callback = $container.data("callback");
 		
@@ -978,11 +1005,13 @@ onedev.server.blobTextDiff = {
 				placement: 'auto'
 			});						
 		}
-		$lineNumTd.children(".comment-indicator").remove();
 		$lineNumTd.prepend($indicator);
 	},	
 	getLineNumTd: function($container, leftSide, line) {
-		const $numbers = this.getLineCell($container, leftSide, line).prevAll("td.number");
+		return this.getLineNumForCell(this.getLineCell($container, leftSide, line), leftSide);
+	},
+	getLineNumForCell: function($cell, leftSide) {
+		const $numbers = $cell.prevAll("td.number");
 		return leftSide ? $numbers.last() : $numbers.first();
 	},
 	highlightCommentTrigger: function($container) {
@@ -991,7 +1020,7 @@ onedev.server.blobTextDiff = {
 		if (openComment) {
 			var line = parseInt(openComment.range.fromRow);
 			var $indicator = onedev.server.blobTextDiff.getLineNumTd($container, openComment.range.leftSide, line).children(".comment-indicator");
-			if ($indicator.length != 0) {
+			if ($indicator.length && $indicator.data("comments").some(comment => comment.id === openComment.id)) {
 				var comments = $indicator.data("comments");
 				$indicator.addClass("active");
 				if (comments.length != 1) {
@@ -1010,44 +1039,20 @@ onedev.server.blobTextDiff = {
 		$container.data("openComment", comment);
 		$container.data("markRange", comment.range);
 		
-		var line = parseInt(comment.range.fromRow);		
-		var leftSide = comment.range.leftSide;
-		
-		var $indicator = onedev.server.blobTextDiff.getLineNumTd($container, leftSide, line).children(".comment-indicator");
-		var comments;
-		if ($indicator.length != 0) {
-			comments = $indicator.data("comments");
-		} else {
-			comments = [];
-		} 
-		comments.push(comment);
-		onedev.server.blobTextDiff.addCommentIndicator($container, leftSide, line, comments);
-		onedev.server.blobTextDiff.highlightCommentTrigger($container);				
+		const {leftSide, fromRow} = comment.range;
+		const comments = $container.data("comments")[leftSide ? "old" : "new"];
+		(comments[fromRow] ??= []).push(comment);
+		this.renderComments($container);
 	},
 	onCommentDeleted: function($container) {
 		$(".popover").popover("hide");
-		
-		var openComment = $container.data("openComment");
+		const openComment = $container.data("openComment");
 		if (openComment) {
 			$container.removeData("openComment");
-			
-			var line = parseInt(openComment.range.fromRow);
-			var leftSide = openComment.range.leftSide;
-			var $indicator = onedev.server.blobTextDiff.getLineNumTd($container, leftSide, line).children(".comment-indicator");
-			var comments = $indicator.data("comments");
-			if (comments.length == 1) {
-				$indicator.remove();
-			} else {
-				for (var i in comments) {
-					var each = comments[i];
-					if (each.id == openComment.id) {
-						comments.splice(i, 1);
-						break;
-					}
-				}
-				onedev.server.blobTextDiff.addCommentIndicator($container, leftSide, line, comments);
-			}
-			onedev.server.blobTextDiff.highlightCommentTrigger($container);				
+			const {leftSide, fromRow} = openComment.range;
+			const comments = $container.data("comments")[leftSide ? "old" : "new"];
+			comments[fromRow] = comments[fromRow].filter(comment => comment.id !== openComment.id);
+			this.renderComments($container);
 		}
 	},
 	onCommentOpened: function($container, comment) {
