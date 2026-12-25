@@ -305,7 +305,7 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 	private PullRequest getCommentPullRequest() {
 		var request = context.getPullRequest();
 		if (request != null && request.getProject().equals(context.getProject())
-				&& request.isRelatedCommit(context.getCommit()))
+				&& request.getUpdateNumber(context.getCommit().name()) != 0)
 			return request;
 		return null;
 	}
@@ -1209,7 +1209,7 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 								if (branch != null)
 									bean.setBranch(branch);
 							}
-							new SuggestionApplyModalPanel(target, bean, context.getCommit().name()) {
+							new SuggestionApplyModalPanel(target, bean) {
 
 								@Override
 								protected CodeComment getComment() {

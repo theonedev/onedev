@@ -18,15 +18,15 @@ public class SinceChangesLink extends ViewStateAwarePageLink<Void> {
 	
 	private final Date sinceDate;
 	
-	private final IModel<String> oldCommitModel = new LoadableDetachableModel<>() {
+	private final IModel<Integer> previousUpdate = new LoadableDetachableModel<>() {
 
-        @Override
-        protected String load() {
-            return getPullRequest().getSinceCommitId(sinceDate).name();
-        }
+		@Override
+		protected Integer load() {
+			return getPullRequest().getUpdateNumberBefore(sinceDate);
+		}
 
-    };
-	
+	};
+
 	public SinceChangesLink(String id, IModel<PullRequest> requestModel, Date sinceDate) {
 		super(id, PullRequestChangesPage.class);
 		this.requestModel = requestModel;
@@ -36,10 +36,7 @@ public class SinceChangesLink extends ViewStateAwarePageLink<Void> {
 	@Override
 	public PageParameters getPageParameters() {
 		PullRequest request = getPullRequest();
-		PullRequestChangesPage.State state = new PullRequestChangesPage.State();
-		state.oldCommitHash = oldCommitModel.getObject();
-		state.newCommitHash = request.getLatestUpdate().getHeadCommitHash();
-		return PullRequestChangesPage.paramsOf(request, state);
+		return PullRequestChangesPage.paramsOf(request, previousUpdate.getObject(), request.getUpdates().size());
 	}
 
 	@Override
@@ -65,13 +62,13 @@ public class SinceChangesLink extends ViewStateAwarePageLink<Void> {
 	@Override
 	protected void onConfigure() {
 		super.onConfigure();
-		setVisible(!oldCommitModel.getObject().equals(getPullRequest().getLatestUpdate().getHeadCommitHash()));
+		setVisible(previousUpdate.getObject() < getPullRequest().getUpdates().size());
 	}
 
 	@Override
 	protected void onDetach() {
 		requestModel.detach();
-		oldCommitModel.detach();
+		previousUpdate.detach();
 		
 		super.onDetach();
 	}

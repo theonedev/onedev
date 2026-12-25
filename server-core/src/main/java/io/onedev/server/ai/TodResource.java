@@ -65,6 +65,7 @@ import io.onedev.server.entityreference.BuildReference;
 import io.onedev.server.entityreference.IssueReference;
 import io.onedev.server.entityreference.PullRequestReference;
 import io.onedev.server.git.GitUtils;
+import io.onedev.server.git.service.GitService;
 import io.onedev.server.job.JobAuthorizationContext;
 import io.onedev.server.job.JobService;
 import io.onedev.server.model.Build;
@@ -112,7 +113,6 @@ import io.onedev.server.service.PullRequestCommentService;
 import io.onedev.server.service.PullRequestLabelService;
 import io.onedev.server.service.PullRequestReviewService;
 import io.onedev.server.service.PullRequestService;
-import io.onedev.server.service.PullRequestUpdateService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.service.UserService;
@@ -141,6 +141,9 @@ public class TodResource {
     
     @Inject
     private ProjectService projectService;
+
+    @Inject
+    private GitService gitService;
 
     @Inject
     private LinkSpecService linkSpecService;
@@ -174,9 +177,6 @@ public class TodResource {
 
     @Inject
     private PullRequestReviewService pullRequestReviewService;
-
-    @Inject
-    private PullRequestUpdateService pullRequestUpdateService;
 
     @Inject
     private PullRequestLabelService pullRequestLabelService;
@@ -1122,6 +1122,27 @@ public class TodResource {
         return PullRequestHelper.getDetail(currentProject, pullRequest);
     }
 
+    @Path("/get-pull-request-diff")
+    @GET
+    @Produces(MediaType.TEXT_PLAIN + "; charset=UTF-8")
+    public String getPullRequestDiff(
+                @QueryParam("currentProject") String currentProjectPath,
+                @QueryParam("reference") @NotNull String pullRequestReference,
+                @QueryParam("sinceUpdate") int sinceUpdate,
+                @QueryParam("untilUpdate") Integer untilUpdate,
+                @QueryParam("forCodeReview") boolean forCodeReview) {
+        if (SecurityUtils.getUser() == null)
+            throw new UnauthenticatedException();
+
+        var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
+        var request = getPullRequest(currentProject, pullRequestReference);
+        var comparison = request.getUpdateComparison(sinceUpdate,
+                untilUpdate != null ? untilUpdate : request.getUpdates().size());
+        var project = request.getProject();
+        return gitService.getPatch(project, comparison.base().commit(), ObjectId.fromString(comparison.newCommitHash()),
+                forCodeReview ? project.findExcludedAiReviewFiles() : null);
+    }
+
     @Path("/get-pull-request-comments")
     @GET
     public List<Map<String, Object>> getPullRequestComments(
@@ -1469,36 +1490,39 @@ public class TodResource {
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> approvePullRequest(
-                @QueryParam("updateId") @NotNull Long updateId,
+                @QueryParam("currentProject") String currentProjectPath,
+                @QueryParam("reference") @NotNull String pullRequestReference,
+                @QueryParam("updateNumber") @NotNull Integer updateNumber,
                 @Nullable TodPost post) {
-        return reviewPullRequest(updateId, true, post);
+        return reviewPullRequest(currentProjectPath, pullRequestReference, updateNumber, true, post);
     }
 
     @Path("/request-changes-on-pull-request")
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> requestChangesOnPullRequest(
-                @QueryParam("updateId") @NotNull Long updateId,
+                @QueryParam("currentProject") String currentProjectPath,
+                @QueryParam("reference") @NotNull String pullRequestReference,
+                @QueryParam("updateNumber") @NotNull Integer updateNumber,
                 @Nullable TodPost post) {
-        return reviewPullRequest(updateId, false, post);
+        return reviewPullRequest(currentProjectPath, pullRequestReference, updateNumber, false, post);
     }
 
-    private Map<String, Object> reviewPullRequest(Long updateId, boolean approved, @Nullable TodPost post) {
+    private Map<String, Object> reviewPullRequest(@Nullable String currentProjectPath, String pullRequestReference,
+                                                  int updateNumber, boolean approved, @Nullable TodPost post) {
         var subject = SecurityUtils.getSubject();
         if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
-        var update = pullRequestUpdateService.get(updateId);
-        if (update == null)
-            throw new NotFoundException("Pull request update not found: " + updateId);
-
-        var request = update.getRequest();
+        var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
+        var request = getPullRequest(currentProject, pullRequestReference);
+        var update = request.getUpdate(updateNumber);
         pullRequestReviewService.submitDecision(subject, update, approved, () -> {
             if (post == null)
                 return null;
             var summary = post.commentMarkdown(request, null, PullRequestComment.MAX_CONTENT_LEN);
             return isBlank(summary)? null : summary;
         });
-        return PullRequestHelper.getIdentity(null, request);
+        return PullRequestHelper.getIdentity(currentProject, request);
     }
 
     @Path("/merge-pull-request")

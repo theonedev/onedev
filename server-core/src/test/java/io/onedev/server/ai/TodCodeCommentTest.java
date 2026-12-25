@@ -23,7 +23,6 @@ import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.OneDev;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.git.BlobIdent;
-import io.onedev.server.git.ComparisonBase;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.Project;
@@ -67,13 +66,11 @@ class TodCodeCommentTest {
 
 	@Test
 	void allowsReviewCommentsOnChangedAndUnchangedFilesAtHead() {
-		var base = ObjectId.fromString("a".repeat(40));
 		var head = ObjectId.fromString("b".repeat(40));
 		var request = mock(PullRequest.class);
 		var update = mock(PullRequestUpdate.class);
 		var target = mock(Project.class);
 		when(request.getProject()).thenReturn(target);
-		when(request.getComparisonBase()).thenReturn(new ComparisonBase(base, true));
 		when(request.getLatestUpdate()).thenReturn(update);
 		when(update.getHeadCommitId()).thenReturn(head);
 		when(request.getChangedFiles()).thenReturn(List.of("app.java"));
@@ -87,7 +84,7 @@ class TodCodeCommentTest {
 			app.when(() -> OneDev.getInstance(CodeCommentService.class)).thenReturn(comments);
 			var saved = PullRequestHelper.addCodeComment(request, user, "app.java", 50, 52, post);
 			assertEquals(Mark.of(head.name(), "app.java", new PlanarRange(49, 0, 51, 4)), saved.getMark());
-			assertEquals(base, saved.getCompareContext().getOldCommitId());
+			assertEquals(ObjectId.zeroId(), saved.getCompareContext().getOldCommitId());
 			assertEquals(head, saved.getCompareContext().getNewCommitId());
 			var unchanged = PullRequestHelper.addCodeComment(request, user, "other.java", 50, 52, post);
 			assertEquals(Mark.of(head.name(), "other.java", new PlanarRange(49, 0, 51, 4)), unchanged.getMark());

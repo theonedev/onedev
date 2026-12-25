@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import io.onedev.server.model.*;
 import io.onedev.server.model.support.CompareContext;
 import org.eclipse.jgit.lib.FileMode;
+import org.eclipse.jgit.lib.ObjectId;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,7 +25,6 @@ import io.onedev.server.model.support.Mark;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.util.diff.WhitespaceOption;
-import io.onedev.server.util.patternset.PatternSet;
 import org.jspecify.annotations.Nullable;
 
 public class PullRequestHelper {
@@ -79,20 +79,17 @@ public class PullRequestHelper {
         }
         var preview = open ? pullRequest.getCurrentMergePreview() : null;
         data.put("hasMergeConflicts", preview != null && preview.getMergeCommitHash() == null);
-        data.put("updates", pullRequest.getSortedUpdates().stream().map(update -> Map.of(
-                "id", update.getId(),
-                "date", update.getDate(),
-                "headCommitHash", update.getHeadCommitHash(),
-                "targetHeadCommitHash", update.getTargetHeadCommitHash())).toList());
+        var updates = new ArrayList<Map<String, Object>>();
+        for (var update : pullRequest.getSortedUpdates()) {
+            updates.add(Map.of(
+                    "number", updates.size() + 1,
+                    "date", update.getDate(),
+                    "headCommitHash", update.getHeadCommitHash(),
+                    "targetHeadCommitHash", update.getTargetHeadCommitHash()));
+        }
+        data.put("updates", updates);
         data.put("baseCommitHash", pullRequest.getComparisonBase().commit().name());
         data.put("headCommitHash", pullRequest.getLatestUpdate().getHeadCommitHash());
-        var excludedFiles = pullRequest.getProject().findExcludedAiReviewFiles();
-        if (excludedFiles != null) {
-            var rules = PatternSet.parse(excludedFiles);
-            data.put("reviewExclusions", Map.of(
-                    "patterns", rules.getIncludes().isEmpty() ? List.of("**") : rules.getIncludes(),
-                    "exceptions", rules.getExcludes()));
-        }
         data.put("assignees", pullRequest.getAssignees().stream().map(User::getName).collect(Collectors.toList()));
         var reviews = new ArrayList<Map<String, Object>>();
         for (var review : pullRequest.getReviews()) {
@@ -101,9 +98,9 @@ public class PullRequestHelper {
             var reviewMap = new HashMap<String, Object>();
             reviewMap.put("reviewer", review.getUser().getName());
             reviewMap.put("status", review.getStatus());
-            var update = review.getUpdate();
-            if (update != null)
-                reviewMap.put("updateId", update.getId());
+            var updateNumber = review.getUpdateNumber();
+            if (updateNumber != null)
+                reviewMap.put("updateNumber", updateNumber);
             reviews.add(reviewMap);
         }        
         data.put("reviews", reviews);
@@ -165,8 +162,7 @@ public class PullRequestHelper {
         var compareContext = new CompareContext();
         compareContext.setPullRequest(pullRequest);
         // Unchanged files have no diff entry, so open them in the source view at the head.
-        var oldCommitId = pullRequest.getChangedFiles().contains(filePath)
-                ? pullRequest.getComparisonBase().commit() : newCommitId;
+        var oldCommitId = pullRequest.getChangedFiles().contains(filePath) ? ObjectId.zeroId() : newCommitId;
         compareContext.setOldCommitHash(oldCommitId.name());
         compareContext.setNewCommitHash(newCommitId.name());
         comment.setCompareContext(compareContext);

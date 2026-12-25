@@ -97,6 +97,14 @@ public class PullRequestUpdate extends AbstractEntity {
 		return request.getTargetProject().getRevCommit(ObjectId.fromString(getHeadCommitHash()), true);
 	}
 
+	/**
+	 * Find the effective comparison base between this update's head and the specified
+	 * target commit, considering target tips recorded through this update.
+	 * The base may be a synthetic commit combining multiple merge bases.
+	 *
+	 * @return the comparison base, or {@code null} if no common ancestor exists
+	 *         with the specified target or any recorded tip
+	 */
 	public @Nullable ComparisonBase getComparisonBase(ObjectId target) {
 		if (!target.equals(comparisonTarget)) {
 			var project = request.getProject();

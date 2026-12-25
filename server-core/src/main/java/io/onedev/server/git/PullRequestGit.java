@@ -79,6 +79,29 @@ public final class PullRequestGit {
 		}
 	}
 
+	/**
+	 * Replay the previously reviewed tree onto the new target base. For conflicting paths
+	 * keep the previous version so the reviewer can see the actual resolution.
+	 */
+	public static ComparisonBase getIncrementalComparisonBase(Repository repository, ObjectId oldBase, ObjectId oldHead,
+			ObjectId newBase, ComparisonBase.Cache cache) throws IOException {
+		var bases = List.of(oldBase, newBase);
+		var cached = cache.get(bases, oldHead);
+		if (cached != null && repository.getObjectDatabase().has(cached.commit()))
+			return cached;
+		try (var walk = new RevWalk(repository); var inserter = repository.newObjectInserter()) {
+			var previous = walk.parseCommit(oldHead);
+			var conflicts = new HashSet<String>();
+			var tree = GitUtils.mergeTree(repository, inserter, oldBase, newBase, oldHead, previous, conflicts);
+			var commit = insertCommit(inserter, tree, List.of(newBase), previous.getAuthorIdent(),
+					previous.getCommitterIdent(), "Pull request update comparison base", null);
+			inserter.flush();
+			var base = new ComparisonBase(commit, conflicts.isEmpty(), true);
+			cache.put(bases, oldHead, base);
+			return base;
+		}
+	}
+
 	private static List<ObjectId> getBestMergeBases(RevWalk walk, ObjectId left, ObjectId right) throws IOException {
 		walk.reset();
 		walk.setRevFilter(RevFilter.MERGE_BASE);

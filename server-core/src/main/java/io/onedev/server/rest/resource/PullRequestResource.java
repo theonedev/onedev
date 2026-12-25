@@ -80,9 +80,6 @@ public class PullRequestResource {
 	private PullRequestReviewService pullRequestReviewService;
 
 	@Inject
-	private PullRequestUpdateService pullRequestUpdateService;
-
-	@Inject
 	private PullRequestAssignmentService pullRequestAssignmentService;
 	
 	@Inject
@@ -162,8 +159,8 @@ public class PullRequestResource {
     	return pullRequest.getReviews().stream()
     			.filter(it-> it.getStatus() != Status.EXCLUDED)
 				.map(it-> {
-					var map = objectMapper.convertValue(it, typeReference); 
-					map.remove("id"); 
+					var map = objectMapper.convertValue(it, typeReference);
+					map.remove("id");
 					return map;
 				}).collect(toList());
     }
@@ -182,6 +179,7 @@ public class PullRequestResource {
 		var reviews = new ArrayList<Map<String, Object>>();
 		var map = ApiHelpUtils.getExampleMap(PullRequestReview.class, ValueInfo.Origin.READ_BODY);
 		map.remove("id");
+		map.put("updateNumber", 1);
 		reviews.add(map);
 		return reviews;
 	}
@@ -216,15 +214,29 @@ public class PullRequestResource {
     	return pullRequest.getWatches();
     }
 	
-	@Api(order=700)
+	@Api(order=700, description="Updates are ordered from oldest to newest. Update numbers start at 1.",
+			exampleProvider="getUpdatesExample")
 	@Path("/{requestId}/updates")
-    @GET
-    public Collection<PullRequestUpdate> getUpdates(@PathParam("requestId") Long requestId) {
-		PullRequest pullRequest = pullRequestService.load(requestId);
-    	if (!SecurityUtils.canReadCode(pullRequest.getProject())) 
-			throw new UnauthorizedException();
-    	return pullRequest.getSortedUpdates();
-    }
+	@GET
+	public List<Map<String, Object>> getUpdates(@PathParam("requestId") Long requestId) {
+		var updates = new ArrayList<Map<String, Object>>();
+		var typeReference = new TypeReference<HashMap<String, Object>>() {};
+		for (var update : getPullRequest(requestId).getSortedUpdates()) {
+			var map = objectMapper.convertValue(update, typeReference);
+			map.remove("id");
+			map.put("number", updates.size() + 1);
+			updates.add(map);
+		}
+		return updates;
+	}
+
+	@SuppressWarnings("unused")
+	private static List<Map<String, Object>> getUpdatesExample() {
+		var map = ApiHelpUtils.getExampleMap(PullRequestUpdate.class, ValueInfo.Origin.READ_BODY);
+		map.remove("id");
+		map.put("number", 1);
+		return List.of(map);
+	}
 	
 	@Api(order=800)
 	@Path("/{requestId}/current-builds")
@@ -371,26 +383,28 @@ public class PullRequestResource {
 	}
 
 	@Api(order=1425)
-	@Path("/{updateId}/approve")
+	@Path("/{requestId}/updates/{updateNumber}/approve")
 	@POST
-	public Response approve(
-			@PathParam("updateId") @Api(description="ID of the pull request update reviewed") Long updateId, String note) {
-		return review(updateId, true, note);
+	public Response approve(@PathParam("requestId") Long requestId,
+			@PathParam("updateNumber") @Api(description="One-based number of the reviewed update") int updateNumber,
+			String note) {
+		return review(requestId, updateNumber, true, note);
 	}
 
 	@Api(order=1450)
-	@Path("/{updateId}/request-for-changes")
+	@Path("/{requestId}/updates/{updateNumber}/request-for-changes")
 	@POST
-	public Response requestForChanges(
-			@PathParam("updateId") @Api(description="ID of the pull request update reviewed") Long updateId, String note) {
-		return review(updateId, false, note);
+	public Response requestForChanges(@PathParam("requestId") Long requestId,
+			@PathParam("updateNumber") @Api(description="One-based number of the reviewed update") int updateNumber,
+			String note) {
+		return review(requestId, updateNumber, false, note);
 	}
 
-	private Response review(Long updateId, boolean approved, @Nullable String note) {
+	private Response review(Long requestId, int updateNumber, boolean approved, @Nullable String note) {
 		var subject = SecurityUtils.getSubject();
 		if (SecurityUtils.getUser(subject) == null)
 			throw new UnauthorizedException();
-		var update = pullRequestUpdateService.load(updateId);
+		var update = getPullRequest(requestId).getUpdate(updateNumber);
 		pullRequestReviewService.submitDecision(subject, update, approved, () -> StringUtils.trimToNull(note));
 		return Response.ok().build();
 	}

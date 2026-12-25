@@ -15,4 +15,6 @@ public interface PullRequestInfoService {
 
 	/** Local to the active project server where the Git calculation runs. */
 	ComparisonBase.Cache getComparisonBaseCache(Long projectId);
+
+	ComparisonBase.Cache getIncrementalComparisonBaseCache(Long projectId);
 }

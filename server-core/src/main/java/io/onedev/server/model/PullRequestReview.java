@@ -13,8 +13,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.rest.annotation.Immutable;
 
 @Entity
@@ -49,7 +52,7 @@ public class PullRequestReview extends AbstractEntity {
 	private Status status = Status.PENDING;
 	
 	@ManyToOne(fetch=FetchType.LAZY)
-	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
+	@JsonIgnore
 	private PullRequestUpdate update;
 
 	/** The update on which this reviewer last approved or requested changes. */
@@ -60,6 +63,14 @@ public class PullRequestReview extends AbstractEntity {
 
 	public void setUpdate(PullRequestUpdate update) {
 		this.update = update;
+	}
+
+	@Api(description="One-based number of the last update reviewed, omitted if no decision has been submitted")
+	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	@Nullable
+	public Integer getUpdateNumber() {
+		return update != null ? request.getUpdateNumber(update) : null;
 	}
 
 	public User getUser() {

@@ -80,7 +80,8 @@ public abstract class CommentableOperationPanel extends OperationPanel {
 		if (previous.equals(latest)) {
 			super.onSubmit(target);
 		} else {
-			var params = PullRequestChangesPage.paramsOf(request, previous.getHeadCommitHash(), latest.getHeadCommitHash());
+			var updates = request.getSortedUpdates();
+			var params = PullRequestChangesPage.paramsOf(request, updates.indexOf(previous) + 1, updates.size());
 			var url = RequestCycle.get().urlFor(PullRequestChangesPage.class, params);
 			getForm().warn(String.format("There are <a href='%s'>new commits</a> in this pull request",
 					HtmlEscape.escapeHtml5(url.toString())));

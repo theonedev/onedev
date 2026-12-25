@@ -11,10 +11,11 @@ public class CompareContextData implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Api(description="Full old commit hash, or all zeros for an empty repository state")
+	@Api(description="Full old commit hash. For a pull request diff, use 40 zeros to start at the selected "
+			+ "update's comparison base or an earlier update head for incremental changes.")
 	private String oldCommitHash;
 
-	@Api(description="Full new commit hash")
+	@Api(description="Full new commit hash. For a pull request, use an update head.")
 	private String newCommitHash;
 
 	@Api(description="Optional pull request id")

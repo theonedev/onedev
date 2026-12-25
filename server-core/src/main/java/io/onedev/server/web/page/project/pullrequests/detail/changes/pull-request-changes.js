@@ -1,59 +1,62 @@
 onedev.server.requestChanges = {
-	initCommitSelector: function(callback, baseCommit, fromIndex, toIndex) {
-		var $commits = $(".commits-selector ul a");
-		if (fromIndex!=undefined && toIndex!=undefined) 
-			$commits.slice(fromIndex, toIndex+1).addClass("selected");
-			
-		fromIndex = toIndex = undefined;
-			
-		function onSelectionChanged() {
-			var oldCommit;
-			if (fromIndex == 0)
-				oldCommit = baseCommit;
-			else
-				oldCommit = $($(".commits-selector ul li").get(fromIndex-1)).data("hash");
-			var newCommit = $($(".commits-selector ul li").get(toIndex)).data("hash");
-			callback(oldCommit, newCommit);
+	initUpdateSelector: function(callback, fromIndex, toIndex) {
+		const $selector = $(".updates-selector");
+		const $rows = $selector.find("ul li");
+		const $updates = $rows.children("button");
+		const $selectRange = $selector.find(".select-range");
+		const $cancelRange = $selector.find(".cancel-range");
+		let anchor;
+
+		function highlight(from, to) {
+			$updates.attr("aria-pressed", "false");
+			$updates.slice(from, to + 1).attr("aria-pressed", "true");
 		}
-		
-		$commits.mouseover(function(e) {
-			if (e.shiftKey) {
-				if (fromIndex != undefined) {
-					$commits.removeClass("shift-selected");
-					var index = $commits.index(this);
-					if (fromIndex < index) 
-						$commits.slice(fromIndex, index+1).addClass("shift-selected");
-					else 
-						$commits.slice(index, fromIndex+1).addClass("shift-selected");
-				}
+
+		function startRange(index) {
+			anchor = index;
+			$selector.addClass("selecting-range");
+			$selector.find(".first-update").toggle(anchor === undefined);
+			$selector.find(".last-update").toggle(anchor !== undefined);
+			if (anchor === undefined) {
+				$updates.attr("aria-pressed", "false");
+				$cancelRange.trigger("focus");
 			} else {
-				$commits.removeClass("shift-selected");
-				if (fromIndex != undefined)
-					$commits.eq(fromIndex).addClass("shift-selected");
+				$updates.eq(anchor).addClass("range-start");
+				highlight(anchor, anchor);
+			}
+		}
+
+		function cancelRange() {
+			anchor = undefined;
+			$selector.removeClass("selecting-range");
+			$updates.removeClass("range-start");
+			highlight(fromIndex, toIndex);
+			$selectRange.trigger("focus");
+		}
+
+		highlight(fromIndex, toIndex);
+		$selectRange.toggle($updates.length > 1).on("click", function() {
+			startRange();
+		});
+		$cancelRange.on("click", cancelRange);
+
+		$rows.on("mouseenter focusin", function() {
+			if (anchor !== undefined) {
+				const index = $rows.index(this);
+				highlight(Math.min(anchor, index), Math.max(anchor, index));
 			}
 		});
-		
-		$commits.click(function(e) {
-			var index = $commits.index(this);
-			if (e.shiftKey) {
-				if (fromIndex == undefined) { 
-					fromIndex = index;
-					$(this).addClass("shift-selected");
-				} else if (fromIndex == index) {
-					fromIndex = undefined;
-					$(this).removeClass("shift-selected");
-				} else {
-					if (fromIndex < index) {
-						toIndex = index;
-					} else {
-						toIndex = fromIndex;
-						fromIndex = index;
-					}
-					onSelectionChanged();						
-				}
+		$updates.on("click", function(event) {
+			const index = $updates.index(this);
+			if (anchor !== undefined) {
+				if (anchor === index)
+					cancelRange();
+				else
+					callback(Math.min(anchor, index), Math.max(anchor, index));
+			} else if ($selector.hasClass("selecting-range") || (event.shiftKey && $updates.length > 1)) {
+				startRange(index);
 			} else {
-				fromIndex = toIndex = index;
-				onSelectionChanged();
+				callback(index, index);
 			}
 		});
 	}

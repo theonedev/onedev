@@ -1,34 +1,63 @@
 .PullRequestChangesPage>body>.main {
 	min-width: 768px;
 }
-.commits-selector ul a {
-	text-decoration: none;
-	display: block;
-	padding: 0.5rem 1rem;
-	white-space: nowrap;
+.updates-selector .update-actions {
+	display: grid;
+}
+.updates-selector .update-actions > div {
+	grid-area: 1 / 1;
+}
+.updates-selector:not(.selecting-range) .range-actions,
+.updates-selector.selecting-range .links {
+	visibility: hidden;
+}
+.updates-selector .btn:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+}
+.updates-selector ul {
+	display: grid;
+	grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
+}
+.updates-selector ul li {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+}
+.updates-selector ul button {
+	display: grid;
+	grid-column: 1 / -2;
+	grid-template-columns: subgrid;
+	padding: .5rem 1rem;
+	font: inherit;
 	font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
 	color: var(--gray-dark);
 }
-.dark-mode .commits-selector ul a {
+.dark-mode .updates-selector ul button {
 	color: var(--dark-mode-light-gray);
 }
-.commits-selector ul a:hover {
+.updates-selector ul a:hover,
+.updates-selector ul a:focus {
+	color: var(--primary);
+}
+.updates-selector ul button.range-start {
+	box-shadow: inset 3px 0 var(--primary) !important;
+}
+.updates-selector ul li:hover {
 	background: var(--light);
-	color: var(--gray-dark) !important;
 }
-.dark-mode .commits-selector ul a:hover {
+.dark-mode .updates-selector ul li:hover {
 	background: var(--dark-mode-light-dark);
-	color: var(--dark-mode-light-gray) !important;
 }
-.commits-selector ul a.selected, .commits-selector ul a.selected:hover {
-	background: var(--light-warning);	
+.updates-selector ul li:not(:hover):has(> button[aria-pressed=true]) {
+	background: var(--light-warning);
 }
-.dark-mode .commits-selector ul a.selected, .dark-mode .commits-selector ul a.selected:hover {
-	background: var(--dark-mode-light-warning);	
+.dark-mode .updates-selector ul li:not(:hover):has(> button[aria-pressed=true]) {
+	background: var(--dark-mode-light-warning);
 }
-.commits-selector ul a.shift-selected, .commits-selector ul a.shift-selected:hover {
-	background: var(--light-primary);	
+.updates-selector.selecting-range ul li:has(> button[aria-pressed=true]) {
+	background: var(--light-primary);
 }
-.dark-mode .commits-selector ul a.shift-selected, .dark-mode .commits-selector ul a.shift-selected:hover {
-	background: var(--dark-mode-light-primary);	
+.dark-mode .updates-selector.selecting-range ul li:has(> button[aria-pressed=true]) {
+	background: var(--dark-mode-light-primary);
 }

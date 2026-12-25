@@ -77,7 +77,6 @@ import io.onedev.server.job.JobAuthorizationContextAware;
 import io.onedev.server.model.Build;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Project;
-import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.security.SecurityUtils;
@@ -247,7 +246,6 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 
 		BlobIdent blobIdent = new BlobIdent(getCommit().name(), null, FileMode.TYPE_TREE);
 		ProjectBlobPage.State browseState = new ProjectBlobPage.State(blobIdent);
-		browseState.requestId = PullRequest.idOf(getPullRequest());
 		PageParameters params = ProjectBlobPage.paramsOf(projectModel.getObject(), browseState);
 		add(new ViewStateAwarePageLink<Void>("browseCode", ProjectBlobPage.class, params));
 		
@@ -753,11 +751,6 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 				return projectModel.getObject();
 			}
 
-			@Override
-			protected PullRequest getPullRequest() {
-				return CommitDetailPage.this.getPullRequest();
-			}
-
 		};
 		revisionDiff.setOutputMarkupId(true);
 		if (target != null) {
@@ -1019,12 +1012,6 @@ public class CommitDetailPage extends ProjectPage implements RevisionAnnotationS
 		if (build == null || !getProject().equals(build.getProject()) || !build.getCommitId().equals(getCommit()))
 			throw new EntityNotFoundException("Build not found for this commit");
 		return build;
-	}
-
-	@Nullable
-	private PullRequest getPullRequest() {
-		var build = getBuild();
-		return build != null ? build.getRequest() : null;
 	}
 
 	@Override

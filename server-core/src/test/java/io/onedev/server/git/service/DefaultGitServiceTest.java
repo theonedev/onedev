@@ -46,6 +46,8 @@ import io.onedev.server.git.AbstractGitTest;
 import io.onedev.server.git.Blob;
 import io.onedev.server.git.BlobContent;
 import io.onedev.server.git.BlobEdits;
+import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.Submodule;
 import io.onedev.server.git.exception.BlobEditException;
 import io.onedev.server.git.exception.NotTreeException;
@@ -53,6 +55,9 @@ import io.onedev.server.git.exception.ObjectAlreadyExistsException;
 import io.onedev.server.git.exception.ObsoleteCommitException;
 import io.onedev.server.git.hook.GitPreReceiveChecker;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.PullRequest;
+import io.onedev.server.model.PullRequestUpdate;
+import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.administration.GpgSetting;
 import io.onedev.server.model.support.code.BranchProtection;
@@ -63,6 +68,7 @@ import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.service.impl.DefaultProjectService;
+import io.onedev.server.xodus.PullRequestInfoService;
 
 public class DefaultGitServiceTest extends AbstractGitTest {
 
@@ -117,6 +123,56 @@ public class DefaultGitServiceTest extends AbstractGitTest {
 		FieldUtils.writeField(projectService, "preReceiveCheckers", Set.of(checkers), true);
 		when(projectService.checkBranchUpdate(any(), any(), any(), any(), any(), any())).thenCallRealMethod();
 		return subject;
+	}
+
+	@Test
+	void reopensIncrementalCommentAfterAnotherForcePush() throws Exception {
+		var info = mock(PullRequestInfoService.class);
+		when(info.getIncrementalComparisonBaseCache(1L)).thenReturn(mock(ComparisonBase.Cache.class));
+		FieldUtils.writeField(gitService, "pullRequestInfoService", info, true);
+		when(AppLoader.getInstance(GitService.class)).thenReturn(gitService);
+		when(AppLoader.getInstance(ProjectService.class)).thenReturn(projectService);
+		var project = new Project();
+		project.setId(1L);
+		when(projectService.load(1L)).thenReturn(project);
+		var request = new PullRequest();
+		request.setId(1L);
+		request.setTargetProject(project);
+		request.setTargetBranch("main");
+
+		var base = ObjectId.fromString(addFileAndCommit("base", "base", "Base"));
+		var reviewed = ObjectId.fromString(addFileAndCommit("feature", "reviewed", "Feature"));
+		addUpdate(request, base, reviewed);
+		git.checkout().setName(base.name()).call();
+		var target = ObjectId.fromString(addFileAndCommit("target", "unrelated", "Advance main"));
+		project.cacheObjectId("refs/heads/main", target);
+		addFileAndCommit("feature", "reviewed", "Rebase feature");
+		var head = ObjectId.fromString(addFileAndCommit("fix", "fix", "Address feedback"));
+		addUpdate(request, target, head);
+
+		var context = new CompareContext();
+		context.setPullRequest(request);
+		context.setOldCommitHash(reviewed.name());
+		context.setNewCommitHash(head.name());
+		// The target has already incorporated the fix by the time this comparison is opened.
+		project.cacheObjectId("refs/heads/main", head);
+		var left = context.getEffectiveComparisonBase();
+		assertTrue(left.synthetic());
+		assertEquals(List.of("fix"), List.copyOf(GitUtils.getChangedFiles(git.getRepository(), left.commit(), head)));
+
+		git.checkout().setName(target.name()).call();
+		addUpdate(request, target, ObjectId.fromString(addFileAndCommit("other", "other", "Replace branch")));
+		assertEquals(left, context.getEffectiveComparisonBase());
+		assertEquals(reviewed, context.getOldCommitId());
+	}
+
+	private void addUpdate(PullRequest request, ObjectId target, ObjectId head) {
+		var update = new PullRequestUpdate();
+		update.setId(request.getUpdates().size() + 1L);
+		update.setRequest(request);
+		update.recordTarget(target);
+		update.setHeadCommitHash(head.name());
+		request.getUpdates().add(update);
 	}
 
 	@Test

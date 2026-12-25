@@ -33,6 +33,7 @@ import static io.onedev.server.web.translation.Translation._T;
 import static java.lang.ThreadLocal.withInitial;
 
 import java.io.Serial;
+import java.io.Serializable;
 import java.text.MessageFormat;
 import java.util.*;
 import java.util.function.Predicate;
@@ -56,6 +57,8 @@ import io.onedev.server.OneDev;
 import io.onedev.server.attachment.AttachmentStorageSupport;
 import io.onedev.server.entityreference.EntityReference;
 import io.onedev.server.entityreference.PullRequestReference;
+import io.onedev.server.exception.NotAcceptableException;
+import io.onedev.server.exception.UnrelatedPullRequestHistoryException;
 import io.onedev.server.git.ComparisonBase;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.service.CommitMessageError;
@@ -435,6 +438,8 @@ public class PullRequest extends ProjectBelonging
 
 	private transient PullRequestUpdate prefetchedLatestUpdate;
 
+	private transient List<PullRequestUpdate> sortedUpdates;
+
 	private transient List<RevCommit> commits;
 
 	private transient Map<PullRequestUpdate, List<RevCommit>> commitsByUpdate;
@@ -456,6 +461,7 @@ public class PullRequest extends ProjectBelonging
 	@PostLoad
 	private void clearCachedChecks() {
 		prefetchedLatestUpdate = null;
+		sortedUpdates = null;
 		mergedIntoTarget = null;
 		participants = null;
 		assignees = null;
@@ -742,18 +748,13 @@ public class PullRequest extends ProjectBelonging
 		return getPullRequestService().getCurrentMergePreview(this);
 	}
 	
-	/**
-	 * Get list of sorted updates.
-	 * 
-	 * @return 
-	 * 			list of sorted updates ordered by id
-	 */
+	/** Updates in ID order, shared by all update links rendered for this request. */
 	public List<PullRequestUpdate> getSortedUpdates() {
-		List<PullRequestUpdate> sortedUpdates = new ArrayList<>(updates);
-		Collections.sort(sortedUpdates);
+		if (sortedUpdates == null || sortedUpdates.size() != updates.size())
+			sortedUpdates = updates.stream().sorted().toList();
 		return sortedUpdates;
 	}
-	
+
 	public List<PullRequestReview> getSortedReviews() {
 		List<PullRequestReview> sortedReviews = new ArrayList<>(getReviews());
 		Collections.sort(sortedReviews, new Comparator<PullRequestReview>() {
@@ -1138,30 +1139,92 @@ public class PullRequest extends ProjectBelonging
 		return groups;
 	}
 
-	public ObjectId getSinceCommitId(Date sinceDate) {
-		var lastVisitedCommitId = getComparisonBase().commit();
-		for (PullRequestUpdate update: getSortedUpdates()) {
-			if (update.getDate().before(sinceDate))
-				lastVisitedCommitId = update.getHeadCommitId();
+	public PullRequestUpdate getUpdate(int updateNumber) {
+		var updates = getSortedUpdates();
+		if (updateNumber < 1 || updateNumber > updates.size())
+			throw new NotAcceptableException("Invalid pull request update number: " + updateNumber);
+		return updates.get(updateNumber - 1);
+	}
+
+	public int getUpdateNumber(PullRequestUpdate update) {
+		return getSortedUpdates().indexOf(update) + 1;
+	}
+
+	/** One-based update number, or zero for the comparison base. */
+	public int getUpdateNumberBefore(Date date) {
+		var updates = getSortedUpdates();
+		for (int i = updates.size(); i > 0; i--) {
+			if (updates.get(i - 1).getDate().before(date))
+				return i;
 		}
-		return getComparisonBaseCommit(lastVisitedCommitId);
+		return 0;
 	}
 
-	public ObjectId getComparisonBaseCommit(ObjectId previousHead) {
-		var comparisonBase = getComparisonBase().commit();
-		if (previousHead.equals(comparisonBase))
-			return previousHead;
-		var mergeBase = getGitService().getMergeBase(
-				getProject(), previousHead,
-				getProject(), getLatestUpdate().getHeadCommitId());
-		if (mergeBase != null && isRelatedCommit(mergeBase))
-			return mergeBase;
+	/** Return the newest matching update number, or zero if the commit is not an update head. */
+	public int getUpdateNumber(String headCommitHash) {
+		return getUpdateNumber(getSortedUpdates(), headCommitHash);
+	}
+
+	private static int getUpdateNumber(List<PullRequestUpdate> updates, String headCommitHash) {
+		for (int i = updates.size(); i > 0; i--) {
+			if (updates.get(i - 1).getHeadCommitHash().equals(headCommitHash))
+				return i;
+		}
+		return 0;
+	}
+
+	/** One-based update numbers in (sinceUpdate, untilUpdate]. A start of zero represents the PR base. */
+	public record UpdateRange(int sinceUpdate, int untilUpdate) {}
+
+	/** Resolve a stored comment to the newest matching heads. A zero old id denotes the PR base. */
+	public UpdateRange getUpdateRange(String oldCommitHash, String newCommitHash) {
+		var updates = getSortedUpdates();
+		int untilUpdate = getUpdateNumber(updates, newCommitHash);
+		if (untilUpdate == 0)
+			throw new NotAcceptableException("New commit is not a pull request update head");
+		if (oldCommitHash.equals(ObjectId.zeroId().name()))
+			return new UpdateRange(0, untilUpdate);
+		int sinceUpdate = getUpdateNumber(updates.subList(0, untilUpdate - 1), oldCommitHash);
+		if (sinceUpdate == 0)
+			throw new NotAcceptableException("Old commit must be all zeros or an earlier pull request update head");
+		return new UpdateRange(sinceUpdate, untilUpdate);
+	}
+
+	/** Hashes for the comment context and the effective left side of the displayed diff. */
+	public record UpdateComparison(String oldCommitHash, String newCommitHash, ComparisonBase base) implements Serializable {}
+
+	public UpdateComparison getUpdateComparison(String oldCommitHash, String newCommitHash) {
+		var range = getUpdateRange(oldCommitHash, newCommitHash);
+		return getUpdateComparison(range.sinceUpdate(), range.untilUpdate());
+	}
+
+	public UpdateComparison getUpdateComparison(int sinceUpdate, int untilUpdate) {
+		var updates = getSortedUpdates();
+		if (sinceUpdate < 0 || untilUpdate <= sinceUpdate || untilUpdate > updates.size())
+			throw new NotAcceptableException("Invalid pull request update range");
+
+		var current = updates.get(untilUpdate - 1);
+		// Only the full PR diff follows the live target. Keep an incremental comparison
+		// reproducible when the target moves or another update becomes the latest.
+		var base = sinceUpdate == 0 && untilUpdate == updates.size()
+				? getComparisonBase(false)
+				: current.getComparisonBase(current.getTargetHeadCommitId());
+		if (base == null)
+			throw new UnrelatedPullRequestHistoryException();
+		if (sinceUpdate == 0)
+			return new UpdateComparison(ObjectId.zeroId().name(), current.getHeadCommitHash(), base);
+
+		var previous = updates.get(sinceUpdate - 1);
+		var oldBase = previous.getComparisonBase(previous.getTargetHeadCommitId());
+		var oldHead = previous.getHeadCommitId();
+		ComparisonBase left;
+		if (oldBase == null || !oldBase.clean() || !base.clean())
+			left = new ComparisonBase(oldHead, false);
+		else if (oldBase.commit().equals(base.commit()))
+			left = new ComparisonBase(oldHead, true);
 		else
-			return comparisonBase;
-	}
-
-	public boolean isRelatedCommit(ObjectId commitId) {
-		return getComparisonBase().commit().equals(commitId) || getCommits().contains(commitId);
+			left = getGitService().getIncrementalComparisonBase(getProject(), oldBase.commit(), oldHead, base.commit());
+		return new UpdateComparison(previous.getHeadCommitHash(), current.getHeadCommitHash(), left);
 	}
 
 	public Set<String> getRoles(User user) {
@@ -1363,6 +1426,7 @@ public class PullRequest extends ProjectBelonging
 
 	public void invalidateGitState() {
 		prefetchedLatestUpdate = null;
+		sortedUpdates = null;
 		mergedIntoTarget = null;
 		sourceOutdated = null;
 		commits = null;

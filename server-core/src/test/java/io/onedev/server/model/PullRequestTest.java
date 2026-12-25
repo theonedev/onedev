@@ -4,13 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Date;
 import java.util.List;
 
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.junit.jupiter.api.Test;
 
+import io.onedev.server.exception.NotAcceptableException;
+import io.onedev.server.git.ComparisonBase;
 import io.onedev.server.util.BranchSemantic;
 
 class PullRequestTest {
@@ -74,6 +80,56 @@ class PullRequestTest {
     void generatedTitlePrefixContainsOnlyWorkType() {
         assertEquals("fix: ", request.getTitlePrefix(new BranchSemantic(true, "fix", "bug")));
         assertEquals("", request.getTitlePrefix(new BranchSemantic(true, null, "bug")));
+    }
+
+    @Test
+    void selectsNewestMatchingHeadsInOrderAndRejectsUnknownBoundaries() {
+        var base = new ComparisonBase(ObjectId.fromString("a".repeat(40)), true);
+        var first = "b".repeat(40);
+        var second = "c".repeat(40);
+        var third = "d".repeat(40);
+        var pr = spy(request);
+        doReturn(base).when(pr).getComparisonBase(false);
+        for (String head : List.of(first, second, first, second, third, first)) {
+            var update = spy(new PullRequestUpdate());
+            long id = pr.getUpdates().size() + 1;
+            update.setId(id);
+            update.setDate(new Date(id));
+            update.setHeadCommitHash(head);
+            update.recordTarget(base.commit());
+            doReturn(base).when(update).getComparisonBase(base.commit());
+            pr.getUpdates().add(update);
+        }
+
+        var zero = ObjectId.zeroId().name();
+        assertEquals(new PullRequest.UpdateComparison(zero, first, base), pr.getUpdateComparison(0, 6));
+        assertEquals(new PullRequest.UpdateRange(0, 4), pr.getUpdateRange(zero, second));
+        assertEquals(new PullRequest.UpdateComparison(zero, second, base), pr.getUpdateComparison(zero, second));
+        assertThrows(NotAcceptableException.class, () -> pr.getUpdateRange(base.commit().name(), second));
+        assertEquals(new PullRequest.UpdateRange(3, 4), pr.getUpdateRange(first, second));
+        assertEquals(new PullRequest.UpdateRange(4, 6), pr.getUpdateRange(second, first));
+        assertEquals(new PullRequest.UpdateComparison(first, second, new ComparisonBase(ObjectId.fromString(first), true)),
+                pr.getUpdateComparison(1, 2));
+        verify(pr.getSortedUpdates().get(1)).getComparisonBase(base.commit());
+        assertEquals(pr.getUpdateComparison(3, 4), pr.getUpdateComparison(first, second));
+        assertThrows(NotAcceptableException.class, () -> pr.getUpdateComparison(third, second));
+        assertThrows(NotAcceptableException.class, () -> pr.getUpdateComparison(first, "f".repeat(40)));
+        assertEquals(0, pr.getUpdateNumberBefore(new Date(1)));
+        assertEquals(3, pr.getUpdateNumberBefore(new Date(4)));
+    }
+
+    @Test
+    void rejectsInvalidUpdateNumbers() {
+        for (long id = 1; id <= 2; id++) {
+            var update = new PullRequestUpdate();
+            update.setId(id);
+            request.getUpdates().add(update);
+        }
+        assertThrows(NotAcceptableException.class, () -> request.getUpdateComparison(-1, 1));
+        assertThrows(NotAcceptableException.class, () -> request.getUpdateComparison(0, 0));
+        assertThrows(NotAcceptableException.class, () -> request.getUpdateComparison(1, 1));
+        assertThrows(NotAcceptableException.class, () -> request.getUpdateComparison(2, 1));
+        assertThrows(NotAcceptableException.class, () -> request.getUpdateComparison(0, 3));
     }
 
     private RevCommit commit(String message) {

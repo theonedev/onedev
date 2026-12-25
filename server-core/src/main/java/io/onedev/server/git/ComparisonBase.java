@@ -12,10 +12,10 @@ public record ComparisonBase(ObjectId commit, boolean clean, boolean synthetic) 
 		this(commit, clean, false);
 	}
 
-	/** Cached synthetic bases for this repository, keyed by sorted candidates and the preferred base. */
+	/** Repository-local cache of synthetic bases. Each comparison type has its own key space. */
 	public interface Cache {
-		@Nullable ComparisonBase get(List<ObjectId> bases, ObjectId preferred);
+		@Nullable ComparisonBase get(List<ObjectId> bases, ObjectId head);
 
-		void put(List<ObjectId> bases, ObjectId preferred, ComparisonBase base);
+		void put(List<ObjectId> bases, ObjectId head, ComparisonBase base);
 	}
 }

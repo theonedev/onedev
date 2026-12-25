@@ -6,8 +6,6 @@ import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.exception.ObsoleteCommitException;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
-import io.onedev.server.model.Project;
-import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.support.Mark;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.CodeCommentService;
@@ -21,7 +19,6 @@ import org.apache.wicket.Session;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.core.request.handler.IPartialPageRequestHandler;
 import org.eclipse.jgit.lib.ObjectId;
-import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -33,12 +30,8 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 	@Inject
 	private CodeCommentService codeCommentService;
 
-	private final String viewedCommitHash;
-
-	public SuggestionApplyModalPanel(IPartialPageRequestHandler handler, SuggestionApplyBean bean,
-									 String viewedCommitHash) {
+	public SuggestionApplyModalPanel(IPartialPageRequestHandler handler, SuggestionApplyBean bean) {
 		super(handler, bean);
-		this.viewedCommitHash = viewedCommitHash;
 	}
 
 	@Override
@@ -53,12 +46,8 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 		
 		String branch = bean.getBranch();
 		
-		Project project;
-		PullRequest request = getPullRequest();
-		if (request != null)
-			project = request.getSourceProject(); 
-		else
-			project = comment.getProject();
+		var changesPage = getPage() instanceof PullRequestChangesPage page ? page : null;
+		var project = changesPage != null ? changesPage.getPullRequest().getSourceProject() : comment.getProject();
 		Mark mark = comment.getMark();
 		if (SecurityUtils.canModifyFile(project, branch, mark.getPath())) {
 			ObjectId commitId = project.getObjectId(branch, true);
@@ -74,17 +63,14 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 				
 				codeCommentService.changeStatus(comment, SecurityUtils.getAuthUser(), true);
 
-				if (request != null) {
+				if (changesPage != null) {
 					PullRequestChangesPage.State state = new PullRequestChangesPage.State();
-					if (request.isRelatedCommit(ObjectId.fromString(viewedCommitHash)))
-						state.oldCommitHash = viewedCommitHash;
-					else
-						state.oldCommitHash = request.getComparisonBase().commit().name();
+					state.sinceUpdateNumber = changesPage.getState().untilUpdateNumber;
 					state.createdCommitHash = newCommitId.name();
 					state.commentId = comment.getId();
 					setResponsePage(
 							PullRequestChangesPage.class, 
-							PullRequestChangesPage.paramsOf(request, state));
+							PullRequestChangesPage.paramsOf(changesPage.getPullRequest(), state));
 				} else {
 					RevisionComparePage.State state = new RevisionComparePage.State();
 					state.leftSide = new ProjectAndRevision(project, mark.getCommitHash());
@@ -113,11 +99,6 @@ public abstract class SuggestionApplyModalPanel extends BeanEditModalPanel<Sugge
 			Session.get().error("Suggestion apply disallowed by branch protection rule");
 			close();
 		}		
-		return null;
-	}
-	
-	@Nullable
-	protected PullRequest getPullRequest() {
 		return null;
 	}
 	

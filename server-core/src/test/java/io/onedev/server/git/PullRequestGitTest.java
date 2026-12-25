@@ -24,6 +24,49 @@ import static org.mockito.Mockito.*;
 class PullRequestGitTest extends AbstractGitTest {
 
 	@Test
+	void incrementalDiffExcludesReviewedChangesAndTargetChangesAfterRebaseOrMerge() throws Exception {
+		var repo = git.getRepository();
+		var base = ObjectId.fromString(addFileAndCommit("base", "base", "Base"));
+		var reviewed = ObjectId.fromString(addFileAndCommit("feature", "reviewed", "Review"));
+		git.checkout().setName(base.name()).call();
+		var target = ObjectId.fromString(addFileAndCommit("upstream", "new", "Advance target"));
+		var rebased = ObjectId.fromString(addFileAndCommit("feature", "reviewed", "Rebase"));
+		var merged = writeCommit(rebased, "Merge target", reviewed, target);
+		var updated = ObjectId.fromString(addFileAndCommit("fix", "fix", "Address feedback"));
+		var projects = mock(ProjectService.class);
+		when(projects.getInfoDir(1L)).thenReturn(gitDir);
+		var info = new DefaultPullRequestInfoService(projects, null, null, null, null);
+		var cache = spy(info.getIncrementalComparisonBaseCache(1L));
+		try {
+			var left = PullRequestGit.getIncrementalComparisonBase(repo, base, reviewed, target, cache);
+			assertTrue(left.synthetic());
+			assertTrue(left.clean());
+			assertTrue(GitUtils.getChangedFiles(repo, left.commit(), rebased).isEmpty());
+			assertTrue(GitUtils.getChangedFiles(repo, left.commit(), merged).isEmpty());
+			assertEquals(List.of("fix"), List.copyOf(GitUtils.getChangedFiles(repo, left.commit(), updated)));
+			assertEquals(left, PullRequestGit.getIncrementalComparisonBase(repo, base, reviewed, target, cache));
+			verify(cache, times(1)).put(List.of(base, target), reviewed, left);
+		} finally {
+			info.on((SystemStopped) null);
+		}
+	}
+
+	@Test
+	void incrementalDiffShowsConflictResolutionButExcludesUnrelatedTargetEdits() throws Exception {
+		var repo = git.getRepository();
+		var base = ObjectId.fromString(addFileAndCommit("file", "base", "Base"));
+		var reviewed = ObjectId.fromString(addFileAndCommit("file", "reviewed", "Review"));
+		git.checkout().setName(base.name()).call();
+		addFileAndCommit("upstream", "new", "Advance target");
+		var target = ObjectId.fromString(addFileAndCommit("file", "conflicting", "Conflict"));
+		var resolution = ObjectId.fromString(addFileAndCommit("file", "resolved", "Resolve conflict"));
+		var left = PullRequestGit.getIncrementalComparisonBase(repo, base, reviewed, target, mock(ComparisonBase.Cache.class));
+		assertFalse(left.clean());
+		assertEquals(List.of("file"), List.copyOf(GitUtils.getChangedFiles(repo, left.commit(), resolution)));
+		assertEquals(List.of("upstream"), List.copyOf(GitUtils.getChangedFiles(repo, reviewed, left.commit())));
+	}
+
+	@Test
 	void usesOnlyTargetsRecordedByThisRequest() throws Exception {
 		var repository = git.getRepository();
 		var base = ObjectId.fromString(addFileAndCommit("base", "base", "Base"));

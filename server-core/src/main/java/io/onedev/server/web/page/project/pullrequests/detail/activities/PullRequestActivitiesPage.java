@@ -40,7 +40,6 @@ import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.jetbrains.annotations.Nullable;
-import org.joda.time.DateTime;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -217,7 +216,7 @@ public class PullRequestActivitiesPage extends PullRequestDetailPage {
 					activitiesView.add(newActivityRow(activity, false));
 
 				if (!oldActivities.isEmpty() && !newActivities.isEmpty()) {
-					Date sinceDate = new DateTime(newActivities.iterator().next().getDate()).minusSeconds(1).toDate();
+					Date sinceDate = newActivities.get(0).getDate();
 					if (newActivities.stream().anyMatch(it -> it instanceof PullRequestUpdateActivity))
 						activitiesView.add(newSinceChangesRow(activitiesView.newChildId(), sinceDate));
 				}
@@ -360,7 +359,7 @@ public class PullRequestActivitiesPage extends PullRequestDetailPage {
 
 				if (sinceChangesRow == null && !newActivities.isEmpty() 
 						&& newActivities.stream().anyMatch(it -> it instanceof PullRequestUpdateActivity)) {
-					Date sinceDate = new DateTime(newActivities.iterator().next().getDate()).minusSeconds(1).toDate();
+					Date sinceDate = newActivities.get(0).getDate();
 					sinceChangesRow = newSinceChangesRow(activitiesView.newChildId(), sinceDate);
 					activitiesView.add(sinceChangesRow);
 					String script;

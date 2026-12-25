@@ -28,6 +28,7 @@ import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.git.Blob;
 import io.onedev.server.git.BlobIdent;
+import io.onedev.server.git.ComparisonBase;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
@@ -212,13 +213,50 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 
 	@ParameterizedTest
 	@ValueSource(booleans = {true, false})
+	void storesZeroForThePullRequestBaseButMarksTheDisplayedCommit(boolean leftSide) {
+		var head = ObjectId.fromString("a".repeat(40));
+		var zero = ObjectId.zeroId().name();
+		var request = mock(PullRequest.class);
+		when(pullRequests.load(3L)).thenReturn(request);
+		when(request.getProject()).thenReturn(project);
+		when(request.getUpdateComparison(zero, head.name())).thenReturn(
+				new PullRequest.UpdateComparison(zero, head.name(), new ComparisonBase(COMMIT_ID, true)));
+		when(gitService.hasObjects(project, head)).thenReturn(true);
+		when(project.getChangedFiles(COMMIT_ID, head)).thenReturn(List.of("file.txt"));
+		var data = createData();
+		data.getCompareContext().setPullRequestId(3L);
+		data.getCompareContext().setOldCommitHash(zero);
+		data.getCompareContext().setNewCommitHash(head.name());
+		data.getMark().setCommitHash(zero);
+		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
+		var markedCommit = leftSide ? COMMIT : head.name();
+		data.getMark().setCommitHash(markedCommit);
+		doAnswer(invocation -> {
+			CodeComment comment = invocation.getArgument(0);
+			assertEquals(zero, comment.getCompareContext().getOldCommitHash());
+			assertEquals(markedCommit, comment.getMark().getCommitHash());
+			comment.setId(4L);
+			return null;
+		}).when(comments).create(any());
+		assertEquals(4L, resource.createComment(data));
+
+		// The displayed base is valid on the diff, but is not an update head for file comments.
+		data.getCompareContext().setOldCommitHash(COMMIT);
+		data.getCompareContext().setNewCommitHash(COMMIT);
+		data.getMark().setCommitHash(COMMIT);
+		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
+		verify(comments).create(any());
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {true, false})
 	void requiresSingleRevisionForUnchangedFiles(boolean leftSide) {
 		var head = ObjectId.fromString("a".repeat(40));
 		var request = mock(PullRequest.class);
 		when(pullRequests.load(3L)).thenReturn(request);
 		when(request.getProject()).thenReturn(project);
-		when(request.isRelatedCommit(COMMIT_ID)).thenReturn(true);
-		when(request.isRelatedCommit(head)).thenReturn(true);
+		when(request.getUpdateComparison(COMMIT, head.name())).thenReturn(
+				new PullRequest.UpdateComparison(COMMIT, head.name(), new ComparisonBase(COMMIT_ID, true)));
 		when(gitService.hasObjects(project, head)).thenReturn(true);
 		when(project.getChangedFiles(COMMIT_ID, head)).thenReturn(List.of("other.txt"));
 		var data = createData();
@@ -231,6 +269,10 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 
 		data.getCompareContext().setOldCommitHash(markedCommit);
 		data.getCompareContext().setNewCommitHash(markedCommit);
+		when(request.getUpdateNumber(markedCommit)).thenReturn(leftSide ? 1 : 2);
+		data.getMark().setCommitHash(leftSide ? head.name() : COMMIT);
+		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
+		data.getMark().setCommitHash(markedCommit);
 		doAnswer(invocation -> {
 			CodeComment comment = invocation.getArgument(0);
 			assertSame(request, comment.getCompareContext().getPullRequest());
@@ -247,6 +289,33 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		verify(comments).create(any());
 	}
 
+	@Test
+	void validatesTheDisplayedUpdateDiffButStoresThePreviousHead() {
+		var head = ObjectId.fromString("a".repeat(40));
+		var synthetic = ObjectId.fromString("b".repeat(40));
+		var request = mock(PullRequest.class);
+		when(pullRequests.load(3L)).thenReturn(request);
+		when(request.getProject()).thenReturn(project);
+		when(request.getUpdateComparison(COMMIT, head.name())).thenReturn(
+				new PullRequest.UpdateComparison(COMMIT, head.name(), new ComparisonBase(synthetic, true, true)));
+		when(gitService.hasObjects(project, head)).thenReturn(true);
+		when(project.getChangedFiles(synthetic, head)).thenReturn(List.of("file.txt"));
+		var data = createData();
+		data.getCompareContext().setPullRequestId(3L);
+		data.getCompareContext().setNewCommitHash(head.name());
+		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
+		data.getMark().setCommitHash(head.name());
+		doAnswer(invocation -> {
+			CodeComment comment = invocation.getArgument(0);
+			assertEquals(COMMIT, comment.getCompareContext().getOldCommitHash());
+			assertEquals(head, comment.getMark().getCommitId());
+			comment.setId(4L);
+			return null;
+		}).when(comments).create(any());
+		assertEquals(4L, resource.createComment(data));
+		verify(project, never()).getChangedFiles(COMMIT_ID, head);
+	}
+
 	@ParameterizedTest
 	@ValueSource(booleans = {true, false})
 	void createsCommentFromJsonWithPullRequestContext(boolean scopedToken) throws Exception {
@@ -254,7 +323,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 			security.when(SecurityUtils::getAuthUser).thenReturn(null);
 		var request = mock(PullRequest.class);
 		when(request.getProject()).thenReturn(project);
-		when(request.isRelatedCommit(COMMIT_ID)).thenReturn(true);
+		when(request.getUpdateNumber(COMMIT)).thenReturn(1);
 		when(pullRequests.load(3L)).thenReturn(request);
 		var mapper = new ObjectMapperProvider(Set.of(), Set.of(), mock(ImplementationRegistry.class), Set.of()).get();
 		var data = mapper.readValue("{\"projectId\":1,\"content\":\"Review this\","

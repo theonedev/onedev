@@ -67,6 +67,8 @@ public class DefaultPullRequestInfoService extends AbstractEnvironmentService
 	private static final String ISSUE_TO_ID_STORE = "issueToIds";
 
 	private static final String COMPARISON_BASES_STORE = "comparisonBases";
+
+	private static final String INCREMENTAL_COMPARISON_BASES_STORE = "updateComparisonBases";
 	
 	private static final ByteIterable LAST_PULL_REQUEST_UPDATE_KEY = new StringByteIterable("lastPullRequestUpdate");
 
@@ -100,35 +102,44 @@ public class DefaultPullRequestInfoService extends AbstractEnvironmentService
 		this.batchWorkExecutionService = batchWorkExecutionService;
 	}
 	
-	private static ByteIterable comparisonKey(List<ObjectId> sortedBases, ObjectId preferred) {
+	private static ByteIterable comparisonKey(List<ObjectId> bases, ObjectId head) {
 		var hash = Hashing.sha256().newHasher();
-		hash.putUnencodedChars(preferred.name());
-		for (var id : sortedBases)
+		hash.putUnencodedChars(head.name());
+		for (var id : bases)
 			hash.putUnencodedChars(id.name());
 		return new ArrayByteIterable(hash.hash().asBytes());
 	}
 
 	@Override
 	public ComparisonBase.Cache getComparisonBaseCache(Long projectId) {
+		return getComparisonBaseCache(projectId, COMPARISON_BASES_STORE);
+	}
+
+	@Override
+	public ComparisonBase.Cache getIncrementalComparisonBaseCache(Long projectId) {
+		return getComparisonBaseCache(projectId, INCREMENTAL_COMPARISON_BASES_STORE);
+	}
+
+	private ComparisonBase.Cache getComparisonBaseCache(Long projectId, String storeName) {
 		return new ComparisonBase.Cache() {
 			@Override
-			public ComparisonBase get(List<ObjectId> bases, ObjectId preferred) {
+			public ComparisonBase get(List<ObjectId> bases, ObjectId head) {
 				var env = getEnv(projectId.toString());
-				var store = getStore(env, COMPARISON_BASES_STORE);
+				var store = getStore(env, storeName);
 				return env.computeInReadonlyTransaction(txn -> {
-					var value = readBytes(store, txn, comparisonKey(bases, preferred));
+					var value = readBytes(store, txn, comparisonKey(bases, head));
 					return value != null ? new ComparisonBase(ObjectId.fromRaw(value), value[20] != 0, true) : null;
 				});
 			}
 
 			@Override
-			public void put(List<ObjectId> bases, ObjectId preferred, ComparisonBase base) {
+			public void put(List<ObjectId> bases, ObjectId head, ComparisonBase base) {
 				var env = getEnv(projectId.toString());
-				var store = getStore(env, COMPARISON_BASES_STORE);
+				var store = getStore(env, storeName);
 				var value = new byte[21];
 				base.commit().copyRawTo(value, 0);
 				value[20] = (byte) (base.clean() ? 1 : 0);
-				env.executeInTransaction(txn -> store.put(txn, comparisonKey(bases, preferred), new ArrayByteIterable(value)));
+				env.executeInTransaction(txn -> store.put(txn, comparisonKey(bases, head), new ArrayByteIterable(value)));
 			}
 		};
 	}

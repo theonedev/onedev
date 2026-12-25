@@ -1124,6 +1124,13 @@ public class DefaultGitService implements GitService, Serializable {
 	}
 
 	@Override
+	public ComparisonBase getIncrementalComparisonBase(Project project, ObjectId oldBase, ObjectId oldHead, ObjectId newBase) {
+		var projectId = project.getId();
+		return runOnProjectServer(projectId, () -> PullRequestGit.getIncrementalComparisonBase(getRepository(projectId),
+				oldBase, oldHead, newBase, pullRequestInfoService.getIncrementalComparisonBaseCache(projectId)));
+	}
+
+	@Override
 	public PullRequestMergeResult calculatePullRequestMerge(Project project, MergeStrategy strategy, ComparisonBase base,
 			ObjectId source, ObjectId destination, Collection<ObjectId> excluded, PersonIdent author,
 			PersonIdent committer, String message, boolean sign) {

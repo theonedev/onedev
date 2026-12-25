@@ -151,12 +151,20 @@ public class CodeCommentResource {
 		var request = context.getPullRequest();
 		if (request != null && !request.getProject().equals(project))
 			throw new NotAcceptableException("Pull request must belong to the comment project");
-		validateCommit(project, request, mark.getCommitHash());
-		validateCommit(project, request, context.getOldCommitHash());
-		validateCommit(project, request, context.getNewCommitHash());
-		if (!mark.getCommitHash().equals(context.getOldCommitHash())
-				&& !mark.getCommitHash().equals(context.getNewCommitHash())) {
-			throw new NotAcceptableException("Comment commit must be one of the comparison commits");
+		boolean fileView = context.getOldCommitHash().equals(context.getNewCommitHash());
+		validateCommit(project, context.getNewCommitHash());
+		if (fileView) {
+			if (request != null && request.getUpdateNumber(context.getNewCommitHash()) == 0)
+				throw new NotAcceptableException("File view commit must be a pull request update head");
+		} else if (request == null || !context.getOldCommitHash().equals(ObjectId.zeroId().name())) {
+			validateCommit(project, context.getOldCommitHash());
+		}
+		var base = context.getEffectiveComparisonBase();
+		if (!mark.getCommitHash().equals(context.getNewCommitHash())) {
+			if (base.synthetic())
+				throw new NotAcceptableException("Cannot comment on the synthetic side of a comparison");
+			if (!mark.getCommitHash().equals(base.commit().name()))
+				throw new NotAcceptableException("Comment commit must be one of the comparison commits");
 		}
 		var range = mark.getRange();
 		if (range.getFromRow() < 0 || range.getToRow() < range.getFromRow()
@@ -166,8 +174,7 @@ public class CodeCommentResource {
 						&& range.getToColumn() < range.getFromColumn()) {
 			throw new NotAcceptableException("Invalid comment range");
 		}
-		if (!context.getOldCommitHash().equals(context.getNewCommitHash())
-				&& !project.getChangedFiles(context.getOldCommitId(), context.getNewCommitId()).contains(mark.getPath())) {
+		if (!fileView && !project.getChangedFiles(base.commit(), context.getNewCommitId()).contains(mark.getPath())) {
 			throw new NotAcceptableException("File is unchanged in this comparison. "
 					+ "Use the same commit hash for both commits to comment in the file view.");
 		}
@@ -188,14 +195,12 @@ public class CodeCommentResource {
 		return comment.getId();
 	}
 
-	private void validateCommit(Project project, @Nullable PullRequest request, String commitHash) {
+	private void validateCommit(Project project, String commitHash) {
 		if (!ObjectId.isId(commitHash))
 			throw new NotAcceptableException("A full commit hash is required");
 		var commitId = ObjectId.fromString(commitHash);
 		if (!gitService.hasObjects(project, commitId))
 			throw new NotAcceptableException("Commit does not exist in the comment project: " + commitHash);
-		if (request != null && !request.isRelatedCommit(commitId))
-			throw new NotAcceptableException("Commit does not belong to pull request: " + commitId);
 	}
 
 	@Api(order=250, description="Update the content of an existing code comment")
@@ -298,8 +303,10 @@ public class CodeCommentResource {
 		@Valid
 		@Api(description="Comparison context with full old/new commit hashes and optional pullRequestId. "
 				+ "Trailing whitespace is ignored. "
-				+ "The marked commit must be one of the comparison commits. If the commits differ, the file must have changed. "
-				+ "To comment in the file view, use the same hash for both commits.")
+				+ "Mark the new commit or the actual, non-synthetic left commit of the diff. "
+				+ "If the commits differ, the file must have changed. "
+				+ "For a file view, use the same hash for both commits and the mark. "
+				+ "With a pull request, this must be an update head.")
 		public CompareContextData getCompareContext() {
 			return compareContext;
 		}

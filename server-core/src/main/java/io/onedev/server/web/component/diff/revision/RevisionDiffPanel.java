@@ -401,12 +401,12 @@ public abstract class RevisionDiffPanel extends Panel {
 											protected String onSave(AjaxRequestTarget target, SuggestionBatchApplyBean bean) {
 												String commitMessage = bean.getCommitMessage(); 
 												PullRequest request = getPullRequest();
-												ObjectId commitId = request.getLatestUpdate().getHeadCommit().copy();
+												int sinceUpdate = request.getUpdates().size();
 												try {
 													ObjectId newCommitId = pendingSuggestionApplyService.apply(SecurityUtils.getAuthUser(), request, commitMessage);
 													
 													PullRequestChangesPage.State state = new PullRequestChangesPage.State();
-													state.oldCommitHash = commitId.name();
+													state.sinceUpdateNumber = sinceUpdate;
 													state.createdCommitHash = newCommitId.name();
 													setResponsePage(
 															PullRequestChangesPage.class, 
@@ -1357,6 +1357,10 @@ public abstract class RevisionDiffPanel extends Panel {
 		return null;
 	}
 	
+	protected String getCommentOldCommitHash() {
+		return getOldCommitId().name();
+	}
+
 	private ObjectId getOldCommitId() {
 		if (oldRev.equals(ObjectId.zeroId().name().toString())) 
 			return ObjectId.zeroId();
@@ -1459,16 +1463,11 @@ public abstract class RevisionDiffPanel extends Panel {
 									var bean = new PullRequestSuggestionApplyBean();
 									bean.setBranch(getPullRequest().getSourceBranch());
 									bean.setCommitMessage(_T("Apply suggested change from code comment"));
-									new SuggestionApplyModalPanel(target, bean, getNewCommitId().name()) {
+									new SuggestionApplyModalPanel(target, bean) {
 
 										@Override
 										protected CodeComment getComment() {
 											return annotationSupport.getOpenComment();
-										}
-
-										@Override
-										protected PullRequest getPullRequest() {
-											return RevisionDiffPanel.this.getPullRequest();
 										}
 
 										@Override
@@ -1547,7 +1546,7 @@ public abstract class RevisionDiffPanel extends Panel {
 								if (branch != null)
 									bean.setBranch(branch);
 							}
-							new SuggestionApplyModalPanel(target, bean, getNewCommitId().name()) {
+							new SuggestionApplyModalPanel(target, bean) {
 
 								@Override
 								protected CodeComment getComment() {
@@ -1649,6 +1648,8 @@ public abstract class RevisionDiffPanel extends Panel {
 
 					@Override
 					public void onAddComment(AjaxRequestTarget target, DiffPlanarRange range) {
+						if (range.isLeftSide() && getMarkUrl(change.getPath(), range) == null)
+							throw new ExplicitException("Unable to comment on a synthetic commit");
 						Mark mark = change.getMark(range);
 						commentContainer.setDefaultModelObject(range);
 
@@ -1711,7 +1712,7 @@ public abstract class RevisionDiffPanel extends Panel {
 
 								var compareContext = new CompareContext();
 								compareContext.setPullRequest(getPullRequest());
-								compareContext.setOldCommitHash(getOldCommitId().name());
+								compareContext.setOldCommitHash(getCommentOldCommitHash());
 								compareContext.setNewCommitHash(getNewCommitId().name());
 								compareContext.setWhitespaceOption(getWhitespaceOption());
 								comment.setCompareContext(compareContext);

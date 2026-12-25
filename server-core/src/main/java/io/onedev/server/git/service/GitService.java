@@ -41,7 +41,7 @@ public interface GitService {
 	
 	ObjectId createBranch(Project project, String branchName, String branchRevision);
 	
-	TaggingResult createTag(Project project, String tagName, String tagRevision, 
+	TaggingResult createTag(Project project, String tagName, String tagRevision,
 			PersonIdent taggerIdent, @Nullable String tagMessage, boolean signRequired);
 
 	ObjectId revert(Project project, ObjectId revertCommitId, ObjectId targetCommitId,
@@ -128,6 +128,8 @@ public interface GitService {
 	@Nullable ComparisonBase getComparisonBase(Project project, Project sourceProject, ObjectId source, ObjectId target,
 											 Collection<ObjectId> recordedTips);
 
+	ComparisonBase getIncrementalComparisonBase(Project project, ObjectId oldBase, ObjectId oldHead, ObjectId newBase);
+
 	PullRequestMergeResult calculatePullRequestMerge(Project project, MergeStrategy strategy, ComparisonBase base,
 			ObjectId source, ObjectId destination, Collection<ObjectId> excluded,
 			PersonIdent author, PersonIdent committer, String message, boolean sign);
@@ -186,12 +188,11 @@ public interface GitService {
 			@Nullable LinearRange range);
 	
 	byte[] getRawCommit(Project project, ObjectId revId, Map<String, String> envs);
-	
+
 	@Nullable
 	CommitMessageError checkCommitMessages(BranchProtection protection, Project project,
 										   ObjectId oldId, ObjectId newId, Map<String, String> envs);
-										   
-	@Nullable
-	byte[] getRawTag(Project project, ObjectId tagId, Map<String, String> envs);
+
+	byte @Nullable [] getRawTag(Project project, ObjectId tagId, Map<String, String> envs);
 	
 }

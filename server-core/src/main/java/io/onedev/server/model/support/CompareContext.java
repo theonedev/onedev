@@ -1,5 +1,7 @@
 package io.onedev.server.model.support;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.onedev.server.git.ComparisonBase;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.util.diff.WhitespaceOption;
 import org.apache.commons.lang3.builder.EqualsBuilder;
@@ -59,6 +61,13 @@ public class CompareContext implements Serializable {
 
 	public ObjectId getOldCommitId() {
 		return ObjectId.fromString(oldCommitHash);
+	}
+
+	/** PR diffs store zero for the PR base or the previous update head for an incremental diff. */
+	public ComparisonBase getEffectiveComparisonBase() {
+		if (pullRequest != null && !oldCommitHash.equals(newCommitHash))
+			return pullRequest.getUpdateComparison(oldCommitHash, newCommitHash).base();
+		return new ComparisonBase(getOldCommitId(), true);
 	}
 
 	public ObjectId getNewCommitId() {
