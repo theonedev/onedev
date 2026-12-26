@@ -72,10 +72,7 @@ public class ActivityDetail implements Serializable {
 		}.setEscapeModelStrings(false);
 	}
 	
-	private static String compareAsHtml(Map<String, String> oldProperties, Map<String, String> newProperties, 
-			boolean hideNameIfOnlyOneRow) {
-		List<PropertyChange> changes = PropertyChange.listOf(oldProperties, newProperties);
-
+	private static String compareAsHtml(List<PropertyChange> changes, boolean hideNameIfOnlyOneRow) {
 		StringBuilder builder = new StringBuilder();
 		
 		builder.append("<table class='field-compare' style='border:1px solid #EBEDF3; border-collapse:collapse;'>");
@@ -115,10 +112,7 @@ public class ActivityDetail implements Serializable {
 		return builder.toString();
 	}
 
-	private static String compareAsText(Map<String, String> oldProperties, Map<String, String> newProperties, 
-			boolean hideNameIfOnlyOneRow) {
-		List<PropertyChange> changes = PropertyChange.listOf(oldProperties, newProperties);
-
+	private static String compareAsText(List<PropertyChange> changes, boolean hideNameIfOnlyOneRow) {
 		StringBuilder builder = new StringBuilder();
 
 		for (PropertyChange change: changes) {
@@ -147,8 +141,12 @@ public class ActivityDetail implements Serializable {
 	
 	public static ActivityDetail compare(Map<String, String> oldProperties, Map<String, String> newProperties, 
 			boolean hideNameIfOnlyOneRow) {
-		String htmlVersion = compareAsHtml(oldProperties, newProperties, hideNameIfOnlyOneRow);
-		String textVersion = compareAsText(oldProperties, newProperties, hideNameIfOnlyOneRow);
+		return compare(PropertyChange.listOf(oldProperties, newProperties), hideNameIfOnlyOneRow);
+	}
+
+	public static ActivityDetail compare(List<PropertyChange> changes, boolean hideNameIfOnlyOneRow) {
+		String htmlVersion = compareAsHtml(changes, hideNameIfOnlyOneRow);
+		String textVersion = compareAsText(changes, hideNameIfOnlyOneRow);
 		return new ActivityDetail(htmlVersion, textVersion);
 	}
 	

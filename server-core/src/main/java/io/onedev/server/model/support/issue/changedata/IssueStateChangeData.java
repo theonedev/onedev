@@ -62,7 +62,7 @@ public class IssueStateChangeData extends IssueFieldChangeData {
 	
 	@Override
 	public ActivityDetail getActivityDetail() {
-		return ActivityDetail.compare(getOldFieldValues(), getNewFieldValues(), true);
+		return ActivityDetail.compare(getFieldChanges(), true);
 	}
 	
 }

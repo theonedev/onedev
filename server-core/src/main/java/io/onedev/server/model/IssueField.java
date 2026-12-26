@@ -17,6 +17,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import io.onedev.server.buildspecmodel.inputspec.InputSpec;
+import io.onedev.server.buildspecmodel.inputspec.SecretInput;
 import io.onedev.server.buildspecmodel.inputspec.textinput.TextInput;
 
 @Entity
@@ -48,6 +53,7 @@ public class IssueField extends AbstractEntity {
 	private String name;
 
 	@Column(length=TextInput.MAX_LEN)
+	@JsonIgnore
 	private String value;
 
 	@Column(nullable=false)
@@ -74,6 +80,12 @@ public class IssueField extends AbstractEntity {
 	@Nullable
 	public String getValue() {
 		return value;
+	}
+
+	@JsonProperty(PROP_VALUE)
+	@Nullable
+	public String getMaskedValue() {
+		return InputSpec.SECRET.equals(getType()) && getValue() != null ? SecretInput.MASK : getValue();
 	}
 
 	public void setValue(String value) {

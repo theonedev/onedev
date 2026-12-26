@@ -461,7 +461,7 @@ public class TodResource {
         for (var issue : issueService.query(subject, projectScope, parsedQuery, true, offset, count)) {
             var summary = IssueHelper.getSummary(currentProject, issue);
             for (var entry: issue.getFieldInputs().entrySet()) {
-                summary.put(entry.getKey(), entry.getValue().getValues());
+                summary.put(entry.getKey(), entry.getValue().getMaskedValues());
             }
             summary.put("link", urlService.urlFor(issue, true));
             summaries.add(summary);

@@ -161,12 +161,13 @@ public class IssueResource {
 		for (var field: issue.getFieldInputs().values()) {
 			var fieldSpec = issueSetting.getFieldSpec(field.getName());
 			if (fieldSpec != null) {
-				if (field.getValues().isEmpty())
+				var values = field.getMaskedValues();
+				if (values.isEmpty())
 					fields.put(field.getName(), null);
 				else if (fieldSpec.isAllowMultiple())
-					fields.put(field.getName(), (Serializable) field.getValues());
+					fields.put(field.getName(), (Serializable) values);
 				else
-					fields.put(field.getName(), field.getValues().iterator().next());
+					fields.put(field.getName(), values.get(0));
 			}
 		}
 		return fields;

@@ -15,7 +15,9 @@ import java.util.stream.Collectors;
 
 import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.OneDev;
+import io.onedev.server.buildspecmodel.inputspec.Input;
 import io.onedev.server.buildspecmodel.inputspec.InputSpec;
+import io.onedev.server.buildspecmodel.inputspec.SecretInput;
 import io.onedev.server.model.support.ActivityDescription;
 import io.onedev.server.service.GroupService;
 import io.onedev.server.service.UserService;
@@ -24,7 +26,7 @@ import io.onedev.server.model.User;
 import io.onedev.server.model.support.issue.field.spec.FieldSpec;
 import io.onedev.server.notification.ActivityDetail;
 import io.onedev.server.util.DateUtils;
-import io.onedev.server.buildspecmodel.inputspec.Input;
+import io.onedev.server.util.PropertyChange;
 
 public class IssueFieldChangeData extends IssueChangeData {
 
@@ -50,7 +52,7 @@ public class IssueFieldChangeData extends IssueChangeData {
 
 	private List<String> getDisplayValues(Input input) {
 		var displayValues = new ArrayList<String>();
-		for (var value: input.getValues()) {
+		for (var value: input.getMaskedValues()) {
 			if (input.getType().equals(InputSpec.DATE)) {
 				try {
 					displayValues.add(DateUtils.formatDate(new Date(Long.parseLong(value))));
@@ -94,7 +96,7 @@ public class IssueFieldChangeData extends IssueChangeData {
 	}
 	
 	private String describe(Input field) {
-		return field.getName() + ": " + StringUtils.join(field.getValues(), ", ");		
+		return field.getName() + ": " + StringUtils.join(field.getMaskedValues(), ", ");
 	}
 	
 	@Override
@@ -108,10 +110,7 @@ public class IssueFieldChangeData extends IssueChangeData {
 	}
 
 	public List<String> getLines(Map<String, Input> fields) {
-		List<String> lines = new ArrayList<>();
-		for (Map.Entry<String, Input> entry: fields.entrySet())
-			lines.add(entry.getKey() + ": " + StringUtils.join(entry.getValue().getValues(), ", "));
-		return lines;
+		return fields.values().stream().map(this::describe).toList();
 	}
 	
 	@Override
@@ -180,9 +179,22 @@ public class IssueFieldChangeData extends IssueChangeData {
 		return true;
 	}
 
+	protected List<PropertyChange> getFieldChanges() {
+		var changes = PropertyChange.listOf(getOldFieldValues(), getNewFieldValues());
+		// Replacing a secret leaves the displayed values identical.
+		for (var oldField : oldFields.values()) {
+			if (InputSpec.SECRET.equals(oldField.getType())) {
+				var newField = newFields.get(oldField.getName());
+				if (newField != null && InputSpec.SECRET.equals(newField.getType()) && !oldField.equals(newField))
+					changes.add(new PropertyChange(oldField.getName(), SecretInput.MASK, SecretInput.MASK));
+			}
+		}
+		return changes;
+	}
+
 	@Override
 	public ActivityDetail getActivityDetail() {
-		return ActivityDetail.compare(getOldFieldValues(), getNewFieldValues(), false);
+		return ActivityDetail.compare(getFieldChanges(), false);
 	}
 
 }

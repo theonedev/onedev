@@ -7,6 +7,9 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import jakarta.validation.ValidationException;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.slf4j.Logger;
@@ -28,6 +31,7 @@ public class Input implements Serializable {
 	
 	private final String type;
 	
+	@JsonIgnore
 	private final List<String> values;
 	
 	public Input(String name, String type, List<String> values) {
@@ -46,6 +50,11 @@ public class Input implements Serializable {
 
 	public List<String> getValues() {
 		return values;
+	}
+
+	@JsonProperty("values")
+	public List<String> getMaskedValues() {
+		return InputSpec.SECRET.equals(type) && !values.isEmpty() ? List.of(SecretInput.MASK) : values;
 	}
 	
 	@Override

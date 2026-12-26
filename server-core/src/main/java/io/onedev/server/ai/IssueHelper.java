@@ -134,7 +134,7 @@ public class IssueHelper {
         }
 
         for (var entry : issue.getFieldInputs().entrySet()) {
-            data.put(entry.getKey(), entry.getValue().getValues());
+            data.put(entry.getKey(), entry.getValue().getMaskedValues());
         }
         
         Map<String, Collection<String>> linkedIssues = new HashMap<>();

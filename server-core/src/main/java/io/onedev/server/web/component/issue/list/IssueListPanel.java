@@ -717,7 +717,7 @@ public abstract class IssueListPanel extends Panel {
 									} else {
 										var input = issue.getFieldInputs().get(field);
 										if (input != null) 
-											worksheet.value(rowIndex, colIndex, input.getValues().stream().collect(joining(", ")));
+											worksheet.value(rowIndex, colIndex, String.join(", ", input.getMaskedValues()));
 									}
 									colIndex++;
 								}
@@ -799,7 +799,7 @@ public abstract class IssueListPanel extends Panel {
 									} else {
 										var input = issue.getFieldInputs().get(field);
 										if (input != null) 
-											row.add(input.getValues().stream().collect(joining(", ")));
+											row.add(String.join(", ", input.getMaskedValues()));
 										else
 											row.add("");
 									}
