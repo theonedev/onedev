@@ -183,6 +183,14 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		assertThrows(UnauthorizedException.class, () -> resource.getComment(4L));
 	}
 
+	@Test
+	void requiresPullRequestForDraftComment() {
+		var data = createData();
+		data.setDraft(true);
+		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
+		verifyNoInteractions(comments);
+	}
+
 	@ParameterizedTest
 	@ValueSource(booleans = {true, false})
 	void acceptsAnyInBoundsRangeOnEitherSideOfAChangedFile(boolean leftSide) {
@@ -199,6 +207,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		data.getMark().setRange(rangeData(49, 0, 51, 4));
 		doAnswer(invocation -> {
 			CodeComment comment = invocation.getArgument(0);
+			assertFalse(comment.isDraft());
 			assertEquals(COMMIT_ID, comment.getCompareContext().getOldCommitId());
 			assertEquals(head, comment.getCompareContext().getNewCommitId());
 			assertEquals(markedCommit, comment.getMark().getCommitHash());
@@ -326,7 +335,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		when(request.getUpdateNumber(COMMIT)).thenReturn(1);
 		when(pullRequests.load(3L)).thenReturn(request);
 		var mapper = new ObjectMapperProvider(Set.of(), Set.of(), mock(ImplementationRegistry.class), Set.of()).get();
-		var data = mapper.readValue("{\"projectId\":1,\"content\":\"Review this\","
+		var data = mapper.readValue("{\"projectId\":1,\"content\":\"Review this\",\"draft\":true,"
 				+ "\"mark\":{\"commitHash\":\"" + COMMIT + "\",\"path\":\"file.txt\","
 				+ "\"range\":{\"fromRow\":0,\"fromColumn\":0,\"toRow\":0,\"toColumn\":5}},"
 				+ "\"compareContext\":{\"oldCommitHash\":\"" + COMMIT + "\",\"newCommitHash\":\"" + COMMIT
@@ -342,6 +351,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 			assertEquals(WhitespaceOption.IGNORE_TRAILING, comment.getCompareContext().getWhitespaceOption());
 			assertEquals(new PlanarRange(0, 0, 0, 5), comment.getMark().getRange());
 			assertEquals("Review this", comment.getContent());
+			assertTrue(comment.isDraft());
 			comment.setId(4L);
 			return null;
 		}).when(comments).create(any());

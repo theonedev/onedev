@@ -1,47 +1,117 @@
 package io.onedev.server.rest.resource;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import org.apache.commons.lang3.reflect.FieldUtils;
-import org.apache.shiro.subject.Subject;
-import org.junit.jupiter.api.Test;
+import java.util.List;
+import java.util.Set;
 
+import jakarta.ws.rs.NotAcceptableException;
+
+import org.apache.commons.lang3.reflect.FieldUtils;
+import org.apache.shiro.authz.UnauthenticatedException;
+import org.apache.shiro.authz.UnauthorizedException;
+import org.apache.shiro.subject.Subject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.MockedStatic;
+
+import io.onedev.commons.loader.ImplementationRegistry;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestUpdate;
 import io.onedev.server.model.User;
+import io.onedev.server.rest.resource.PullRequestResource.PublishDraftsData;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.CodeCommentService;
+import io.onedev.server.service.CodeCommentService.PublishAction;
 import io.onedev.server.service.PullRequestReviewService;
 import io.onedev.server.service.PullRequestService;
+import io.onedev.server.util.CodeCommentDraft;
+import io.onedev.server.util.jackson.ObjectMapperProvider;
 
 class PullRequestResourceTest {
 
-	@Test
-	void reviewEndpointsUseTheRequestedUpdate() throws Exception {
-		var resource = new PullRequestResource();
+	private final PullRequestResource resource = new PullRequestResource();
+	private final PullRequestReviewService reviews = mock(PullRequestReviewService.class);
+	private final CodeCommentService comments = mock(CodeCommentService.class);
+	private final Subject subject = mock(Subject.class);
+	private final User user = new User();
+	private final PullRequest request = new PullRequest();
+	private final PullRequestUpdate first = new PullRequestUpdate();
+	private final PullRequestUpdate second = new PullRequestUpdate();
+	private MockedStatic<SecurityUtils> security;
+
+	@BeforeEach
+	void setUp() throws Exception {
 		var requests = mock(PullRequestService.class);
-		var reviews = mock(PullRequestReviewService.class);
 		FieldUtils.writeField(resource, "pullRequestService", requests, true);
 		FieldUtils.writeField(resource, "pullRequestReviewService", reviews, true);
-		var subject = mock(Subject.class);
-		var request = new PullRequest();
+		FieldUtils.writeField(resource, "codeCommentService", comments, true);
 		request.setTargetProject(new Project());
-		var first = new PullRequestUpdate();
 		first.setId(5L);
-		var second = new PullRequestUpdate();
 		second.setId(9L);
 		request.getUpdates().add(second);
 		request.getUpdates().add(first);
 		when(requests.load(3L)).thenReturn(request);
-		try (var security = mockStatic(SecurityUtils.class)) {
-			security.when(SecurityUtils::getSubject).thenReturn(subject);
-			security.when(() -> SecurityUtils.getUser(subject)).thenReturn(new User());
-			security.when(() -> SecurityUtils.canReadCode(request.getProject())).thenReturn(true);
-			resource.approve(3L, 1, " looks good ");
-			resource.requestForChanges(3L, 2, " please revise ");
-			verify(reviews).submitDecision(eq(subject), eq(first), eq(true), argThat(note -> "looks good".equals(note.get())));
-			verify(reviews).submitDecision(eq(subject), eq(second), eq(false), argThat(note -> "please revise".equals(note.get())));
+		security = mockStatic(SecurityUtils.class);
+		security.when(SecurityUtils::getSubject).thenReturn(subject);
+		security.when(() -> SecurityUtils.getUser(subject)).thenReturn(user);
+		security.when(SecurityUtils::getUser).thenReturn(user);
+		security.when(() -> SecurityUtils.canReadCode(request.getProject())).thenReturn(true);
+	}
+
+	@AfterEach
+	void tearDown() {
+		security.close();
+	}
+
+	@Test
+	void reviewEndpointsUseTheRequestedUpdate() {
+		resource.approve(3L, 1, " looks good ");
+		resource.requestForChanges(3L, 2, " please revise ");
+		verify(reviews).submitDecision(eq(subject), eq(first), eq(true), argThat(note -> "looks good".equals(note.get())));
+		verify(reviews).submitDecision(eq(subject), eq(second), eq(false), argThat(note -> "please revise".equals(note.get())));
+		verifyNoInteractions(comments);
+	}
+
+	@ParameterizedTest
+	@EnumSource(PublishAction.class)
+	void publishesCurrentUsersDraftsAndOptionalReviewTogether(PublishAction action) throws Exception {
+		var drafts = List.of(new CodeCommentDraft(7L, null), new CodeCommentDraft(7L, 9L));
+		when(comments.queryDrafts(request, user)).thenReturn(drafts);
+		assertEquals(drafts, resource.getCodeCommentDrafts(3L));
+		var mapper = new ObjectMapperProvider(Set.of(), Set.of(), mock(ImplementationRegistry.class), Set.of()).get();
+		boolean publishOnly = action == PublishAction.PUBLISH;
+		var json = publishOnly ? "{}" : "{\"action\":\"" + action + "\",\"note\":\" summary \"}";
+		// Publishing without a review is allowed even if a newer update exists.
+		try (var response = resource.publishDrafts(3L, publishOnly ? 1 : 2, mapper.readValue(json, PublishDraftsData.class))) {
+			assertEquals(200, response.getStatus());
 		}
+		verify(comments).publishDrafts(subject, publishOnly ? first : second, drafts, action, publishOnly ? null : "summary");
+		verifyNoInteractions(reviews);
+	}
+
+	@Test
+	void rejectsEmptyDrafts() {
+		assertThrows(NotAcceptableException.class, () -> resource.publishDrafts(3L, 2, new PublishDraftsData()));
+		verify(comments).queryDrafts(request, user);
+		verifyNoMoreInteractions(comments);
+	}
+
+	@Test
+	void requiresAuthenticationAndCodeAccessForDrafts() {
+		security.when(SecurityUtils::getUser).thenReturn(null);
+		assertThrows(UnauthenticatedException.class, () -> resource.getCodeCommentDrafts(3L));
+		assertThrows(UnauthenticatedException.class, () -> resource.publishDrafts(3L, 2, new PublishDraftsData()));
+		security.when(SecurityUtils::getUser).thenReturn(user);
+		security.when(() -> SecurityUtils.canReadCode(request.getProject())).thenReturn(false);
+		assertThrows(UnauthorizedException.class, () -> resource.getCodeCommentDrafts(3L));
+		assertThrows(UnauthorizedException.class, () -> resource.publishDrafts(3L, 2, new PublishDraftsData()));
+		verifyNoInteractions(comments);
 	}
 
 }

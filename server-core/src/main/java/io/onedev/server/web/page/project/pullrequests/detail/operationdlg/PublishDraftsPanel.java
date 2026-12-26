@@ -102,11 +102,19 @@ public abstract class PublishDraftsPanel extends CommentableOperationPanel {
 		}
 	}
 
+	private PublishAction getPublishAction() {
+		return action.isVisible() ? action.getModelObject() : PublishAction.PUBLISH;
+	}
+
+	@Override
+	protected boolean requiresLatestUpdate() {
+		return getPublishAction() != PublishAction.PUBLISH;
+	}
+
 	@Override
 	protected @Nullable String operate(AjaxRequestTarget target) {
-		var operation = action.isVisible() ? action.getModelObject() : PublishAction.PUBLISH;
 		var update = getLatestUpdate();
-		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, operation,
+		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, getPublishAction(),
 				StringUtils.isBlank(getComment()) ? null : getComment());
 		var observables = new HashSet<String>();
 		observables.add(PullRequest.getChangeObservable(update.getRequest().getId()));

@@ -54,13 +54,16 @@ public class CodeCommentReplyResource {
 		if (user == null)
 			throw new UnauthenticatedException();
 		var comment = commentService.load(data.getCommentId());
-		if (!SecurityUtils.canReadCode(comment.getProject()))
+		if (!SecurityUtils.canReadCode(comment.getProject()) || !comment.isVisibleTo(user))
 			throw new UnauthorizedException();
 		SecurityUtils.checkWorkOnProject(comment.getProject());
+		if (data.isDraft() && comment.getCompareContext().getPullRequest() == null)
+			throw new NotAcceptableException("Draft replies require a pull request");
 		var reply = new CodeCommentReply();
 		reply.setComment(comment);
 		reply.setUser(user);
 		reply.setContent(data.getContent());
+		reply.setDraft(data.isDraft());
 		replyService.create(reply);
 		return reply.getId();
 	}
@@ -101,6 +104,10 @@ public class CodeCommentReplyResource {
 
 		private String content;
 
+		@Api(description="Set to true to save a draft on a pull request. Defaults to false. "
+				+ "Replies to draft comments are always drafts.")
+		private boolean draft;
+
 		@NotNull
 		public Long getCommentId() {
 			return commentId;
@@ -118,6 +125,14 @@ public class CodeCommentReplyResource {
 
 		public void setContent(String content) {
 			this.content = content;
+		}
+
+		public boolean isDraft() {
+			return draft;
+		}
+
+		public void setDraft(boolean draft) {
+			this.draft = draft;
 		}
 	}
 }

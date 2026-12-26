@@ -72,22 +72,28 @@ public abstract class CommentableOperationPanel extends OperationPanel {
 		return pullRequestUpdateService.load(latestUpdateId);
 	}
 
+	protected boolean requiresLatestUpdate() {
+		return true;
+	}
+
 	@Override
 	protected void onSubmit(AjaxRequestTarget target) {
-		var previous = getLatestUpdate();
-		var request = previous.getRequest();
-		var latest = request.getLatestUpdate();
-		if (previous.equals(latest)) {
-			super.onSubmit(target);
-		} else {
-			var updates = request.getSortedUpdates();
-			var params = PullRequestChangesPage.paramsOf(request, updates.indexOf(previous) + 1, updates.size());
-			var url = RequestCycle.get().urlFor(PullRequestChangesPage.class, params);
-			getForm().warn(String.format("There are <a href='%s'>new commits</a> in this pull request",
-					HtmlEscape.escapeHtml5(url.toString())));
-			target.add(getForm());
-			latestUpdateId = latest.getId();
+		if (requiresLatestUpdate()) {
+			var previous = getLatestUpdate();
+			var request = previous.getRequest();
+			var latest = request.getLatestUpdate();
+			if (!previous.equals(latest)) {
+				var updates = request.getSortedUpdates();
+				var params = PullRequestChangesPage.paramsOf(request, updates.indexOf(previous) + 1, updates.size());
+				var url = RequestCycle.get().urlFor(PullRequestChangesPage.class, params);
+				getForm().warn(String.format("There are <a href='%s'>new commits</a> in this pull request",
+						HtmlEscape.escapeHtml5(url.toString())));
+				target.add(getForm());
+				latestUpdateId = latest.getId();
+				return;
+			}
 		}
+		super.onSubmit(target);
 	}
 
 	@Nullable

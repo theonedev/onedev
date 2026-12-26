@@ -15,8 +15,10 @@ import java.util.Map;
 import io.onedev.server.service.*;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -29,6 +31,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import org.apache.shiro.authz.UnauthenticatedException;
 import org.apache.shiro.authz.UnauthorizedException;
 import org.jspecify.annotations.Nullable;
 
@@ -57,6 +60,8 @@ import io.onedev.server.rest.annotation.EntityCreate;
 import io.onedev.server.rest.resource.support.RestConstants;
 import io.onedev.server.search.entity.pullrequest.PullRequestQuery;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.CodeCommentService.PublishAction;
+import io.onedev.server.util.CodeCommentDraft;
 import io.onedev.server.util.ProjectAndBranch;
 import io.onedev.server.web.page.help.ApiHelpUtils;
 import io.onedev.server.web.page.help.ValueInfo;
@@ -78,6 +83,9 @@ public class PullRequestResource {
 
 	@Inject
 	private PullRequestReviewService pullRequestReviewService;
+
+	@Inject
+	private CodeCommentService codeCommentService;
 
 	@Inject
 	private PullRequestAssignmentService pullRequestAssignmentService;
@@ -194,7 +202,7 @@ public class PullRequestResource {
     	return pullRequest.getComments();
     }
 	
-	@Api(order=550, description="Get all code comments of the pull request")
+	@Api(order=550, description="Get published code comments of the pull request")
 	@Path("/{requestId}/code-comments")
 	@GET
 	public Collection<CodeComment> getCodeComments(@PathParam("requestId") Long requestId) {
@@ -202,6 +210,27 @@ public class PullRequestResource {
 		if (!SecurityUtils.canReadCode(pullRequest.getProject()))
 			throw new UnauthorizedException();
 		return pullRequest.getVisibleCodeComments(null);
+	}
+
+	@Api(order=575, description="List the authenticated user's draft code comments and replies in publication order. "
+			+ "A null replyId identifies a draft comment. Otherwise commentId identifies the parent thread.",
+			exampleProvider="getCodeCommentDraftsExample")
+	@Path("/{requestId}/code-comment-drafts")
+	@GET
+	public List<CodeCommentDraft> getCodeCommentDrafts(@PathParam("requestId") Long requestId) {
+		return queryDrafts(getPullRequest(requestId));
+	}
+
+	private List<CodeCommentDraft> queryDrafts(PullRequest request) {
+		var user = SecurityUtils.getUser();
+		if (user == null)
+			throw new UnauthenticatedException();
+		return codeCommentService.queryDrafts(request, user);
+	}
+
+	@SuppressWarnings("unused")
+	private static List<CodeCommentDraft> getCodeCommentDraftsExample() {
+		return List.of(new CodeCommentDraft(1L, null), new CodeCommentDraft(1L, 2L));
 	}
 
 	@Api(order=600)
@@ -409,6 +438,23 @@ public class PullRequestResource {
 		return Response.ok().build();
 	}
 
+	@Api(order=1460, description="Publish all of the authenticated user's draft code comments and replies on this "
+			+ "pull request together with an optional review decision and note. Send {} to publish drafts alone.")
+	@Path("/{requestId}/updates/{updateNumber}/publish-drafts")
+	@POST
+	public Response publishDrafts(@PathParam("requestId") Long requestId,
+			@PathParam("updateNumber") @Api(description="One-based update number. Only review decisions require the latest update.") int updateNumber,
+			@NotNull @Valid PublishDraftsData data) {
+		var request = getPullRequest(requestId);
+		var update = request.getUpdate(updateNumber);
+		var drafts = queryDrafts(request);
+		if (drafts.isEmpty())
+			throw new NotAcceptableException("No drafts to publish");
+		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, data.getAction(),
+				StringUtils.trimToNull(data.getNote()));
+		return Response.ok().build();
+	}
+
 	@Api(order=1475)
 	@Path("/{requestId}/reviewers/{userId}")
 	@DELETE
@@ -599,6 +645,40 @@ public class PullRequestResource {
     	return Response.ok().build();
     }
 	
+	public static class PublishDraftsData implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Api(description="PUBLISH (default), APPROVE or REQUEST_CHANGES", exampleProvider="getActionExample")
+		private PublishAction action = PublishAction.PUBLISH;
+
+		private String note;
+
+		@SuppressWarnings("unused")
+		private static PublishAction getActionExample() {
+			return PublishAction.PUBLISH;
+		}
+
+		@NotNull
+		public PublishAction getAction() {
+			return action;
+		}
+
+		public void setAction(PublishAction action) {
+			this.action = action;
+		}
+
+		@Size(max=PullRequestComment.MAX_CONTENT_LEN)
+		public String getNote() {
+			return note;
+		}
+
+		public void setNote(String note) {
+			this.note = note;
+		}
+	}
+
 	@EntityCreate(PullRequest.class)
 	public static class PullRequestOpenData implements Serializable {
 

@@ -106,14 +106,14 @@ public class CodeCommentResource {
 		}
 	}
 
-	@Api(order=150, description="Get all replies of a code comment")
+	@Api(order=150, description="Get published replies of a code comment")
 	@Path("/{commentId}/replies")
 	@GET
 	public Collection<CodeCommentReply> getReplies(@PathParam("commentId") Long commentId) {
 		return getComment(commentId).getVisibleReplies(null);
 	}
 
-	@Api(order=175, description="Query code comments in a project")
+	@Api(order=175, description="Query published code comments in a project")
 	@GET
 	public List<CodeComment> queryComments(
 			@QueryParam("projectId") @NotNull Long projectId,
@@ -149,6 +149,8 @@ public class CodeCommentResource {
 		if (contextData.getPullRequestId() != null)
 			context.setPullRequest(pullRequestService.load(contextData.getPullRequestId()));
 		var request = context.getPullRequest();
+		if (data.isDraft() && request == null)
+			throw new NotAcceptableException("Draft code comments require a pull request");
 		if (request != null && !request.getProject().equals(project))
 			throw new NotAcceptableException("Pull request must belong to the comment project");
 		boolean fileView = context.getOldCommitHash().equals(context.getNewCommitHash());
@@ -189,6 +191,7 @@ public class CodeCommentResource {
 		comment.setProject(project);
 		comment.setUser(user);
 		comment.setContent(data.getContent());
+		comment.setDraft(data.isDraft());
 		comment.setMark(mark);
 		comment.setCompareContext(context);
 		commentService.create(comment);
@@ -264,8 +267,19 @@ public class CodeCommentResource {
 
 		private String content;
 
+		@Api(description="Set to true to save a draft. Requires compareContext.pullRequestId. Defaults to false.")
+		private boolean draft;
+
+		@Api(description="Code location: full commitHash, path, and range with zero-based fromRow, fromColumn, "
+				+ "toRow and toColumn (end column exclusive). Range tabWidth defaults to 1")
 		private MarkData mark;
 
+		@Api(description="Comparison context with full old/new commit hashes and optional pullRequestId. "
+				+ "Trailing whitespace is ignored. "
+				+ "Mark the new commit or the actual, non-synthetic left commit of the diff. "
+				+ "If the commits differ, the file must have changed. "
+				+ "For a file view, use the same hash for both commits and the mark. "
+				+ "With a pull request, this must be an update head.")
 		private CompareContextData compareContext;
 
 		@NotNull
@@ -287,10 +301,16 @@ public class CodeCommentResource {
 			this.content = content;
 		}
 
+		public boolean isDraft() {
+			return draft;
+		}
+
+		public void setDraft(boolean draft) {
+			this.draft = draft;
+		}
+
 		@NotNull
 		@Valid
-		@Api(description="Code location: full commitHash, path, and range with zero-based fromRow, fromColumn, "
-				+ "toRow and toColumn (end column exclusive). Range tabWidth defaults to 1")
 		public MarkData getMark() {
 			return mark;
 		}
@@ -301,12 +321,6 @@ public class CodeCommentResource {
 
 		@NotNull
 		@Valid
-		@Api(description="Comparison context with full old/new commit hashes and optional pullRequestId. "
-				+ "Trailing whitespace is ignored. "
-				+ "Mark the new commit or the actual, non-synthetic left commit of the diff. "
-				+ "If the commits differ, the file must have changed. "
-				+ "For a file view, use the same hash for both commits and the mark. "
-				+ "With a pull request, this must be an update head.")
 		public CompareContextData getCompareContext() {
 			return compareContext;
 		}

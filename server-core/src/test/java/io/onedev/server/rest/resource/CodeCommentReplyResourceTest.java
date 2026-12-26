@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import jakarta.ws.rs.NotAcceptableException;
+
 import org.apache.shiro.authz.UnauthenticatedException;
 import org.apache.shiro.authz.UnauthorizedException;
 import org.junit.jupiter.api.AfterEach;
@@ -16,7 +18,9 @@ import org.mockito.MockedStatic;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
+import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.rest.resource.CodeCommentReplyResource.CodeCommentReplyCreateData;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.CodeCommentReplyService;
@@ -40,6 +44,7 @@ class CodeCommentReplyResourceTest extends HibernateValidationTestSupport {
 		comment = new CodeComment();
 		comment.setId(1L);
 		comment.setProject(new Project());
+		comment.setCompareContext(new CompareContext());
 		user = new User();
 		user.setId(2L);
 		when(comments.load(1L)).thenReturn(comment);
@@ -66,11 +71,32 @@ class CodeCommentReplyResourceTest extends HibernateValidationTestSupport {
 			assertSame(comment, reply.getComment());
 			assertSame(user, reply.getUser());
 			assertEquals(data.getContent(), reply.getContent());
+			assertFalse(reply.isDraft());
 			assertNotNull(reply.getDate());
 			reply.setId(3L);
 			return null;
 		}).when(replies).create(any());
 		assertEquals(3L, resource.createReply(data));
+	}
+
+	@Test
+	void savesDraftRepliesOnlyOnPullRequests() {
+		var data = createData();
+		data.setDraft(true);
+		assertThrows(NotAcceptableException.class, () -> resource.createReply(data));
+		verifyNoInteractions(replies);
+
+		comment.getCompareContext().setPullRequest(new PullRequest());
+		resource.createReply(data);
+		verify(replies).create(argThat(reply -> reply.isDraft() && reply.getUser() == user));
+	}
+
+	@Test
+	void cannotReplyToAnotherUsersDraft() {
+		comment.setDraft(true);
+		comment.setUser(new User());
+		assertThrows(UnauthorizedException.class, () -> resource.createReply(createData()));
+		verifyNoInteractions(replies);
 	}
 
 	@Test
