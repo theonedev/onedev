@@ -82,35 +82,43 @@ class PullRequestResourceTest {
 	@EnumSource(PublishAction.class)
 	void publishesCurrentUsersDraftsAndOptionalReviewTogether(PublishAction action) throws Exception {
 		var drafts = List.of(new CodeCommentDraft(7L, null), new CodeCommentDraft(7L, 9L));
-		when(comments.queryDrafts(request, user)).thenReturn(drafts);
-		assertEquals(drafts, resource.getCodeCommentDrafts(3L));
+		when(comments.queryDrafts(user, request)).thenReturn(drafts);
+		assertEquals(drafts, resource.getDrafts(3L));
 		var mapper = new ObjectMapperProvider(Set.of(), Set.of(), mock(ImplementationRegistry.class), Set.of()).get();
 		boolean publishOnly = action == PublishAction.PUBLISH;
-		var json = publishOnly ? "{}" : "{\"action\":\"" + action + "\",\"note\":\" summary \"}";
-		// Publishing without a review is allowed even if a newer update exists.
-		try (var response = resource.publishDrafts(3L, publishOnly ? 1 : 2, mapper.readValue(json, PublishDraftsData.class))) {
+		var json = publishOnly ? "{}" : "{\"action\":\"" + action + "\",\"updateNumber\":2,\"note\":\" summary \"}";
+		try (var response = resource.publishDrafts(3L, mapper.readValue(json, PublishDraftsData.class))) {
 			assertEquals(200, response.getStatus());
 		}
-		verify(comments).publishDrafts(subject, publishOnly ? first : second, drafts, action, publishOnly ? null : "summary");
+		verify(comments).publishDrafts(subject, second, drafts, action, publishOnly ? null : "summary");
 		verifyNoInteractions(reviews);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = PublishAction.class, names = {"APPROVE", "REQUEST_CHANGES"})
+	void requiresUpdateNumberForReviewDecisions(PublishAction action) {
+		var data = new PublishDraftsData();
+		data.setAction(action);
+		assertThrows(NotAcceptableException.class, () -> resource.publishDrafts(3L, data));
+		verifyNoInteractions(comments);
 	}
 
 	@Test
 	void rejectsEmptyDrafts() {
-		assertThrows(NotAcceptableException.class, () -> resource.publishDrafts(3L, 2, new PublishDraftsData()));
-		verify(comments).queryDrafts(request, user);
+		assertThrows(NotAcceptableException.class, () -> resource.publishDrafts(3L, new PublishDraftsData()));
+		verify(comments).queryDrafts(user, request);
 		verifyNoMoreInteractions(comments);
 	}
 
 	@Test
 	void requiresAuthenticationAndCodeAccessForDrafts() {
 		security.when(SecurityUtils::getUser).thenReturn(null);
-		assertThrows(UnauthenticatedException.class, () -> resource.getCodeCommentDrafts(3L));
-		assertThrows(UnauthenticatedException.class, () -> resource.publishDrafts(3L, 2, new PublishDraftsData()));
+		assertThrows(UnauthenticatedException.class, () -> resource.getDrafts(3L));
+		assertThrows(UnauthenticatedException.class, () -> resource.publishDrafts(3L, new PublishDraftsData()));
 		security.when(SecurityUtils::getUser).thenReturn(user);
 		security.when(() -> SecurityUtils.canReadCode(request.getProject())).thenReturn(false);
-		assertThrows(UnauthorizedException.class, () -> resource.getCodeCommentDrafts(3L));
-		assertThrows(UnauthorizedException.class, () -> resource.publishDrafts(3L, 2, new PublishDraftsData()));
+		assertThrows(UnauthorizedException.class, () -> resource.getDrafts(3L));
+		assertThrows(UnauthorizedException.class, () -> resource.publishDrafts(3L, new PublishDraftsData()));
 		verifyNoInteractions(comments);
 	}
 

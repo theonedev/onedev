@@ -89,17 +89,17 @@ public interface PullRequestService extends EntityService<PullRequest> {
     /** Capture the pull requests, heads, targets and strategies shown for confirmation. */
     PullRequestMergePlan planMerge(PullRequest request, PullRequestStack stack);
 
-    /** Merge the current state and return any errors rebasing surviving stack branches after the merge. */
-    default List<String> merge(Subject subject, PullRequest request, @Nullable String commitMessage) {
-        return merge(subject, request, commitMessage, null, null);
+    default String getMergePlanToken(PullRequest request) {
+        return planMerge(request, getStack(request)).token();
     }
 
     /**
-     * Reject the merge if the supplied plan has changed by the time the pull requests are locked.
+     * Require the captured {@link PullRequestMergePlan#token()} to match the plan after locking
+     * the pull requests. Return any errors rebasing surviving stack branches after the merge.
      * Call outside a transaction so landing commits before the surviving PRs are rebased individually.
      */
     List<String> merge(Subject subject, PullRequest request, @Nullable String commitMessage,
-                       @Nullable PullRequestMergePlan expectedPlan, @Nullable TaskLogger taskLogger);
+                       String mergePlanToken, @Nullable TaskLogger taskLogger);
 
     PullRequestStack getStack(PullRequest request);
 

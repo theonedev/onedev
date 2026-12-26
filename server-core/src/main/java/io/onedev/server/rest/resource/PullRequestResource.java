@@ -1,6 +1,5 @@
 package io.onedev.server.rest.resource;
 
-import static io.onedev.server.model.PullRequestReview.Status.EXCLUDED;
 import static java.util.stream.Collectors.toList;
 
 import java.io.InputStream;
@@ -108,15 +107,32 @@ public class PullRequestResource {
 	@Inject
 	private IssueService issueService;
 
-	@Api(order=100)
+	@Api(order=100, exampleProvider="getPullRequestExample", description="For an open pull request, save "
+			+ "<code>mergePlanToken</code> before reviewing and pass it as a query parameter when merging. "
+			+ "It covers the pull requests in the merge plan, their source heads, target branch names and merge strategies.")
 	@Path("/{requestId}")
-    @GET
-    public PullRequest getPullRequest(@PathParam("requestId") Long requestId) {
-		PullRequest pullRequest = pullRequestService.load(requestId);
-    	if (!SecurityUtils.canReadCode(pullRequest.getProject())) 
+	@GET
+	public Map<String, Object> getPullRequest(@PathParam("requestId") Long requestId) {
+		var request = getReadablePullRequest(requestId);
+		var detail = objectMapper.convertValue(request, new TypeReference<Map<String, Object>>() {});
+		if (request.isOpen())
+			detail.put("mergePlanToken", pullRequestService.getMergePlanToken(request));
+		return detail;
+	}
+
+	@SuppressWarnings("unused")
+	private static Map<String, Object> getPullRequestExample() {
+		var detail = ApiHelpUtils.getExampleMap(PullRequest.class, ValueInfo.Origin.READ_BODY);
+		detail.put("mergePlanToken", "0123456789abcdef".repeat(4));
+		return detail;
+	}
+
+	private PullRequest getReadablePullRequest(Long requestId) {
+		var request = pullRequestService.load(requestId);
+		if (!SecurityUtils.canReadCode(request.getProject()))
 			throw new UnauthorizedException();
-    	return pullRequest;
-    }
+		return request;
+	}
 
 	@Api(order=150, description = "Get list of <a href='/~help/api/io.onedev.server.rest.PullRequestLabelResource'>labels</a>")
 	@Path("/{requestId}/labels")
@@ -214,22 +230,22 @@ public class PullRequestResource {
 
 	@Api(order=575, description="List the authenticated user's draft code comments and replies in publication order. "
 			+ "A null replyId identifies a draft comment. Otherwise commentId identifies the parent thread.",
-			exampleProvider="getCodeCommentDraftsExample")
-	@Path("/{requestId}/code-comment-drafts")
+			exampleProvider="getDraftsExample")
+	@Path("/{requestId}/drafts")
 	@GET
-	public List<CodeCommentDraft> getCodeCommentDrafts(@PathParam("requestId") Long requestId) {
-		return queryDrafts(getPullRequest(requestId));
+	public List<CodeCommentDraft> getDrafts(@PathParam("requestId") Long requestId) {
+		return queryDrafts(getReadablePullRequest(requestId));
 	}
 
 	private List<CodeCommentDraft> queryDrafts(PullRequest request) {
 		var user = SecurityUtils.getUser();
 		if (user == null)
 			throw new UnauthenticatedException();
-		return codeCommentService.queryDrafts(request, user);
+		return codeCommentService.queryDrafts(user, request);
 	}
 
 	@SuppressWarnings("unused")
-	private static List<CodeCommentDraft> getCodeCommentDraftsExample() {
+	private static List<CodeCommentDraft> getDraftsExample() {
 		return List.of(new CodeCommentDraft(1L, null), new CodeCommentDraft(1L, 2L));
 	}
 
@@ -250,7 +266,7 @@ public class PullRequestResource {
 	public List<Map<String, Object>> getUpdates(@PathParam("requestId") Long requestId) {
 		var updates = new ArrayList<Map<String, Object>>();
 		var typeReference = new TypeReference<HashMap<String, Object>>() {};
-		for (var update : getPullRequest(requestId).getSortedUpdates()) {
+		for (var update : getReadablePullRequest(requestId).getSortedUpdates()) {
 			var map = objectMapper.convertValue(update, typeReference);
 			map.remove("id");
 			map.put("number", updates.size() + 1);
@@ -433,24 +449,27 @@ public class PullRequestResource {
 		var subject = SecurityUtils.getSubject();
 		if (SecurityUtils.getUser(subject) == null)
 			throw new UnauthorizedException();
-		var update = getPullRequest(requestId).getUpdate(updateNumber);
+		var update = getReadablePullRequest(requestId).getUpdate(updateNumber);
 		pullRequestReviewService.submitDecision(subject, update, approved, () -> StringUtils.trimToNull(note));
 		return Response.ok().build();
 	}
 
 	@Api(order=1460, description="Publish all of the authenticated user's draft code comments and replies on this "
 			+ "pull request together with an optional review decision and note. Send {} to publish drafts alone.")
-	@Path("/{requestId}/updates/{updateNumber}/publish-drafts")
+	@Path("/{requestId}/publish-drafts")
 	@POST
 	public Response publishDrafts(@PathParam("requestId") Long requestId,
-			@PathParam("updateNumber") @Api(description="One-based update number. Only review decisions require the latest update.") int updateNumber,
 			@NotNull @Valid PublishDraftsData data) {
-		var request = getPullRequest(requestId);
-		var update = request.getUpdate(updateNumber);
+		var request = getReadablePullRequest(requestId);
+		var action = data.getAction();
+		var updateNumber = data.getUpdateNumber();
+		if (action != PublishAction.PUBLISH && updateNumber == null)
+			throw new NotAcceptableException("Update number is required for a review decision");
+		var update = action == PublishAction.PUBLISH ? request.getLatestUpdate() : request.getUpdate(updateNumber);
 		var drafts = queryDrafts(request);
 		if (drafts.isEmpty())
 			throw new NotAcceptableException("No drafts to publish");
-		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, data.getAction(),
+		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, action,
 				StringUtils.trimToNull(data.getNote()));
 		return Response.ok().build();
 	}
@@ -575,15 +594,19 @@ public class PullRequestResource {
 		return Response.ok().build();
     }
 	
-	@Api(order=1800, description="Merge the pull request. If any surviving stack branches could not be rebased, "
+	@Api(order=1800, description="Merge the pull request only if the reviewed merge plan still matches. "
+			+ "If any surviving stack branches could not be rebased, "
 			+ "the successful response includes their errors in <code>rebaseErrors</code>.")
 	@Path("/{requestId}/merge")
-    @POST
-    public Response mergePullRequest(@PathParam("requestId") Long requestId, String note) {
-		PullRequest request = pullRequestService.load(requestId);
-		var rebaseErrors = pullRequestService.merge(SecurityUtils.getSubject(), request, note);
+	@POST
+	public Response mergePullRequest(@PathParam("requestId") Long requestId,
+			@QueryParam("mergePlanToken") @NotEmpty
+			@Api(description="The mergePlanToken saved from GET /pulls/{requestId}") String mergePlanToken,
+			String note) {
+		var request = pullRequestService.load(requestId);
+		var rebaseErrors = pullRequestService.merge(SecurityUtils.getSubject(), request, note, mergePlanToken, null);
 		return rebaseErrors.isEmpty() ? Response.ok().build() : Response.ok(Map.of("rebaseErrors", rebaseErrors)).build();
-    }
+	}
 	
 	@Api(order=1900)
 	@Path("/{requestId}/delete-source-branch")
@@ -653,6 +676,10 @@ public class PullRequestResource {
 		@Api(description="PUBLISH (default), APPROVE or REQUEST_CHANGES", exampleProvider="getActionExample")
 		private PublishAction action = PublishAction.PUBLISH;
 
+		@Api(description="One-based number of the reviewed update. Required for APPROVE and REQUEST_CHANGES. "
+				+ "The reviewed update must still be the latest.")
+		private Integer updateNumber;
+
 		private String note;
 
 		@SuppressWarnings("unused")
@@ -667,6 +694,14 @@ public class PullRequestResource {
 
 		public void setAction(PublishAction action) {
 			this.action = action;
+		}
+
+		public Integer getUpdateNumber() {
+			return updateNumber;
+		}
+
+		public void setUpdateNumber(Integer updateNumber) {
+			this.updateNumber = updateNumber;
 		}
 
 		@Size(max=PullRequestComment.MAX_CONTENT_LEN)

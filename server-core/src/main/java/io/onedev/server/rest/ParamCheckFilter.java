@@ -8,6 +8,7 @@ import java.util.Set;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.NotAcceptableException;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -54,10 +55,13 @@ public class ParamCheckFilter implements ContainerRequestFilter {
 	}
 
 	public static boolean isRequired(Parameter param) {
-		return param.getType().isPrimitive() 
-				|| param.getAnnotation(NotNull.class) != null 
-				|| param.getAnnotation(NotEmpty.class) != null 
-				|| param.getAnnotation(Size.class)!=null && param.getAnnotation(Size.class).min()>0;
+		if (param.isAnnotationPresent(DefaultValue.class))
+			return false;
+		var size = param.getAnnotation(Size.class);
+		return param.getType().isPrimitive()
+				|| param.isAnnotationPresent(NotNull.class)
+				|| param.isAnnotationPresent(NotEmpty.class)
+				|| size != null && size.min() > 0;
 	}
 	
 }

@@ -1234,7 +1234,10 @@ public class DefaultWorkspaceService extends BaseEntityService<Workspace>
 					Work on pull request %s as an AI user with roles %s and automated responsibilities %s. \
 					Use the work-on-pull-request skill to inspect the current pull request and its activity around and since %s, \
 					and decide what work is needed. \
-					Submit the work afterwards using the submit-pull-request-work skill without confirmation."""
+					Submit the work afterwards using the submit-pull-request-work skill without confirmation. \
+					If OneDev rejects a review due to a newer update or a MERGE_IF_ACCEPTABLE merge due to a changed plan, \
+					use the work-on-pull-request skill to reassess the latest changes and submit the revised review or \
+					merge decision without repeating completed actions."""
 				.formatted(request.getReference(), request.getRoles(ai), responsibilities, eventDate.toInstant());
 	}
 

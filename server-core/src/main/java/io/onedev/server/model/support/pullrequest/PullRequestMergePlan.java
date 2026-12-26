@@ -1,5 +1,6 @@
 package io.onedev.server.model.support.pullrequest;
 
+import com.google.common.hash.Hashing;
 import io.onedev.server.model.PullRequest;
 
 import java.io.Serial;
@@ -26,6 +27,18 @@ public final class PullRequestMergePlan implements Serializable {
 
 	public List<Layer> layers() {
 		return Collections.unmodifiableList(layers);
+	}
+
+	/** Fingerprint the same ordered layer fields used by equals. Git refs cannot contain NUL. */
+	public String token() {
+		var hash = Hashing.sha256().newHasher();
+		for (var layer : layers) {
+			hash.putLong(layer.requestId);
+			hash.putUnencodedChars(layer.targetBranch).putChar('\0');
+			hash.putUnencodedChars(layer.headCommitHash).putChar('\0');
+			hash.putUnencodedChars(layer.strategy.name()).putChar('\0');
+		}
+		return hash.hash().toString();
 	}
 
 	@Override

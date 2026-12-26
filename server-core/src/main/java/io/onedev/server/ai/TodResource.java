@@ -26,8 +26,10 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotAcceptableException;
 import jakarta.ws.rs.NotFoundException;
@@ -98,6 +100,7 @@ import io.onedev.server.search.entity.pullrequest.PullRequestQuery;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.BuildService;
 import io.onedev.server.service.CodeCommentService;
+import io.onedev.server.service.CodeCommentService.PublishAction;
 import io.onedev.server.service.IssueChangeService;
 import io.onedev.server.service.IssueCommentService;
 import io.onedev.server.service.IssueLinkService;
@@ -116,6 +119,7 @@ import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.service.UserService;
+import io.onedev.server.util.CodeCommentDraft;
 import io.onedev.server.util.DateUtils;
 import io.onedev.server.util.FileExtension;
 import io.onedev.server.util.ProjectAndBranch;
@@ -1119,7 +1123,10 @@ public class TodResource {
                 throw new UnauthorizedException("No permission to write code in pull request source project");
         }
 
-        return PullRequestHelper.getDetail(currentProject, pullRequest);
+        var detail = PullRequestHelper.getDetail(currentProject, pullRequest);
+        if (pullRequest.isOpen())
+            detail.put("mergePlanToken", pullRequestService.getMergePlanToken(pullRequest));
+        return detail;
     }
 
     @Path("/get-pull-request-diff")
@@ -1128,9 +1135,9 @@ public class TodResource {
     public String getPullRequestDiff(
                 @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
-                @QueryParam("sinceUpdate") int sinceUpdate,
+                @QueryParam("sinceUpdate") @DefaultValue("0") int sinceUpdate,
                 @QueryParam("untilUpdate") Integer untilUpdate,
-                @QueryParam("forCodeReview") boolean forCodeReview) {
+                @QueryParam("forCodeReview") @DefaultValue("false") boolean forCodeReview) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
@@ -1168,6 +1175,20 @@ public class TodResource {
         var pullRequest = getPullRequest(currentProject, pullRequestReference);
 
         return PullRequestHelper.getCodeComments(pullRequest, ai);
+    }
+
+    @Path("/get-pull-request-drafts")
+    @GET
+    public List<Map<String, Object>> getPullRequestDrafts(
+                @QueryParam("currentProject") String currentProjectPath,
+                @QueryParam("reference") @NotNull String pullRequestReference) {
+        var user = SecurityUtils.getUser();
+        if (user == null)
+            throw new UnauthenticatedException();
+
+        var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
+        var request = getPullRequest(currentProject, pullRequestReference);
+        return codeCommentService.queryDrafts(user, request).stream().map(CodeCommentHelper::getDraftDetail).toList();
     }
 
     @Path("/get-pull-request-builds")
@@ -1516,13 +1537,60 @@ public class TodResource {
         var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
         var request = getPullRequest(currentProject, pullRequestReference);
         var update = request.getUpdate(updateNumber);
-        pullRequestReviewService.submitDecision(subject, update, approved, () -> {
-            if (post == null)
-                return null;
-            var summary = post.commentMarkdown(request, null, PullRequestComment.MAX_CONTENT_LEN);
-            return isBlank(summary)? null : summary;
-        });
+        pullRequestReviewService.submitDecision(subject, update, approved, () -> getReviewSummary(request, post));
         return PullRequestHelper.getIdentity(currentProject, request);
+    }
+
+    @Nullable
+    private String getReviewSummary(PullRequest request, @Nullable TodPost post) {
+        if (post == null)
+            return null;
+        var summary = post.commentMarkdown(request, null, PullRequestComment.MAX_CONTENT_LEN);
+        return isBlank(summary) ? null : summary;
+    }
+
+    @Path("/publish-pull-request-drafts")
+    @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
+    @POST
+    public Map<String, Object> publishPullRequestDrafts(
+                @QueryParam("currentProject") String currentProjectPath,
+                @QueryParam("reference") @NotNull String pullRequestReference,
+                @QueryParam("updateNumber") Integer updateNumber,
+                @QueryParam("action") @DefaultValue("PUBLISH") PublishAction action,
+                @QueryParam("commentId") Set<Long> commentIds,
+                @QueryParam("replyId") Set<Long> replyIds,
+                @Nullable TodPost post) {
+        var subject = SecurityUtils.getSubject();
+        var user = SecurityUtils.getUser(subject);
+        if (user == null)
+            throw new UnauthenticatedException();
+
+        return transactionService.call(() -> {
+            var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
+            var request = getPullRequest(currentProject, pullRequestReference);
+            if (action != PublishAction.PUBLISH && updateNumber == null)
+                throw new NotAcceptableException("Update number is required for a review decision");
+            var update = action == PublishAction.PUBLISH ? request.getLatestUpdate() : request.getUpdate(updateNumber);
+            var drafts = codeCommentService.queryDrafts(user, request);
+            if (!commentIds.isEmpty() || !replyIds.isEmpty())
+                drafts = selectDrafts(drafts, commentIds, replyIds);
+            if (drafts.isEmpty())
+                throw new NotAcceptableException("No drafts to publish");
+            codeCommentService.publishDrafts(subject, update, drafts, action, getReviewSummary(request, post));
+            return PullRequestHelper.getIdentity(currentProject, request);
+        });
+    }
+
+    private List<CodeCommentDraft> selectDrafts(List<CodeCommentDraft> drafts, Set<Long> commentIds, Set<Long> replyIds) {
+        var selected = drafts.stream().filter(draft -> draft.replyId() == null
+                ? commentIds.contains(draft.commentId()) : replyIds.contains(draft.replyId())).toList();
+        if (selected.size() != commentIds.size() + replyIds.size())
+            throw new NotAcceptableException("One or more selected drafts are unavailable on this pull request");
+        for (var draft : selected) {
+            if (draft.replyId() != null && !commentIds.contains(draft.commentId()) && draft.comment().isDraft())
+                throw new NotAcceptableException("Include the draft comment when publishing a reply to it");
+        }
+        return selected;
     }
 
     @Path("/merge-pull-request")
@@ -1531,6 +1599,7 @@ public class TodResource {
     public Map<String, Object> mergePullRequest(
                 @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
+                @QueryParam("mergePlanToken") @NotEmpty String mergePlanToken,
                 String commitMessage) {
         var subject = SecurityUtils.getSubject();
         if (SecurityUtils.getUser(subject) == null)
@@ -1539,7 +1608,7 @@ public class TodResource {
         var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
         var pullRequest = getPullRequest(currentProject, pullRequestReference);
 
-        var rebaseErrors = pullRequestService.merge(subject, pullRequest, trimToNull(commitMessage));
+        var rebaseErrors = pullRequestService.merge(subject, pullRequest, trimToNull(commitMessage), mergePlanToken, null);
         var identity = PullRequestHelper.getIdentity(currentProject, pullRequest);
         if (rebaseErrors.isEmpty())
             return identity;
@@ -1685,10 +1754,12 @@ public class TodResource {
     @POST
     public Map<String, Object> addPullRequestCodeComment(
                 @QueryParam("currentProject") String currentProjectPath,
-                @QueryParam("reference") @NotNull String pullRequestReference, 
+                @QueryParam("reference") @NotNull String pullRequestReference,
+                @QueryParam("updateNumber") Integer updateNumber,
                 @QueryParam("filePath") @NotNull String filePath,
                 @QueryParam("fromLineNumber") int fromLineNumber, // index starts from 1
                 @QueryParam("toLineNumber") int toLineNumber, // index starts from 1
+                @QueryParam("draft") @DefaultValue("false") boolean draft,
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
             var user = SecurityUtils.getUser();
@@ -1699,7 +1770,8 @@ public class TodResource {
             var pullRequest = getPullRequest(currentProject, pullRequestReference);
 
             SecurityUtils.checkWorkOnProject(pullRequest.getProject());
-            var comment = PullRequestHelper.addCodeComment(pullRequest, user, filePath, fromLineNumber, toLineNumber, post);
+            var comment = PullRequestHelper.addCodeComment(pullRequest, user, updateNumber, filePath,
+                    fromLineNumber, toLineNumber, draft, post);
             return CodeCommentHelper.getIdentity(comment);
         });
     }
@@ -1728,10 +1800,11 @@ public class TodResource {
     @POST
     public Map<String, Object> addCodeCommentReply(
                 @QueryParam("commentId") @NotNull Long commentId,
+                @QueryParam("draft") @DefaultValue("false") boolean draft,
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
             var comment = codeCommentService.load(commentId);
-            return CodeCommentHelper.addReply(SecurityUtils.getSubject(), comment, post);
+            return CodeCommentHelper.addReply(SecurityUtils.getSubject(), comment, draft, post);
         });
     }
 

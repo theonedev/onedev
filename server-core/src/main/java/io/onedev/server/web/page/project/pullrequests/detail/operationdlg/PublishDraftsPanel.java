@@ -56,7 +56,7 @@ public abstract class PublishDraftsPanel extends CommentableOperationPanel {
 	protected void onInitialize() {
 		super.onInitialize();
 
-		drafts = codeCommentService.queryDrafts(getLatestUpdate().getRequest(), SecurityUtils.getAuthUser());
+		drafts = codeCommentService.queryDrafts(SecurityUtils.getAuthUser(), getLatestUpdate().getRequest());
 		var form = getForm();
 		action = new RadioGroup<>("action", Model.of(PublishAction.PUBLISH)) {
 			@Override

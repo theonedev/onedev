@@ -156,13 +156,13 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 			listenerRegistry.post(new CodeCommentEdited(SecurityUtils.getUser(), comment));
 	}
 	
-	private SelectionQuery<CodeComment> draftComments(PullRequest request, User author) {
+	private SelectionQuery<CodeComment> draftComments(User author, PullRequest request) {
 		return getSession().createSelectionQuery("""
 				from CodeComment c where c.request = :request and c.user = :author and c.draft = true
 				""", CodeComment.class).setParameter("request", request).setParameter("author", author);
 	}
 
-	private SelectionQuery<CodeCommentReply> draftReplies(PullRequest request, User author) {
+	private SelectionQuery<CodeCommentReply> draftReplies(User author, PullRequest request) {
 		return getSession().createSelectionQuery("""
 				select r from CodeCommentReply r join fetch r.comment c
 				where c.request = :request and r.user = :author and r.draft = true
@@ -171,17 +171,17 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 
 	@Sessional
 	@Override
-	public long countDrafts(PullRequest request, User author) {
-		return draftComments(request, author).getResultCount() + draftReplies(request, author).getResultCount();
+	public long countDrafts(User author, PullRequest request) {
+		return draftComments(author, request).getResultCount() + draftReplies(author, request).getResultCount();
 	}
 
 	@Sessional
 	@Override
-	public List<CodeCommentDraft> queryDrafts(PullRequest request, User author) {
+	public List<CodeCommentDraft> queryDrafts(User author, PullRequest request) {
 		var dates = new LinkedHashMap<CodeCommentDraft, Date>();
-		for (var comment : draftComments(request, author).getResultList())
+		for (var comment : draftComments(author, request).getResultList())
 			dates.put(new CodeCommentDraft(comment.getId(), null), comment.getCreateDate());
-		for (var reply : draftReplies(request, author).getResultList())
+		for (var reply : draftReplies(author, request).getResultList())
 			dates.put(new CodeCommentDraft(reply.getComment().getId(), reply.getId()), reply.getDate());
 		return dates.keySet().stream().sorted(Comparator.comparing(dates::get)).toList();
 	}

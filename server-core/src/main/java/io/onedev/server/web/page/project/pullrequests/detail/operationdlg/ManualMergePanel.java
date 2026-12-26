@@ -3,7 +3,6 @@ package io.onedev.server.web.page.project.pullrequests.detail.operationdlg;
 import io.onedev.commons.utils.TaskLogger;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.model.PullRequest;
-import io.onedev.server.model.support.pullrequest.PullRequestMergePlan;
 import io.onedev.server.model.support.pullrequest.PullRequestStack;
 import io.onedev.server.persistence.SessionService;
 import io.onedev.server.security.SecurityUtils;
@@ -25,20 +24,20 @@ public abstract class ManualMergePanel extends MergeOptionsPanel {
 	@Inject
 	private SessionService sessionService;
 
-	private final PullRequestMergePlan plan;
+	private final String planToken;
 
 	private final boolean stacked;
 
 	public ManualMergePanel(String id, ModalPanel modal, PullRequest request, PullRequestStack stack) {
 		super(id, modal, request, stack);
-		plan = pullRequestService.planMerge(request, stack);
+		planToken = pullRequestService.planMerge(request, stack).token();
 		stacked = stack.isStacked();
 	}
 
 	@Override
 	protected @Nullable String operate(AjaxRequestTarget target) {
 		try {
-			pullRequestService.merge(SecurityUtils.getSubject(), getPullRequest(), getCommitMessage(), plan, null)
+			pullRequestService.merge(SecurityUtils.getSubject(), getPullRequest(), getCommitMessage(), planToken, null)
 					.forEach(getSession()::warn);
 		} catch (UnauthorizedException e) {
 			return _T("Cannot perform this operation now");
@@ -81,7 +80,7 @@ public abstract class ManualMergePanel extends MergeOptionsPanel {
 			protected TaskResult runTask(TaskLogger logger) {
 				try {
 					var warnings = sessionService.call(() -> pullRequestService.merge(SecurityUtils.getSubject(),
-							getPullRequest(), commitMessage, plan, logger));
+							getPullRequest(), commitMessage, planToken, logger));
 					warnings.forEach(logger::warning);
 					var message = warnings.isEmpty() ? _T("Pull request merged") : _T("Pull request merged with rebase warnings");
 					return new TaskResult(true, new PlainMessage(message));

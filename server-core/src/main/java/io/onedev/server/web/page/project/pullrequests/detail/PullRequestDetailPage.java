@@ -259,7 +259,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		@Override
 		protected Long load() {
 			return canOperateOnPullRequest()
-					? codeCommentService.countDrafts(getPullRequest(), SecurityUtils.getAuthUser()) : 0L;
+					? codeCommentService.countDrafts(SecurityUtils.getAuthUser(), getPullRequest()) : 0L;
 		}
 	};
 

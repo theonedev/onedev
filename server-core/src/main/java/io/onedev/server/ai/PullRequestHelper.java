@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 
 import io.onedev.server.model.*;
 import io.onedev.server.model.support.CompareContext;
-import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.lib.ObjectId;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -130,8 +129,8 @@ public class PullRequestHelper {
                 .map(comment -> CommentHelper.getDetail(comment, ai)).toList();
     }
 
-    static CodeComment addCodeComment(PullRequest pullRequest, User user, String filePath,
-            int fromLineNumber, int toLineNumber, TodPost post) {
+    static CodeComment addCodeComment(PullRequest pullRequest, User user, @Nullable Integer updateNumber, String filePath,
+            int fromLineNumber, int toLineNumber, boolean draft, TodPost post) {
         if (fromLineNumber <= 0)
             throw new NotAcceptableException("'fromLineNumber' must be greater than 0");
         if (fromLineNumber > toLineNumber)
@@ -139,9 +138,10 @@ public class PullRequestHelper {
 
         var project = pullRequest.getProject();
 
-        var newCommitId = pullRequest.getLatestUpdate().getHeadCommitId();
-
-        var newBlobIdent = new BlobIdent(newCommitId.name(), filePath, FileMode.REGULAR_FILE.getBits());
+        var comparison = pullRequest.getUpdateComparison(0,
+                updateNumber != null ? updateNumber : pullRequest.getUpdates().size());
+        var newCommitHash = comparison.newCommitHash();
+        var newBlobIdent = new BlobIdent(newCommitHash, filePath);
         var lines = project.readLines(newBlobIdent, WhitespaceOption.DO_NOT_IGNORE, false);
         if (lines == null)
             throw new NotFoundException("File not found or not a text file in head commit: " + filePath);
@@ -152,19 +152,20 @@ public class PullRequestHelper {
         var comment = new CodeComment();
         comment.setProject(project);
         comment.setUser(user);
+        comment.setDraft(draft);
 
         var mark = new Mark();
-        mark.setCommitHash(newCommitId.name());
+        mark.setCommitHash(newCommitHash);
         mark.setPath(filePath);
         mark.setRange(range);
         comment.setMark(mark);
         comment.setRequest(pullRequest);
 
         var compareContext = new CompareContext();
-        // Unchanged files have no diff entry, so open them in the source view at the head.
-        var oldCommitId = pullRequest.getChangedFiles().contains(filePath) ? ObjectId.zeroId() : newCommitId;
-        compareContext.setOldCommitHash(oldCommitId.name());
-        compareContext.setNewCommitHash(newCommitId.name());
+        // Unchanged files have no diff entry, so open them in the source view at the selected head.
+        var changedFiles = project.getChangedFiles(comparison.base().commit(), ObjectId.fromString(newCommitHash));
+        compareContext.setOldCommitHash(changedFiles.contains(filePath) ? comparison.oldCommitHash() : newCommitHash);
+        compareContext.setNewCommitHash(newCommitHash);
         comment.setCompareContext(compareContext);
 
         comment.setContent(post.comment(comment, null, CodeComment.MAX_CONTENT_LEN));

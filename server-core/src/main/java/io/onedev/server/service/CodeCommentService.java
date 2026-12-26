@@ -25,9 +25,9 @@ public interface CodeCommentService extends EntityService<CodeComment> {
 
 	CodeComment load(Project project, Long commentId);
 
-	long countDrafts(PullRequest request, User author);
+	long countDrafts(User author, PullRequest request);
 
-	List<CodeCommentDraft> queryDrafts(PullRequest request, User author);
+	List<CodeCommentDraft> queryDrafts(User author, PullRequest request);
 
 	/** Delete the supplied drafts, including replies to deleted threads. */
 	void deleteDrafts(Subject subject, Project project, List<CodeCommentDraft> drafts);
