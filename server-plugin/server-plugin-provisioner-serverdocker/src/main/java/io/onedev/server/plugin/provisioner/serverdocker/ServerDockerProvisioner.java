@@ -129,8 +129,8 @@ public class ServerDockerProvisioner extends WorkspaceProvisioner implements Doc
 	}
 
 	@Editable(order=400, description="Specify registry logins if necessary. For built-in registry, " +
-			"use <code>@server_url@</code> for registry url, <code>@job_token@</code> for user name, and " +
-			"access token for password")
+			"use <code>@server_url@</code> for registry url, <code>@workspace_token@</code> for user name, and " +
+			"access token for password.")
 	public List<@Valid RegistryLogin> getRegistryLogins() {
 		return registryLogins;
 	}
