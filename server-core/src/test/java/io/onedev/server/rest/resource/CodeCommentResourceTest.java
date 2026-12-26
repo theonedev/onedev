@@ -233,7 +233,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		when(gitService.hasObjects(project, head)).thenReturn(true);
 		when(project.getChangedFiles(COMMIT_ID, head)).thenReturn(List.of("file.txt"));
 		var data = createData();
-		data.getCompareContext().setPullRequestId(3L);
+		data.setRequestId(3L);
 		data.getCompareContext().setOldCommitHash(zero);
 		data.getCompareContext().setNewCommitHash(head.name());
 		data.getMark().setCommitHash(zero);
@@ -269,7 +269,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		when(gitService.hasObjects(project, head)).thenReturn(true);
 		when(project.getChangedFiles(COMMIT_ID, head)).thenReturn(List.of("other.txt"));
 		var data = createData();
-		data.getCompareContext().setPullRequestId(3L);
+		data.setRequestId(3L);
 		data.getCompareContext().setNewCommitHash(head.name());
 		var markedCommit = leftSide ? COMMIT : head.name();
 		data.getMark().setCommitHash(markedCommit);
@@ -284,7 +284,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		data.getMark().setCommitHash(markedCommit);
 		doAnswer(invocation -> {
 			CodeComment comment = invocation.getArgument(0);
-			assertSame(request, comment.getCompareContext().getPullRequest());
+			assertSame(request, comment.getRequest());
 			assertEquals(markedCommit, comment.getCompareContext().getOldCommitHash());
 			assertEquals(markedCommit, comment.getCompareContext().getNewCommitHash());
 			assertEquals(markedCommit, comment.getMark().getCommitHash());
@@ -310,7 +310,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		when(gitService.hasObjects(project, head)).thenReturn(true);
 		when(project.getChangedFiles(synthetic, head)).thenReturn(List.of("file.txt"));
 		var data = createData();
-		data.getCompareContext().setPullRequestId(3L);
+		data.setRequestId(3L);
 		data.getCompareContext().setNewCommitHash(head.name());
 		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
 		data.getMark().setCommitHash(head.name());
@@ -335,11 +335,11 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		when(request.getUpdateNumber(COMMIT)).thenReturn(1);
 		when(pullRequests.load(3L)).thenReturn(request);
 		var mapper = new ObjectMapperProvider(Set.of(), Set.of(), mock(ImplementationRegistry.class), Set.of()).get();
-		var data = mapper.readValue("{\"projectId\":1,\"content\":\"Review this\",\"draft\":true,"
+		var data = mapper.readValue("{\"projectId\":1,\"requestId\":3,\"content\":\"Review this\",\"draft\":true,"
 				+ "\"mark\":{\"commitHash\":\"" + COMMIT + "\",\"path\":\"file.txt\","
 				+ "\"range\":{\"fromRow\":0,\"fromColumn\":0,\"toRow\":0,\"toColumn\":5}},"
 				+ "\"compareContext\":{\"oldCommitHash\":\"" + COMMIT + "\",\"newCommitHash\":\"" + COMMIT
-				+ "\",\"pullRequestId\":3}}", CodeCommentCreateData.class);
+				+ "\"}}", CodeCommentCreateData.class);
 		assertTrue(validator.validate(data).isEmpty());
 		var range = new PlanarRange(0, 0, 1, 4, 4);
 		assertEquals(range, mapper.readValue(mapper.writeValueAsString(range), PlanarRangeData.class).toPlanarRange());
@@ -347,7 +347,7 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 			CodeComment comment = invocation.getArgument(0);
 			assertSame(project, comment.getProject());
 			assertSame(user, comment.getUser());
-			assertSame(request, comment.getCompareContext().getPullRequest());
+			assertSame(request, comment.getRequest());
 			assertEquals(WhitespaceOption.IGNORE_TRAILING, comment.getCompareContext().getWhitespaceOption());
 			assertEquals(new PlanarRange(0, 0, 0, 5), comment.getMark().getRange());
 			assertEquals("Review this", comment.getContent());
@@ -377,9 +377,9 @@ class CodeCommentResourceTest extends HibernateValidationTestSupport {
 		var request = new PullRequest();
 		request.setTargetProject(new Project());
 		when(pullRequests.load(3L)).thenReturn(request);
-		data.getCompareContext().setPullRequestId(3L);
+		data.setRequestId(3L);
 		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
-		data.getCompareContext().setPullRequestId(null);
+		data.setRequestId(null);
 		data.getMark().setCommitHash("invalid");
 		assertThrows(NotAcceptableException.class, () -> resource.createComment(data));
 		data.getMark().setCommitHash(COMMIT);

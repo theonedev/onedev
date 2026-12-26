@@ -500,9 +500,9 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 							comment.setDraft(draft);
 							comment.setUser(SecurityUtils.getAuthUser());
 							comment.setProject(context.getProject());
+							comment.setRequest(getCommentPullRequest());
 
 							CompareContext compareContext = new CompareContext();
-							compareContext.setPullRequest(getCommentPullRequest());
 							compareContext.setOldCommitHash(context.getCommit().name());
 							compareContext.setNewCommitHash(context.getCommit().name());
 							comment.setCompareContext(compareContext);

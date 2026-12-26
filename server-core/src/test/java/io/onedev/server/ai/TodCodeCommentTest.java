@@ -88,7 +88,7 @@ class TodCodeCommentTest {
 			assertEquals(head, saved.getCompareContext().getNewCommitId());
 			var unchanged = PullRequestHelper.addCodeComment(request, user, "other.java", 50, 52, post);
 			assertEquals(Mark.of(head.name(), "other.java", new PlanarRange(49, 0, 51, 4)), unchanged.getMark());
-			assertSame(request, unchanged.getCompareContext().getPullRequest());
+			assertSame(request, unchanged.getRequest());
 			assertEquals(head, unchanged.getCompareContext().getOldCommitId());
 			assertEquals(head, unchanged.getCompareContext().getNewCommitId());
 			assertThrows(io.onedev.server.exception.NotFoundException.class,

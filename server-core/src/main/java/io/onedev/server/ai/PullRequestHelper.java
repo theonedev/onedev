@@ -158,9 +158,9 @@ public class PullRequestHelper {
         mark.setPath(filePath);
         mark.setRange(range);
         comment.setMark(mark);
+        comment.setRequest(pullRequest);
 
         var compareContext = new CompareContext();
-        compareContext.setPullRequest(pullRequest);
         // Unchanged files have no diff entry, so open them in the source view at the head.
         var oldCommitId = pullRequest.getChangedFiles().contains(filePath) ? ObjectId.zeroId() : newCommitId;
         compareContext.setOldCommitHash(oldCommitId.name());

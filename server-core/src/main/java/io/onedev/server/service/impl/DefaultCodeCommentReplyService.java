@@ -60,7 +60,7 @@ public class DefaultCodeCommentReplyService extends BaseEntityService<CodeCommen
 		}
 		listenerRegistry.post(new CodeCommentReplyCreated(reply));
 
-		PullRequest request = comment.getCompareContext().getPullRequest();
+		PullRequest request = comment.getRequest();
 		if (request != null) 
 			listenerRegistry.post(new PullRequestCodeCommentReplyCreated(request, reply));
 	}

@@ -26,7 +26,7 @@ public abstract class NewCodeCommentForm extends Form<Void> {
 	}
 
 	public NewCodeCommentForm(String id, CommentInput input, CodeComment comment) {
-		this(id, comment.getCompareContext().getPullRequest() != null, comment.isDraft());
+		this(id, comment.getRequest() != null, comment.isDraft());
 		add(input.add(StringValidator.maximumLength(CodeCommentReply.MAX_CONTENT_LEN)));
 	}
 

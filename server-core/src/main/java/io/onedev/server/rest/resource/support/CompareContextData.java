@@ -18,9 +18,6 @@ public class CompareContextData implements Serializable {
 	@Api(description="Full new commit hash. For a pull request, use an update head.")
 	private String newCommitHash;
 
-	@Api(description="Optional pull request id")
-	private Long pullRequestId;
-
 	@NotBlank
 	public String getOldCommitHash() {
 		return oldCommitHash;
@@ -38,13 +35,4 @@ public class CompareContextData implements Serializable {
 	public void setNewCommitHash(String newCommitHash) {
 		this.newCommitHash = newCommitHash;
 	}
-
-	public Long getPullRequestId() {
-		return pullRequestId;
-	}
-
-	public void setPullRequestId(Long pullRequestId) {
-		this.pullRequestId = pullRequestId;
-	}
-
 }

@@ -141,18 +141,17 @@ public class CodeCommentResource {
 			throw new UnauthorizedException();
 		SecurityUtils.checkWorkOnProject(project);
 
+		var request = data.getRequestId() != null ? pullRequestService.load(data.getRequestId()) : null;
+		if (data.isDraft() && request == null)
+			throw new NotAcceptableException("Draft code comments require a pull request");
+		if (request != null && !request.getProject().equals(project))
+			throw new NotAcceptableException("Pull request must belong to the comment project");
+
 		var mark = data.getMark().toMark();
 		var contextData = data.getCompareContext();
 		var context = new CompareContext();
 		context.setOldCommitHash(contextData.getOldCommitHash());
 		context.setNewCommitHash(contextData.getNewCommitHash());
-		if (contextData.getPullRequestId() != null)
-			context.setPullRequest(pullRequestService.load(contextData.getPullRequestId()));
-		var request = context.getPullRequest();
-		if (data.isDraft() && request == null)
-			throw new NotAcceptableException("Draft code comments require a pull request");
-		if (request != null && !request.getProject().equals(project))
-			throw new NotAcceptableException("Pull request must belong to the comment project");
 		boolean fileView = context.getOldCommitHash().equals(context.getNewCommitHash());
 		validateCommit(project, context.getNewCommitHash());
 		if (fileView) {
@@ -161,7 +160,10 @@ public class CodeCommentResource {
 		} else if (request == null || !context.getOldCommitHash().equals(ObjectId.zeroId().name())) {
 			validateCommit(project, context.getOldCommitHash());
 		}
-		var base = context.getEffectiveComparisonBase();
+		var comment = new CodeComment();
+		comment.setRequest(request);
+		comment.setCompareContext(context);
+		var base = comment.getEffectiveComparisonBase();
 		if (!mark.getCommitHash().equals(context.getNewCommitHash())) {
 			if (base.synthetic())
 				throw new NotAcceptableException("Cannot comment on the synthetic side of a comparison");
@@ -187,13 +189,11 @@ public class CodeCommentResource {
 		if (range.getToRow() >= lines.size())
 			throw new NotAcceptableException("Comment range is outside the file");
 
-		var comment = new CodeComment();
 		comment.setProject(project);
 		comment.setUser(user);
 		comment.setContent(data.getContent());
 		comment.setDraft(data.isDraft());
 		comment.setMark(mark);
-		comment.setCompareContext(context);
 		commentService.create(comment);
 		return comment.getId();
 	}
@@ -265,16 +265,19 @@ public class CodeCommentResource {
 
 		private Long projectId;
 
+		@Api(description="Optional pull request id")
+		private Long requestId;
+
 		private String content;
 
-		@Api(description="Set to true to save a draft. Requires compareContext.pullRequestId. Defaults to false.")
+		@Api(description="Set to true to save a draft. Requires requestId. Defaults to false.")
 		private boolean draft;
 
 		@Api(description="Code location: full commitHash, path, and range with zero-based fromRow, fromColumn, "
 				+ "toRow and toColumn (end column exclusive). Range tabWidth defaults to 1")
 		private MarkData mark;
 
-		@Api(description="Comparison context with full old/new commit hashes and optional pullRequestId. "
+		@Api(description="Comparison context with full old/new commit hashes. "
 				+ "Trailing whitespace is ignored. "
 				+ "Mark the new commit or the actual, non-synthetic left commit of the diff. "
 				+ "If the commits differ, the file must have changed. "
@@ -289,6 +292,14 @@ public class CodeCommentResource {
 
 		public void setProjectId(Long projectId) {
 			this.projectId = projectId;
+		}
+
+		public Long getRequestId() {
+			return requestId;
+		}
+
+		public void setRequestId(Long requestId) {
+			this.requestId = requestId;
 		}
 
 		@NotBlank

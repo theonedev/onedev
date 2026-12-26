@@ -1709,9 +1709,9 @@ public abstract class RevisionDiffPanel extends Panel {
 								comment.setProject(getProject());
 								comment.setUser(SecurityUtils.getAuthUser());
 								comment.setMark(mark);
+								comment.setRequest(getPullRequest());
 
 								var compareContext = new CompareContext();
-								compareContext.setPullRequest(getPullRequest());
 								compareContext.setOldCommitHash(getCommentOldCommitHash());
 								compareContext.setNewCommitHash(getNewCommitId().name());
 								compareContext.setWhitespaceOption(getWhitespaceOption());

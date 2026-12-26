@@ -65,11 +65,11 @@ class PullRequestChangesPageTest {
     void resolvesCommentToNewestMatchingHeadsUnlessRangeIsExplicit() {
         addUpdate(second);
         var context = new CompareContext();
-        context.setPullRequest(request);
         context.setOldCommitHash(first);
         context.setNewCommitHash(second);
         var comment = new CodeComment();
         comment.setId(7L);
+        comment.setRequest(request);
         comment.setCompareContext(context);
         var state = PullRequestChangesPage.getState(comment);
         assertEquals(3, state.sinceUpdateNumber);

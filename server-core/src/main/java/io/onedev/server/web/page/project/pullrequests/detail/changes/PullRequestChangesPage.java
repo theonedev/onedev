@@ -769,7 +769,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 			var untilParam = params.get(PARAM_UNTIL_UPDATE).toString();
 			createdCommitHash = untilParam == null ? params.get(ProjectBlobPage.PARAM_CREATED_COMMIT).toString() : null;
 			if (sinceParam == null && untilParam == null && createdCommitHash == null && comment != null
-					&& request.equals(comment.getCompareContext().getPullRequest())) {
+					&& request.equals(comment.getRequest())) {
 				setCommentUpdates(comment);
 				return;
 			}
@@ -789,7 +789,7 @@ public class PullRequestChangesPage extends PullRequestDetailPage implements Rev
 
 		private void setCommentUpdates(CodeComment comment) {
 			var context = comment.getCompareContext();
-			var range = context.getPullRequest().getUpdateRange(context.getOldCommitHash(), context.getNewCommitHash());
+			var range = comment.getRequest().getUpdateRange(context.getOldCommitHash(), context.getNewCommitHash());
 			sinceUpdateNumber = range.sinceUpdate();
 			untilUpdateNumber = range.untilUpdate();
 		}

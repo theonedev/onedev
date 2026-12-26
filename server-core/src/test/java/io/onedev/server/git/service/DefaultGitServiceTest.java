@@ -54,6 +54,7 @@ import io.onedev.server.git.exception.NotTreeException;
 import io.onedev.server.git.exception.ObjectAlreadyExistsException;
 import io.onedev.server.git.exception.ObsoleteCommitException;
 import io.onedev.server.git.hook.GitPreReceiveChecker;
+import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestUpdate;
@@ -151,18 +152,20 @@ public class DefaultGitServiceTest extends AbstractGitTest {
 		addUpdate(request, target, head);
 
 		var context = new CompareContext();
-		context.setPullRequest(request);
 		context.setOldCommitHash(reviewed.name());
 		context.setNewCommitHash(head.name());
+		var comment = new CodeComment();
+		comment.setRequest(request);
+		comment.setCompareContext(context);
 		// The target has already incorporated the fix by the time this comparison is opened.
 		project.cacheObjectId("refs/heads/main", head);
-		var left = context.getEffectiveComparisonBase();
+		var left = comment.getEffectiveComparisonBase();
 		assertTrue(left.synthetic());
 		assertEquals(List.of("fix"), List.copyOf(GitUtils.getChangedFiles(git.getRepository(), left.commit(), head)));
 
 		git.checkout().setName(target.name()).call();
 		addUpdate(request, target, ObjectId.fromString(addFileAndCommit("other", "other", "Replace branch")));
-		assertEquals(left, context.getEffectiveComparisonBase());
+		assertEquals(left, comment.getEffectiveComparisonBase());
 		assertEquals(reviewed, context.getOldCommitId());
 	}
 

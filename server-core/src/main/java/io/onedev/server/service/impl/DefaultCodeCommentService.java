@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import io.onedev.server.model.support.CompareContext;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.persistence.EntityNotFoundException;
@@ -140,7 +139,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		}
 		listenerRegistry.post(new CodeCommentCreated(comment));
 		
-		PullRequest request = comment.getCompareContext().getPullRequest();
+		PullRequest request = comment.getRequest();
 		if (request != null && comment.getCreateDate().after(request.getLastActivity().getDate())) 
 			listenerRegistry.post(new PullRequestCodeCommentCreated(request, comment));
 	}
@@ -159,14 +158,14 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 	
 	private SelectionQuery<CodeComment> draftComments(PullRequest request, User author) {
 		return getSession().createSelectionQuery("""
-				from CodeComment c where c.compareContext.pullRequest = :request and c.user = :author and c.draft = true
+				from CodeComment c where c.request = :request and c.user = :author and c.draft = true
 				""", CodeComment.class).setParameter("request", request).setParameter("author", author);
 	}
 
 	private SelectionQuery<CodeCommentReply> draftReplies(PullRequest request, User author) {
 		return getSession().createSelectionQuery("""
 				select r from CodeCommentReply r join fetch r.comment c
-				where c.compareContext.pullRequest = :request and r.user = :author and r.draft = true
+				where c.request = :request and r.user = :author and r.draft = true
 				""", CodeCommentReply.class).setParameter("request", request).setParameter("author", author);
 	}
 
@@ -380,7 +379,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 		List<Predicate> predicates = new ArrayList<>();
 		predicates.add(visibleTo(null).toPredicate(builder, root::get));
 		if (request != null) 
-			predicates.add(builder.equal(QueryUtils.getPath(root, CodeComment.PROP_COMPARE_CONTEXT + "." + CompareContext.PROP_PULL_REQUEST), request));
+			predicates.add(builder.equal(root.get(CodeComment.PROP_REQUEST), request));
 		else 
 			predicates.add(builder.equal(root.get(CodeComment.PROP_PROJECT), project));
 		if (criteria != null) {

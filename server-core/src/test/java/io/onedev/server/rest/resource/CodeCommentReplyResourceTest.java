@@ -20,7 +20,6 @@ import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
-import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.rest.resource.CodeCommentReplyResource.CodeCommentReplyCreateData;
 import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.CodeCommentReplyService;
@@ -44,7 +43,6 @@ class CodeCommentReplyResourceTest extends HibernateValidationTestSupport {
 		comment = new CodeComment();
 		comment.setId(1L);
 		comment.setProject(new Project());
-		comment.setCompareContext(new CompareContext());
 		user = new User();
 		user.setId(2L);
 		when(comments.load(1L)).thenReturn(comment);
@@ -86,7 +84,7 @@ class CodeCommentReplyResourceTest extends HibernateValidationTestSupport {
 		assertThrows(NotAcceptableException.class, () -> resource.createReply(data));
 		verifyNoInteractions(replies);
 
-		comment.getCompareContext().setPullRequest(new PullRequest());
+		comment.setRequest(new PullRequest());
 		resource.createReply(data);
 		verify(replies).create(argThat(reply -> reply.isDraft() && reply.getUser() == user));
 	}

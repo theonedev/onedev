@@ -718,7 +718,7 @@ public class SecurityUtils extends org.apache.shiro.SecurityUtils {
 			return true;
 		}
 		
-		var request = comment.getCompareContext().getPullRequest();
+		var request = comment.getRequest();
 		return request != null && (request.isReviewer(user) || request.getSubmitter().equals(user));
 	}
 

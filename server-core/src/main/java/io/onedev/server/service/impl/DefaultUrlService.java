@@ -84,7 +84,7 @@ public class DefaultUrlService implements UrlService {
 	private String urlFor(CodeComment comment, CompareContext compareContext, boolean withRootUrl) {
 		Project project = comment.getProject();
 		if (!comment.isCommitMissing()) {
-			PullRequest request = compareContext.getPullRequest();
+			PullRequest request = comment.getRequest();
 			PageParametersEncoder paramsEncoder = new PageParametersEncoder();
 			if (!compareContext.getOldCommitHash().equals(compareContext.getNewCommitHash())) {
 				if (request != null) {

@@ -50,7 +50,7 @@ class CodeCommentNotificationManagerTest {
 		when(comment.getId()).thenReturn(42L);
 		when(comment.getMark().getPath()).thenReturn("src/App.java");
 		when(comment.getProject()).thenReturn(project);
-		when(comment.getCompareContext().getPullRequest()).thenReturn(null);
+		when(comment.getRequest()).thenReturn(null);
 		when(comment.getUser()).thenReturn(author);
 		when(comment.getReplies()).thenReturn(List.of());
 		when(comment.getStatusChangedBy()).thenReturn(null);

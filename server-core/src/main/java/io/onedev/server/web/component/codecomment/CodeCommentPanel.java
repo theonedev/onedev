@@ -404,7 +404,7 @@ public abstract class CodeCommentPanel extends Panel implements ChatToolAware {
 				super.onConfigure();
 				var comment = getComment();
 				var project = comment.getProject();
-				setVisible(comment.getCompareContext().getPullRequest() == null
+				setVisible(comment.getRequest() == null
 						&& !project.getHierarchyWorkspaceSpecs().isEmpty()
 						&& project.canCreateWorkspace(SecurityUtils.getSubject()));
 			}

@@ -22,7 +22,6 @@ import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.User;
 import io.onedev.server.model.support.AiSetting;
-import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.security.permission.ProjectPermission;
 import io.onedev.server.security.permission.ReadCode;
 import io.onedev.server.service.CodeCommentMentionService;
@@ -62,7 +61,6 @@ class CodeCommentAiTest {
 		when(subject.isPermitted(any(Permission.class))).thenReturn(true);
 		when(comment.getUser()).thenReturn(author);
 		when(comment.getProject()).thenReturn(mock(Project.class));
-		when(comment.getCompareContext()).thenReturn(new CompareContext());
 	}
 
 	private <T extends CodeCommentEvent> T event(Class<T> type, String... mentions) {
@@ -118,7 +116,7 @@ class CodeCommentAiTest {
 		when(author.getType()).thenReturn(User.Type.SERVICE);
 		manager.on(event(CodeCommentCreated.class, "bot"));
 		when(author.getType()).thenReturn(User.Type.ORDINARY);
-		comment.getCompareContext().setPullRequest(new PullRequest());
+		when(comment.getRequest()).thenReturn(new PullRequest());
 		manager.on(event(CodeCommentCreated.class, "bot"));
 		verifyNoInteractions(workspaces, replies);
 	}

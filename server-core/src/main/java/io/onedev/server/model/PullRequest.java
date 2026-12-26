@@ -418,7 +418,7 @@ public class PullRequest extends ProjectBelonging
 	@OneToMany(mappedBy="request", cascade=CascadeType.REMOVE)
 	private Collection<PullRequestMention> mentions = new ArrayList<>();
 	
-	@OneToMany(mappedBy="compareContext.pullRequest")
+	@OneToMany(mappedBy="request")
 	private Collection<CodeComment> codeComments = new ArrayList<>();
 	
 	@OneToMany(mappedBy="request", cascade=CascadeType.REMOVE)

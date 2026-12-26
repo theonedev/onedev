@@ -64,7 +64,7 @@ public class CodeCommentNotificationManager implements Serializable {
 	@Listen
 	public void on(CodeCommentEvent event) {
 		CodeComment comment = event.getComment();
-		if (comment.getCompareContext().getPullRequest() == null && event.getUser().getType() != User.Type.SERVICE) {
+		if (comment.getRequest() == null && event.getUser().getType() != User.Type.SERVICE) {
 			MarkdownText markdown = (MarkdownText) event.getCommentText();
 
 			Collection<User> notifyUsers = new HashSet<>();

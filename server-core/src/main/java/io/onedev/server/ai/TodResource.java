@@ -1715,10 +1715,10 @@ public class TodResource {
             throw new UnauthorizedException();
 
         var data = CodeCommentHelper.getDetail(comment, ai);
-        var context = comment.getCompareContext();
+        var request = comment.getRequest();
         data.put("link", urlService.urlFor(comment, true));
-        if (context.getPullRequest() != null)
-            data.put("pullRequest", context.getPullRequest().getReference().toString(null));
+        if (request != null)
+            data.put("pullRequest", request.getReference().toString(null));
         data.put("replies", CodeCommentHelper.getReplies(comment, ai));
         return data;
     }

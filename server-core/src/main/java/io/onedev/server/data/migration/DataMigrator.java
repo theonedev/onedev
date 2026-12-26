@@ -9985,6 +9985,11 @@ public class DataMigrator {
 				var dom = VersionedXmlDoc.fromFile(file);
 				for (var comment : dom.getRootElement().elements()) {
 					comment.element("replyCount").detach();
+					var pullRequest = comment.element("compareContext").element("pullRequest");
+					if (pullRequest != null) {
+						pullRequest.setName("request");
+						comment.add(pullRequest.detach());
+					}
 					comment.addElement("draft").setText("false");
 					var change = latestChanges.remove(comment.elementTextTrim("id"));
 					if (change != null)

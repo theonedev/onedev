@@ -57,7 +57,7 @@ public class CodeCommentReplyResource {
 		if (!SecurityUtils.canReadCode(comment.getProject()) || !comment.isVisibleTo(user))
 			throw new UnauthorizedException();
 		SecurityUtils.checkWorkOnProject(comment.getProject());
-		if (data.isDraft() && comment.getCompareContext().getPullRequest() == null)
+		if (data.isDraft() && comment.getRequest() == null)
 			throw new NotAcceptableException("Draft replies require a pull request");
 		var reply = new CodeCommentReply();
 		reply.setComment(comment);

@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import io.onedev.server.model.support.CompareContext;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -34,7 +33,9 @@ import com.google.common.collect.Lists;
 
 import io.onedev.server.OneDev;
 import io.onedev.server.attachment.AttachmentStorageSupport;
+import io.onedev.server.git.ComparisonBase;
 import io.onedev.server.git.service.GitService;
+import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.model.support.LastActivity;
 import io.onedev.server.model.support.Mark;
 import io.onedev.server.model.support.ProjectBelonging;
@@ -47,7 +48,7 @@ import io.onedev.server.xodus.VisitInfoService;
 @Entity
 @Table(indexes={
 		@Index(columnList="project_id"), @Index(columnList="user_id"),
-		@Index(columnList="statusChangedBy_id"), @Index(columnList="pullRequest_id"),
+		@Index(columnList="statusChangedBy_id"), @Index(columnList="request_id"),
 		@Index(columnList=Mark.PROP_COMMIT_HASH), @Index(columnList=Mark.PROP_PATH),
 		@Index(columnList=PROP_CREATE_DATE), @Index(columnList=LastActivity.COLUMN_DATE)})
 public class CodeComment extends ProjectBelonging implements AttachmentStorageSupport {
@@ -61,7 +62,7 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	
 	public static final String PROP_PROJECT = "project";
 	
-	public static final String PROP_COMPARE_CONTEXT = "compareContext";
+	public static final String PROP_REQUEST = "request";
 	
 	public static final String NAME_CONTENT = "Content";
 	
@@ -104,6 +105,10 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(nullable=false)
 	private Project project;
+
+	@ManyToOne(fetch=FetchType.LAZY)
+	@JoinColumn
+	private PullRequest request;
 	
 	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(nullable=false)
@@ -160,6 +165,15 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 
 	public void setProject(Project project) {
 		this.project = project;
+	}
+
+	@Nullable
+	public PullRequest getRequest() {
+		return request;
+	}
+
+	public void setRequest(@Nullable PullRequest request) {
+		this.request = request;
 	}
 
 	public User getUser() {
@@ -265,6 +279,15 @@ public class CodeComment extends ProjectBelonging implements AttachmentStorageSu
 
 	public void setCompareContext(CompareContext compareContext) {
 		this.compareContext = compareContext;
+	}
+
+	/** PR diffs store zero for the PR base or the previous update head for an incremental diff. */
+	public ComparisonBase getEffectiveComparisonBase() {
+		var oldCommitHash = compareContext.getOldCommitHash();
+		var newCommitHash = compareContext.getNewCommitHash();
+		if (request != null && !oldCommitHash.equals(newCommitHash))
+			return request.getUpdateComparison(oldCommitHash, newCommitHash).base();
+		return new ComparisonBase(compareContext.getOldCommitId(), true);
 	}
 
 	public LastActivity getLastActivity() {

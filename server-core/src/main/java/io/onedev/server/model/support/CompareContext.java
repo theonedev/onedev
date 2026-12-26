@@ -1,15 +1,12 @@
 package io.onedev.server.model.support;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.onedev.server.git.ComparisonBase;
-import io.onedev.server.model.PullRequest;
 import io.onedev.server.util.diff.WhitespaceOption;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 import org.eclipse.jgit.lib.ObjectId;
-import org.jspecify.annotations.Nullable;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
 import java.io.Serial;
 import java.io.Serializable;
 
@@ -18,21 +15,6 @@ public class CompareContext implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
-
-	public static final String PROP_PULL_REQUEST = "pullRequest";
-	
-	@ManyToOne(fetch=FetchType.LAZY)
-	@JoinColumn
-	private PullRequest pullRequest;
-	
-	@Nullable
-	public PullRequest getPullRequest() {
-		return pullRequest;
-	}
-
-	public void setPullRequest(PullRequest pullRequest) {
-		this.pullRequest = pullRequest;
-	}
 
 	@Column(nullable=false)
 	private String oldCommitHash;
@@ -63,13 +45,6 @@ public class CompareContext implements Serializable {
 		return ObjectId.fromString(oldCommitHash);
 	}
 
-	/** PR diffs store zero for the PR base or the previous update head for an incremental diff. */
-	public ComparisonBase getEffectiveComparisonBase() {
-		if (pullRequest != null && !oldCommitHash.equals(newCommitHash))
-			return pullRequest.getUpdateComparison(oldCommitHash, newCommitHash).base();
-		return new ComparisonBase(getOldCommitId(), true);
-	}
-
 	public ObjectId getNewCommitId() {
 		return ObjectId.fromString(newCommitHash);
 	}
@@ -90,7 +65,6 @@ public class CompareContext implements Serializable {
 			return true;
 		CompareContext otherContext = (CompareContext) other;
 		return new EqualsBuilder()
-				.append(pullRequest, otherContext.pullRequest)
 				.append(oldCommitHash, otherContext.oldCommitHash)
 				.append(newCommitHash, otherContext.newCommitHash)
 				.append(whitespaceOption, otherContext.whitespaceOption)
@@ -100,7 +74,6 @@ public class CompareContext implements Serializable {
 	@Override
 	public int hashCode() {
 		return new HashCodeBuilder(17, 37)
-				.append(pullRequest)
 				.append(oldCommitHash)
 				.append(newCommitHash)
 				.append(whitespaceOption)
