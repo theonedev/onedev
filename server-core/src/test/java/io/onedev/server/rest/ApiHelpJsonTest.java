@@ -39,12 +39,18 @@ import io.onedev.commons.loader.AppLoaderMocker;
 import io.onedev.commons.loader.ImplementationRegistry;
 import io.onedev.server.model.AbstractEntity;
 import io.onedev.server.model.AccessToken;
+import io.onedev.server.model.AgentToken;
 import io.onedev.server.model.support.administration.SecuritySetting;
 import io.onedev.server.rest.annotation.Api;
 import io.onedev.server.rest.annotation.Immutable;
 import io.onedev.server.rest.resource.AccessTokenResource;
+import io.onedev.server.rest.resource.AgentTokenResource;
 import io.onedev.server.rest.resource.ApiHelpResource;
+import io.onedev.server.rest.resource.support.CreatedToken;
 import io.onedev.server.security.SecurityUtils;
+import io.onedev.server.service.AgentService;
+import io.onedev.server.service.AgentTokenService;
+import io.onedev.server.service.AuditService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.util.jackson.ObjectMapperProvider;
 
@@ -116,7 +122,7 @@ public class ApiHelpJsonTest extends AppLoaderMocker {
 		var token = new AccessToken();
 		token.setId(12L);
 		var value = token.generate();
-		var secretResponse = new AccessTokenResource.CreatedAccessToken(token.getId(), value);
+		var secretResponse = new CreatedToken(token.getId(), value);
 		var created = mapper.valueToTree(secretResponse);
 		assertEquals(12L, created.path("id").asLong());
 		assertEquals(value, created.path("value").asText());
@@ -128,6 +134,34 @@ public class ApiHelpJsonTest extends AppLoaderMocker {
 
 		var createMethod = AccessTokenResource.class.getMethod("createToken", AccessToken.class);
 		var help = mapper.valueToTree(new ApiHelpJson().getMethod(AccessTokenResource.class, createMethod));
+		assertTrue(help.at("/response/success/body/example").has("value"));
+	}
+
+	@Test
+	public void exposesTheAgentTokenSecretOnlyInTheCreationResponse() throws Exception {
+		var tokens = mock(AgentTokenService.class);
+		doAnswer(invocation -> {
+			var token = invocation.getArgument(0, AgentToken.class);
+			token.setId(12L);
+			when(tokens.load(12L)).thenReturn(token);
+			return null;
+		}).when(tokens).createOrUpdate(any());
+		var resource = new AgentTokenResource(tokens, mock(AgentService.class), mock(AuditService.class));
+		try (var security = mockStatic(SecurityUtils.class)) {
+			security.when(SecurityUtils::isAdministrator).thenReturn(true);
+			var created = mapper.valueToTree(resource.createToken());
+			assertEquals(12L, created.path("id").asLong());
+			assertFalse(created.path("value").asText().isBlank());
+			assertFalse(created.has("valueHash"));
+
+			var read = mapper.valueToTree(resource.getToken(12L));
+			assertEquals(12L, read.path("id").asLong());
+			assertFalse(read.has("value"));
+			assertFalse(read.has("valueHash"));
+		}
+
+		var createMethod = AgentTokenResource.class.getMethod("createToken");
+		var help = mapper.valueToTree(new ApiHelpJson().getMethod(AgentTokenResource.class, createMethod));
 		assertTrue(help.at("/response/success/body/example").has("value"));
 	}
 

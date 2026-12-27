@@ -49,8 +49,8 @@ public class AgentHelper {
 					1,
 					agentId -> {
 						TaskLogger currentLogger = new ServerLogger(testServer, token);
-						var agentData = getSessionService().call(
-								() -> getAgentService().load(agentId).getAgentData());
+						var agentName = getSessionService().call(
+								() -> getAgentService().load(agentId).getName());
 
 						Session agentSession = getAgentService().getAgentSession(agentId);
 						if (agentSession == null) {
@@ -58,7 +58,7 @@ public class AgentHelper {
 									"Allocated agent not connected to current server, please retry later");
 						}
 
-						currentLogger.log(String.format("Testing on agent '%s'...", agentData.getName()));
+						currentLogger.log(String.format("Testing on agent '%s'...", agentName));
 
 						if (getLogService().getLogger(token) == null) {
 							getLogService().addLogger(token, currentLogger);

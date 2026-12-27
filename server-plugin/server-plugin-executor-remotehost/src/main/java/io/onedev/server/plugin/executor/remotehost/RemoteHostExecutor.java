@@ -82,15 +82,15 @@ public class RemoteHostExecutor extends ServerHostExecutor {
 			public boolean run(TaskLogger jobLogger) {
 				notifyJobRunning(jobContext.getBuildId(), agentId);
 				
-				var agentData = getSessionService().call(
-						() -> getAgentService().load(agentId).getAgentData());
+				var agentName = getSessionService().call(
+						() -> getAgentService().load(agentId).getName());
 
 				agentSession = getAgentService().getAgentSession(agentId);
 				if (agentSession == null)
 					throw new ExplicitException("Allocated agent not connected to current server, please retry later");
 
 				jobLogger.log(String.format("Executing job (executor: %s, agent: %s)...",
-						getName(), agentData.getName()));
+						getName(), agentName));
 
 				String jobToken = jobContext.getJobToken();
 				var serverUrl = OneDev.getInstance(SettingService.class).getSystemSetting().getServerUrl();

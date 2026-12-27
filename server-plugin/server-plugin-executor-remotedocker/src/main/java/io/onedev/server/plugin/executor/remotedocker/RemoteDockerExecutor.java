@@ -51,7 +51,7 @@ public class RemoteDockerExecutor extends ServerDockerExecutor {
 	
 	@Editable(order=390, name="Agent Selector", placeholder="Any agent", 
 			description="Specify agents applicable for this executor")
-	@io.onedev.server.annotation.AgentQuery(forRunner=true)
+	@io.onedev.server.annotation.AgentQuery
 	public String getAgentQuery() {
 		return agentQuery;
 	}
@@ -60,9 +60,9 @@ public class RemoteDockerExecutor extends ServerDockerExecutor {
 		this.agentQuery = agentQuery;
 	}
 
-	@Editable(order=450, description = "" +
-			"Specify max number of jobs/services this executor can run concurrently " +
-			"on each matched agent. Leave empty to set as agent CPU cores")		
+	@Editable(order=450, description = """
+			Specify max number of jobs/services this executor can run concurrently \
+			on each matched agent. Leave empty to set as agent CPU cores""")
 	@Override
 	public Integer getConcurrency() {
 		return super.getConcurrency();
@@ -103,10 +103,10 @@ public class RemoteDockerExecutor extends ServerDockerExecutor {
 					if (agentSession == null)
 						throw new ExplicitException("Allocated agent not connected to current server, please retry later");
 
-					var agentData = getSessionService().call(() -> getAgentService().load(agentId).getAgentData());
+					var agentName = getSessionService().call(() -> getAgentService().load(agentId).getName());
 
 					jobLogger.log(String.format("Executing job (executor: %s, agent: %s)...",
-							getName(), agentData.getName()));
+							getName(), agentName));
 
 					String jobToken = jobContext.getJobToken();
 					var registryLogins = getRegistryLogins().stream().map(it->it.getFacade(jobToken)).collect(toList());

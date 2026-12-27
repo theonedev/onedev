@@ -5,6 +5,7 @@ import static io.onedev.server.web.translation.Translation._T;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.inject.Inject;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
@@ -15,7 +16,6 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.Model;
 
-import io.onedev.server.OneDev;
 import io.onedev.server.service.AgentTokenService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.model.AgentToken;
@@ -25,6 +25,12 @@ import io.onedev.server.web.component.tabbable.Tab;
 import io.onedev.server.web.component.tabbable.Tabbable;
 
 class AddAgentPanel extends Panel {
+
+	@Inject
+	private AgentTokenService agentTokenService;
+
+	@Inject
+	private SettingService settingService;
 
 	public AddAgentPanel(String id) {
 		super(id);
@@ -69,10 +75,11 @@ class AddAgentPanel extends Panel {
 			@Override
 			public void onClick(AjaxRequestTarget target) {
 				AgentToken token = new AgentToken();
-				OneDev.getInstance(AgentTokenService.class).createOrUpdate(token);
+				var value = token.generate();
+				agentTokenService.createOrUpdate(token);
 				StringBuilder builder = new StringBuilder("docker run -t -v /var/run/docker.sock:/var/run/docker.sock -v $(pwd)/agent/work:/agent/work -e serverUrl=");
-				builder.append(OneDev.getInstance(SettingService.class).getSystemSetting().getServerUrl());
-				builder.append(" -e agentToken=").append(token.getValue()).append(" -h myagent").append(" 1dev/agent");
+				builder.append(settingService.getSystemSetting().getServerUrl());
+				builder.append(" -e agentToken=").append(value).append(" -h myagent").append(" 1dev/agent");
 				Fragment commandFragment = new Fragment("command", "dockerCommandFrag", AddAgentPanel.this);
 				commandFragment.add(new Label("command", builder.toString()));
 				commandFragment.add(new CopyToClipboardLink("copy", Model.of(builder.toString())));

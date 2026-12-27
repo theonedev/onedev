@@ -6,7 +6,9 @@
 	</div>
 	<wicket:fragment wicket:id="dockerInstructionsFrag">
 		<a wicket:id="showCommand" class="btn btn-light-primary"><wicket:t>Show Command</wicket:t></a> 
-		<div class="text-muted font-size-sm mt-2 mb-3">(<wicket:t>a new agent token will be generated each time this button is pressed</wicket:t>)</div>					
+		<div class="text-muted font-size-sm mt-2 mb-3">
+			<wicket:t>Each click generates a new token for the <code>agentToken</code> environment variable in the Docker command.</wicket:t>
+		</div>
 		<div wicket:id="command"></div>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="bareMetalInstructionsFrag">
@@ -18,7 +20,8 @@
 				<li><wicket:t>Make sure current user has permission to run docker containers</wicket:t></li>
 				<li><wicket:t>Make sure git version 2.11.1 or higher is installed and available in system path</wicket:t></li>
 				<li><wicket:t>Make sure git-lfs is installed and available in system path if you want to retrieve LFS files</wicket:t></li>
-				<li><wicket:t>Download <a wicket:id="agentZip" class="link-primary">agent.zip</a> or <a wicket:id="agentTgz" class="link-primary">agent.tar.gz</a>. A new agent token will be included in the package</wicket:t></li>
+				<li><wicket:t>Download <a wicket:id="agentZip" class="link-primary">agent.zip</a> or <a wicket:id="agentTgz" class="link-primary">agent.tar.gz</a>.
+				The <code>agentToken</code> property in <code>conf/agent.properties</code> already contains a new token.</wicket:t></li>
 				<li><wicket:t>Extract the package into a folder. <b class="text-danger">Warning:</b> On Mac OS X, do not extract to Mac managed 
 				folders such as Downloads, Desktop, Documents; otherwise you may encounter permission issues 
 				starting agent</wicket:t></li>

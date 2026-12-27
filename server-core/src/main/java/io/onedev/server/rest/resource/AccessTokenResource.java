@@ -3,8 +3,6 @@ package io.onedev.server.rest.resource;
 import static io.onedev.server.security.SecurityUtils.getAuthUser;
 import static io.onedev.server.security.SecurityUtils.isAdministrator;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.Collection;
 import java.util.Objects;
 
@@ -25,6 +23,7 @@ import io.onedev.server.service.AuditService;
 import io.onedev.server.model.AccessToken;
 import io.onedev.server.model.AccessTokenAuthorization;
 import io.onedev.server.rest.annotation.Api;
+import io.onedev.server.rest.resource.support.CreatedToken;
 
 @Path("/access-tokens")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -67,7 +66,7 @@ public class AccessTokenResource {
 	
 	@Api(order=200, description="Create an access token and return its ID and secret value. Save the value from this response because it cannot be retrieved later.")
 	@POST
-	public CreatedAccessToken createToken(@NotNull @Valid AccessToken accessToken) {
+	public CreatedToken createToken(@NotNull @Valid AccessToken accessToken) {
 		// REST creation deserializes a new token, and @JsonIgnore keeps oauthGrant null.
 		var owner = accessToken.getOwner();
 		if (!isAdministrator() && !owner.equals(getAuthUser()))
@@ -84,7 +83,7 @@ public class AccessTokenResource {
 					null, newAuditContent);
 		}
 
-		return new CreatedAccessToken(accessToken.getId(), value);
+		return new CreatedToken(accessToken.getId(), value);
 	}
 
 	@Api(order=250, description="Update access token")
@@ -125,23 +124,6 @@ public class AccessTokenResource {
 					oldAuditContent, null);
 		}
 		return Response.ok().build();
-	}
-
-	public static class CreatedAccessToken implements Serializable {
-
-		@Serial
-		private static final long serialVersionUID = 1L;
-
-		@Api(order=100)
-		private final Long id;
-
-		@Api(order=200, description="The secret value, returned only at creation")
-		private final String value;
-
-		public CreatedAccessToken(Long id, String value) {
-			this.id = id;
-			this.value = value;
-		}
 	}
 
 }
