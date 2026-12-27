@@ -76,8 +76,9 @@ test('shows when the target already contains all source commits', async ({ page,
     sourceBranch: feature, title: 'Add feature notes', mergeStrategy: 'CREATE_MERGE_COMMIT',
   });
   const requestUrl = `~api/pulls/${requestId}`;
+  const { mergePlanToken } = await api.json('get', requestUrl);
   await waitForMergePreview(api, requestUrl);
-  await expect(await api.request.post(`${requestUrl}/merge`)).toBeOK();
+  await expect(await api.request.post(`${requestUrl}/merge`, { params: { mergePlanToken } })).toBeOK();
 
   await visitPullRequestCreation(page, project, { sourceBranch: 'main' });
   await selectSourceBranch(page, project, feature);
