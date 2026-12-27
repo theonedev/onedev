@@ -69,7 +69,7 @@ export async function waitForPullRequestCommit(page, commitHash) {
 
 export async function rebaseSourceBranch(page) {
   await page.reload();
-  await page.getByRole('link', { name: 'Update Source Branch', exact: true }).click();
+  await page.locator('.source-branch-outdated').getByRole('link', { name: 'update', exact: true }).click();
   await page.getByRole('link', { name: 'Rebase', exact: true }).click();
   await expect(page.getByText('You are rebasing source branch on top of target branch', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'OK', exact: true }).click();
