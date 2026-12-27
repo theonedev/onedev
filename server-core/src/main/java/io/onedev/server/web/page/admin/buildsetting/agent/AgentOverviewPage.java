@@ -8,7 +8,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import jakarta.inject.Inject;
 
@@ -27,7 +26,6 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
-import io.onedev.server.OneDev;
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.model.AgentAttribute;
 import io.onedev.server.search.entity.workspace.RanOnCriteria;
@@ -37,7 +35,6 @@ import io.onedev.server.service.AgentService;
 import io.onedev.server.service.AgentTokenService;
 import io.onedev.server.web.ajaxlistener.ConfirmClickListener;
 import io.onedev.server.web.component.AgentStatusBadge;
-import io.onedev.server.web.component.link.copytoclipboard.CopyToClipboardLink;
 import io.onedev.server.web.editable.BeanContext;
 import io.onedev.server.web.util.ConfirmClickModifier;
 import io.onedev.server.workspace.WorkspaceService;
@@ -46,6 +43,12 @@ public class AgentOverviewPage extends AgentDetailPage {
 
 	@Inject
 	private AgentService agentService;
+
+	@Inject
+	private AgentTokenService tokenService;
+
+	@Inject
+	private AgentAttributeService attributeService;
 
 	@Inject
 	private WorkspaceService workspaceService;
@@ -111,14 +114,7 @@ public class AgentOverviewPage extends AgentDetailPage {
 			@Override
 			protected void onInitialize() {
 				super.onInitialize();
-				add(new Label("label", new IModel<String>() {
-
-					@Override
-					public String getObject() {
-						return getAgent().isPaused()?_T("Resume"):_T("Pause");
-					}
-					
-				}));
+				add(new Label("label", (IModel<String>) () -> getAgent().isPaused()?_T("Resume"):_T("Pause")));
 			}
 
 			@Override
@@ -143,32 +139,29 @@ public class AgentOverviewPage extends AgentDetailPage {
 		add(new Label("osArch", getAgent().getOsArch()));
 		add(new AgentStatusBadge("status", agentModel));
 
-		add(new Label("accessToken", new IModel<>() {
-			@Override
-			public Object getObject() {
-				return getAgent().getToken().getValue();
-			}
-		}));
-		add(new CopyToClipboardLink("copyAccessToken", new IModel<>() {
-			@Override
-			public String getObject() {
-				return getAgent().getToken().getValue();
-			}
-		}));
-		add(new Link<Void>("regenerateAccessToken") {
+		var newToken = new AgentTokenPanel("newToken");
+		add(newToken);
+		add(new AjaxLink<Void>("regenerateAccessToken") {
 
 			@Override
-			public void onClick() {
+			protected void updateAjaxAttributes(AjaxRequestAttributes attributes) {
+				super.updateAjaxAttributes(attributes);
+				attributes.getAjaxCallListeners().add(new ConfirmClickListener(
+						_T("Regenerating the token will disconnect this agent. You will need to update the token on the agent. Continue?")));
+			}
+
+			@Override
+			public void onClick(AjaxRequestTarget target) {
 				var token = getAgent().getToken();
-				token.setValue(UUID.randomUUID().toString());
-				OneDev.getInstance(AgentTokenService.class).createOrUpdate(token);
+				newToken.reveal(token.generate());
+				tokenService.createOrUpdate(token);
 				auditService.audit(null, "regenerated access token for agent \"" + getAgent().getName() + "\"", null, null);
 				agentService.disconnect(getAgent().getId());
-				Session.get().success(_T("Access token regenerated, make sure to update the token at agent side"));
-				setResponsePage(AgentOverviewPage.class, paramsOf(getAgent()));
+				target.add(newToken);
 			}
-		}.add(new ConfirmClickModifier(_T("You will need to update token at agent side after regeneration. Do you really want to continue?"))));
-		
+
+		});
+
 		if (getAgent().isOnline()) {
 			Fragment fragment = new Fragment("attributes", "onlineAttributesFrag", this);
 			AgentEditBean bean = new AgentEditBean();
@@ -184,7 +177,7 @@ public class AgentOverviewPage extends AgentDetailPage {
 					for (AgentAttribute attribute: bean.getAttributes())
 						attributeMap.put(attribute.getName(), attribute.getValue());
 					var oldAuditContent = VersionedXmlDoc.fromBean(getAgent().getAttributeMap()).toXML();
-					OneDev.getInstance(AgentAttributeService.class).syncAttributes(getAgent(), attributeMap);
+					attributeService.syncAttributes(getAgent(), attributeMap);
 					var newAuditContent = VersionedXmlDoc.fromBean(getAgent().getAttributeMap()).toXML();
 					auditService.audit(null, "changed attributes of agent \"" + getAgent().getName() + "\"", oldAuditContent, newAuditContent);
 					agentService.attributesUpdated(getAgent());

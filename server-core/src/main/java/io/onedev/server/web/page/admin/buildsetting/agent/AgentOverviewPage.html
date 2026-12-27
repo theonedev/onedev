@@ -2,8 +2,10 @@
 	<div class="mb-5">
 		<a wicket:id="pauseOrResume" class="btn btn-light-primary mr-2"><span wicket:id="label"></span></a>
 		<a wicket:id="restart" class="btn btn-light-primary mr-2"><wicket:t>Restart</wicket:t></a>
+		<a wicket:id="regenerateAccessToken" class="btn btn-light-primary mr-2"><wicket:t>Regenerate Agent Token</wicket:t></a>
 		<a wicket:id="remove" class="btn btn-light-danger mr-2"><wicket:t>Remove</wicket:t></a>
 	</div>
+	<div wicket:id="newToken"></div>
 	<table class="table mb-5">
 		<thead>
 			<th><wicket:t>Name</wicket:t></th>
@@ -35,12 +37,6 @@
 			</tr>
 		</tbody>
 	</table>
-	<div class="mb-4">
-		<span class="font-weight-bold"><wicket:t>Access Token</wicket:t>: </span>
-		<span wicket:id="accessToken" class="text-monospace font-size-sm mr-2"></span> 
-		<a wicket:id="copyAccessToken" t:data-tippy-content="copy"><wicket:svg href="copy" class="icon mr-1"/></a>
-		<a wicket:id="regenerateAccessToken" t:data-tippy-content="Regenerate"><wicket:svg href="refresh2" class="icon"/></a>
-	</div>
 	<div wicket:id="attributes"></div>
 	<wicket:fragment wicket:id="onlineAttributesFrag">
 		<form wicket:id="form" class="leave-confirm">

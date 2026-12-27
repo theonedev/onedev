@@ -1,19 +1,14 @@
 <wicket:panel>
 	<div class="p-5 token-list">
-		<h6 class="text-center mb-4"><wicket:t>Available Agent Tokens</wicket:t></h6>
+		<h6 class="text-center mb-4"><wicket:t>Agent Tokens</wicket:t></h6>
 		<div class="alert alert-light alert-notice mb-5">
-			<wicket:t>Agent tokens are used to authorize agents. It should be configured via environment variable 
-			<tt>agentToken</tt> if agent runs as docker container, or property <tt>agentToken</tt> in 
-			file <tt>&lt;agent dir&gt;/conf/agent.properties</tt> if agent runs on bare metal/virtual machine. 
-			A token will be in-use and removed from this list if agent using it connects to server</wicket:t>
+			<p class="mb-2"><wicket:t>Each agent requires a unique token. The token is marked as used when the agent first connects.</wicket:t></p>
+			<wicket:t>Generated tokens are shown only once. Save the token before closing this panel.</wicket:t>
 		</div>
-		<div class="mb-4">
-			<a wicket:id="addNew" class="btn btn-primary mr-2"><wicket:t>Generate New</wicket:t></a>
-			<a wicket:id="deleteAll" class="btn btn-danger"><wicket:t>Delete All</wicket:t></a>
+		<div class="d-flex align-items-center">
+			<a wicket:id="addNew" class="btn btn-primary mr-4"><wicket:t>Generate Token</wicket:t></a>
+			<a wicket:id="deleteAll" class="btn btn-light-danger ml-auto"><wicket:t>Delete Unused</wicket:t> (<span wicket:id="unusedCount"></span>)</a>
 		</div>
-		<table wicket:id="tokens" class="table"></table>
+		<div wicket:id="newToken"></div>
 	</div>
-	<wicket:fragment wicket:id="actionsFrag">
-		<a wicket:id="copy" class="btn btn-xs btn-icon btn-light btn-hover-primary mr-1"><wicket:svg href="copy" class="icon"/></a>
-	</wicket:fragment>
 </wicket:panel>

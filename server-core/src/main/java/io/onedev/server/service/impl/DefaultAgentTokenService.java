@@ -7,6 +7,8 @@ import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import org.apache.commons.codec.digest.DigestUtils;
+
 import io.onedev.server.event.Listen;
 import io.onedev.server.event.system.SystemStarted;
 import io.onedev.server.persistence.dao.Restrictions;
@@ -49,7 +51,7 @@ public class DefaultAgentTokenService extends BaseEntityService<AgentToken> impl
 	@Override
 	public AgentToken find(String value) {
 		EntityCriteria<AgentToken> criteria = newCriteria();
-		criteria.add(Restrictions.eq(AgentToken.PROP_VALUE, value));
+		criteria.add(Restrictions.eq(AgentToken.PROP_VALUE_HASH, DigestUtils.sha256Hex(value)));
 		criteria.setCacheable(true);
 		return find(criteria);
 	}

@@ -1,5 +1,7 @@
 package io.onedev.server.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
@@ -11,27 +13,30 @@ import jakarta.persistence.Table;
 import java.io.Serial;
 import java.util.UUID;
 
-import static io.onedev.server.model.AgentToken.PROP_VALUE;
+import static io.onedev.server.model.AgentToken.PROP_VALUE_HASH;
 
 @Entity
-@Table(indexes={@Index(columnList=PROP_VALUE)})
+@Table(indexes={@Index(columnList=PROP_VALUE_HASH, unique=true)})
 @Cache(usage=CacheConcurrencyStrategy.READ_WRITE)
 public class AgentToken extends AbstractEntity {
 	
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	public static final String PROP_VALUE = "value";
-	
-	@Column(nullable=false, unique=true)
-	private String value = UUID.randomUUID().toString();
+	public static final String PROP_VALUE_HASH = "valueHash";
 
-	public String getValue() {
+	@Column(nullable=false)
+	@JsonIgnore
+	private String valueHash;
+
+	public String generate() {
+		var value = UUID.randomUUID().toString();
+		setValue(value);
 		return value;
 	}
 
 	public void setValue(String value) {
-		this.value = value;
+		valueHash = DigestUtils.sha256Hex(value);
 	}
-	
+
 }

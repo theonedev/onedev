@@ -16,6 +16,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.shiro.authz.UnauthorizedException;
 import io.onedev.server.persistence.dao.Restrictions;
 
@@ -26,6 +27,7 @@ import io.onedev.server.model.Agent;
 import io.onedev.server.model.AgentToken;
 import io.onedev.server.persistence.dao.EntityCriteria;
 import io.onedev.server.rest.annotation.Api;
+import io.onedev.server.rest.resource.support.CreatedToken;
 import io.onedev.server.rest.resource.support.RestConstants;
 import io.onedev.server.security.SecurityUtils;
 
@@ -81,22 +83,23 @@ public class AgentTokenResource {
 		EntityCriteria<AgentToken> criteria = EntityCriteria.of(AgentToken.class);
 		
 		if (value != null) 
-			criteria.add(Restrictions.eq(AgentToken.PROP_VALUE, value));
+			criteria.add(Restrictions.eq(AgentToken.PROP_VALUE_HASH, DigestUtils.sha256Hex(value)));
 		
     	return tokenService.query(criteria, offset, count);
     }
 	
-	@Api(order=500, description="Create new token")
-    @POST
-    public Long createToken() {
-    	if (!SecurityUtils.isAdministrator()) 
+	@Api(order=500, description="Create an agent token and return its ID and secret value. Save the value from this response because it cannot be retrieved later.")
+	@POST
+	public CreatedToken createToken() {
+		if (!SecurityUtils.isAdministrator())
 			throw new UnauthorizedException();
-		AgentToken token = new AgentToken();
-	    tokenService.createOrUpdate(token);
+		var token = new AgentToken();
+		var value = token.generate();
+		tokenService.createOrUpdate(token);
 		auditService.audit(null, "created agent token via RESTful API", null, null);
-	    return token.getId();
-    }
-	
+		return new CreatedToken(token.getId(), value);
+	}
+
 	@Api(order=600)
 	@Path("/{tokenId}")
     @DELETE

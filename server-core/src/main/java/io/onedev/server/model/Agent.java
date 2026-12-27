@@ -36,8 +36,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 
-import io.onedev.agent.AgentData;
-import io.onedev.k8shelper.OsInfo;
 import io.onedev.server.OneDev;
 import io.onedev.server.cluster.ClusterService;
 import io.onedev.server.search.entity.SortField;
@@ -209,6 +207,14 @@ public class Agent extends AbstractEntity {
 		this.attributes = attributes;
 	}
 
+	public Collection<Build> getBuilds() {
+		return builds;
+	}
+
+	public void setBuilds(Collection<Build> builds) {
+		this.builds = builds;
+	}
+
 	public AgentLastUsedDate getLastUsedDate() {
 		return lastUsedDate;
 	}
@@ -235,10 +241,5 @@ public class Agent extends AbstractEntity {
 		}
 		return online;
 	}
-	
-	public AgentData getAgentData() {
-		return new AgentData(getToken().getValue(), new OsInfo(osName, osVersion, osArch),  
-				name, ipAddress, cpuCount, getAttributeMap());
-	}
-	
+
 }

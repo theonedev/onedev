@@ -9981,7 +9981,15 @@ public class DataMigrator {
 			}
 		}
 		for (var file : files) {
-			if (file.getName().startsWith("CodeComments.xml")) {
+			if (file.getName().startsWith("AgentTokens.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var token : dom.getRootElement().elements()) {
+					var value = token.element("value");
+					value.setName("valueHash");
+					value.setText(DigestUtils.sha256Hex(value.getText()));
+				}
+				dom.writeToFile(file, false);
+			} else if (file.getName().startsWith("CodeComments.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);
 				for (var comment : dom.getRootElement().elements()) {
 					comment.element("replyCount").detach();
