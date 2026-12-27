@@ -410,6 +410,23 @@ public abstract class Component
 	 */
 	private static final String MARKUP_ID_ATTR_NAME = "id";
 
+	/** Characters a markup id must not contain, see {@link #isValidId(String, String)} */
+	private static final String INVALID_ID_CHARS = "'\"`\\()[]{}<>;&";
+
+	private static final String INVALID_ID_MESSAGE =
+		"must not contain quotes, backslashes, brackets, ';', '&' or control characters.";
+
+	/**
+	 * Characters a component id must not contain, see {@link #isValidId(String, String)}. Unlike a
+	 * markup id, a component id may contain {@code '('}, {@code ')'}, {@code '['} and {@code ']'},
+	 * so it can be a {@code map[key]} or {@code method()} expression for a
+	 * {@link org.apache.wicket.model.CompoundPropertyModel}.
+	 */
+	private static final String INVALID_COMPONENT_ID_CHARS = "'\"`\\{}<>;&";
+
+	private static final String INVALID_COMPONENT_ID_MESSAGE =
+		"must not contain quotes, backslashes, '{', '}', '<', '>', ';', '&' or control characters.";
+
 	/**
 	 * Meta data key for line precise error logging for the moment of addition. Made package private
 	 * for access in {@link MarkupContainer} and {@link Page}
@@ -774,6 +791,9 @@ public abstract class Component
 
 	/**
 	 * @return The 'id' attribute from the associated markup tag
+	 * @throws WicketRuntimeException
+	 *             if the id contains a quote, a backslash, a bracket, {@code ';'}, {@code '&'} or a
+	 *             control character
 	 */
 	public final String getMarkupIdFromMarkup()
 	{
@@ -783,7 +803,7 @@ public abstract class Component
 			String id = tag.getAttribute("id");
 			if (Strings.isEmpty(id) == false)
 			{
-				return id.trim();
+				return checkMarkupIdFromMarkup(id.trim());
 			}
 		}
 
@@ -1502,7 +1522,7 @@ public abstract class Component
 	 * @param createIfDoesNotExist
 	 *            When there is no existing markup id, determines whether it should be generated or
 	 *            whether <code>null</code> should be returned.
-	 * 
+	 *
 	 * @return markup id of the component
 	 */
 	public String getMarkupId(boolean createIfDoesNotExist)
@@ -2838,7 +2858,8 @@ public abstract class Component
 	}
 
 	/**
-	 * Set markup ID, which must be String or Integer
+	 * Set markup ID, which must be String or Integer. A String must not contain quotes,
+	 * backslashes, brackets, {@code ';'}, {@code '&'} or control characters.
 	 * 
 	 * @param markupId
 	 */
@@ -2847,6 +2868,11 @@ public abstract class Component
 		if (markupId != null && !(markupId instanceof String) && !(markupId instanceof Integer))
 		{
 			throw new IllegalArgumentException("markupId must be String or Integer");
+		}
+		if (markupId instanceof String && !isValidId((String)markupId, INVALID_ID_CHARS))
+		{
+			throw new IllegalArgumentException(
+				"The markup id '" + markupId + "' " + INVALID_ID_MESSAGE);
 		}
 
 		setOutputMarkupId(true);
@@ -2892,7 +2918,9 @@ public abstract class Component
 	 * @see #getMarkupId()
 	 * 
 	 * @param markupId
-	 *            markup id value or null to clear any previous user defined value
+	 *            markup id value or null to clear any previous user defined value. It must not
+	 *            contain quotes, backslashes, brackets, {@code ';'}, {@code '&'} or control
+	 *            characters, because Wicket writes it into the JavaScript it generates.
 	 * @return this for chaining
 	 */
 	public Component setMarkupId(String markupId)
@@ -4297,6 +4325,66 @@ public abstract class Component
 		{
 			throw new WicketRuntimeException("The component ID must not contain ':' or '~' chars.");
 		}
+
+		if ((id != null) && !isValidId(id, INVALID_COMPONENT_ID_CHARS))
+		{
+			throw new WicketRuntimeException(
+				"The component ID '" + id + "' " + INVALID_COMPONENT_ID_MESSAGE);
+		}
+	}
+
+	/**
+	 * Checks the characters of a component id or a markup id. Wicket writes both into the
+	 * JavaScript it generates, so characters that can end a JavaScript string literal are not
+	 * allowed: quotes, backslashes and control characters, line breaks included. {@code '&'} is not
+	 * allowed either: in a script written into an attribute, such as an event handler, the browser
+	 * decodes a character reference before the script runs, so {@code &#39} would end the literal
+	 * as well.
+	 * <p>
+	 * A markup id is also written into the JavaScript outside a string literal, for instance as
+	 * {@code Wicket.Timer.<markupId>}, so it must not contain brackets or {@code ';'} either, see
+	 * {@link #INVALID_ID_CHARS}. A component id is only written into a string literal, as part of an
+	 * input name, and may contain {@code '('}, {@code ')'}, {@code '['} and {@code ']'}, see
+	 * {@link #INVALID_COMPONENT_ID_CHARS}.
+	 *
+	 * @param id
+	 *            the id to check
+	 * @param invalidChars
+	 *            the characters the id must not contain, besides control characters
+	 * @return {@code true} if no character of the id is disallowed
+	 */
+	private static boolean isValidId(final String id, final String invalidChars)
+	{
+		for (int i = 0; i < id.length(); i++)
+		{
+			char c = id.charAt(i);
+			if (invalidChars.indexOf(c) != -1 || Character.isISOControl(c) || c == '\u2028' ||
+				c == '\u2029')
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Checks the characters of the id attribute in the markup of this component.
+	 *
+	 * @param markupId
+	 *            the id attribute
+	 * @return the id attribute
+	 * @throws WicketRuntimeException
+	 *             if the id attribute contains a character that is not allowed
+	 * @see #isValidId(String, String)
+	 */
+	private String checkMarkupIdFromMarkup(final String markupId)
+	{
+		if (!isValidId(markupId, INVALID_ID_CHARS))
+		{
+			throw new WicketRuntimeException("The id attribute '" + markupId +
+				"' in the markup of " + this + " " + INVALID_ID_MESSAGE);
+		}
+		return markupId;
 	}
 
 	/**
@@ -4440,6 +4528,14 @@ public abstract class Component
 	 * {@code WebMarkupContainer} we still want to allow the invocation of the request listener callback
 	 * method so that image data can be streamed. Such a component would override this method and
 	 * return {@literal true}.
+	 * </p>
+	 * <p>
+	 * NOTE: the visibility half of this check reads {@link #isRenderAllowed()}, which holds the
+	 * outcome of the {@link #RENDER} authorization and is computed in {@link #configure()} alone. A
+	 * caller that consults this method outside the render phase - on a page instance that was
+	 * created for the current request, say - has to {@link #configure()} the component and its
+	 * parents first, or it reads the constructor default rather than the decision the
+	 * {@link org.apache.wicket.authorization.IAuthorizationStrategy} would make.
 	 * </p>
 	 * 
 	 * @return {@literal true} iff the listener method can be invoked on this component

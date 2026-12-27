@@ -1,15 +1,16 @@
-# Why OneDev overrides Wicket 10.11.0
+# Why OneDev overrides Wicket 10.12.0
 
-The 17 Java classes and two resources under
+The 18 Java classes and two resources under
 `server-core/src/main/java/org/apache/wicket` shadow the Wicket dependencies.
-They were compared with the 10.11.0 release source jars, and their application
-patches were checked against the former 7.18.0 overrides and Git history.
+The 10.12.0 upgrade compared each override with the 10.11.0 and 10.12.0 release
+source jars. The original Wicket 10 port also checked the former 7.18.0 overrides
+and Git history.
 Formatting, import ordering, and warning suppressions are not customizations.
 
 Baselines are the `wicket-core`, `wicket-extensions`, `wicket-request`,
 `wicket-util`, `wicket-native-websocket-core`, and `wicket-guice` source jars in
 [Maven Central](https://repo.maven.apache.org/maven2/org/apache/wicket/), at
-`<artifact>/10.11.0/<artifact>-10.11.0-sources.jar`.
+`<artifact>/10.12.0/<artifact>-10.12.0-sources.jar`.
 Paths below are relative to `server-core/src/main/java/org/apache/wicket`.
 
 ## Component context and forms
@@ -17,7 +18,7 @@ Paths below are relative to `server-core/src/main/java/org/apache/wicket`.
 | Override | Retained behavior |
 | --- | --- |
 | `Component.java` | Push/pop OneDev's `HierarchicalContext` around initialization/re-addition, before-render, render/after-render, and header rendering. Contextual choices, defaults, and visibility resolve against the current editor, with cleanup on exceptions. |
-| `core/request/handler/ListenerRequestHandler.java` | Scope both component and behavior callbacks, including authorization, to the originating component. This replaces the removed Wicket 7 `RequestListenerInterface` override. |
+| `core/request/handler/ListenerRequestHandler.java` | Scope both component and behavior callbacks, including authorization, to the originating component. On fresh pages, configure each ancestor and the target in its own component context before deciding whether to invoke the listener. |
 | `extensions/ajax/markup/html/autocomplete/AutoCompleteBehavior.java` | Scope the separately scheduled suggestions response to its owning component. The listener's context has already ended at that point. |
 | `markup/html/form/FormComponent.java` | Initialize converted input from the model, retain it through detach and serialization, and include errors on ordinary child components when determining validity. Dependent editors can read uncommitted values, and composite editors fail validation when their labels/containers have errors. |
 
@@ -75,13 +76,14 @@ caching. Exception logging is source-audited, not asserted by those tests.
 
 | Override | Retained behavior |
 | --- | --- |
-| `core/request/mapper/BasicResourceReferenceMapper.java` | Lowercase the scope class segment for agents that lowercase URLs, and maintain the reverse class-name map (`d642b2383f`). The port uses `Locale.ROOT`. The map still depends on the URL having been generated in the process. |
+| `core/request/mapper/AbstractComponentMapper.java` | Reject generated parameter bean names before resolving page classes from URLs. Resolving these names would deserialize data supplied in the URL. |
+| `core/request/mapper/BasicResourceReferenceMapper.java` | Reject generated parameter bean names for resource URLs. Lowercase the scope class segment for agents that lowercase URLs, and maintain the reverse class-name map (`d642b2383f`). The port uses `Locale.ROOT`. The map still depends on the URL having been generated in the process. |
 | `request/http/handler/RedirectRequestHandler.java` | Rebase application-relative redirect destinations against the current request with `UrlRenderer.renderRelativeUrl` (`59b517746c`). |
 | `RestartResponseAtInterceptPageException.java` | Remove the backend host/port/protocol from the saved URL (#137), and remove behavior callback metadata before returning from login (#1301). Wicket 10 encodes numeric behavior IDs, so the patch now uses `MapperUtils.parsePageComponentInfoParameter` instead of searching for `.IBehaviorListener.`. Page-version and ordinary valued query parameters survive. |
 | `protocol/http/servlet/ServletWebResponse.java` | Preserve browser fragments across login using session storage and a scripted redirect (#114). Crawlers retain servlet redirects; Ajax retains upstream Ajax redirects. |
 
 `RedirectRequestHandler` was introduced in `59b517746c` ("Fix the issue that page
-redirecting works abnormally"). Wicket 10.11.0 leaves destinations without a
+redirecting works abnormally"). Wicket 10.12.0 leaves destinations without a
 leading slash unchanged. For example, `ProjectSiteFileResource` redirects
 `project/~sites/public` to the application-relative `project/~sites/public/`
 when the public site directory exists. Passing that string
@@ -99,8 +101,9 @@ the redirect script changes.
 
 OneDev's `LoginPage` calls
 `RestartResponseAtInterceptPageException.replaceSessionPreservingOriginalDestination()`.
-This helper saves only the intercepted URL and POST parameters, calls the normal
-`WebSession.replaceSession()`, and restores that one metadata entry. Replacing
+This helper saves the intercepted URL, POST parameters, and Wicket's associated
+request metadata, calls the normal `WebSession.replaceSession()`, and restores
+that one metadata entry. Replacing
 the session destroys the old HTTP session, runs WebSocket/chat cleanup listeners,
 and clears OneDev's session fields and unrelated metadata. Plain ID rotation
 would bypass this cleanup. Wicket 10's unwrapped `replaceSession()` loses the
@@ -117,7 +120,7 @@ session cookie after login.
 
 | Override | Retained behavior |
 | --- | --- |
-| `protocol/ws/api/AbstractWebSocketProcessor.java` | Replay observable changes missed between rendering and connection through `WebSocketService.onConnect`, and send OneDev's error message when processing fails. Wicket 10 already exposes `getRegistryKey()` to the subclass. Its transport error API can remain: OneDev's Jetty listener handles transport errors directly without calling that broadcast path. |
+| `protocol/ws/api/AbstractWebSocketProcessor.java` | Replay observable changes missed between rendering and connection through `WebSocketService.onConnect` only if Wicket kept the connection registered after checking the session and resource authorization. Send OneDev's error message when processing fails. OneDev's Jetty listener handles transport errors directly. |
 | `protocol/ws/api/WebSocketRequestHandler.java` | Include session feedback, emit `beforeElementReplace`/`afterElementReplace`, and re-register observables after replacing components. The customization now extends `XmlPartialPageUpdate`; it still assumes a OneDev `BasePage`. |
 | `protocol/ws/api/WicketWebSocketJQueryResourceReference.java` | Select the adjacent customized JavaScript instead of the upstream `res/js/` path. |
 | `protocol/ws/api/wicket-websocket-jquery.js` | Defer pushed XML Ajax responses while a OneDev Ajax request is in flight (OD-2661), preserving Wicket 10's channel handling and non-XML messages. |
