@@ -13,10 +13,14 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
+
+import io.onedev.server.validation.validator.CodeValidator;
 
 @Target({ElementType.METHOD, ElementType.FIELD})
 @Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy=CodeValidator.class)
 public @interface Code {
 	
 	String GROOVY = "Groovy";
