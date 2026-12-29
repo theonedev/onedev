@@ -25,7 +25,9 @@ public class NotebookViewResourceReference extends BaseDependentResourceReferenc
 	public List<HeaderItem> getDependencies() {
 		List<HeaderItem> dependencies = super.getDependencies();
 		dependencies.add(JavaScriptHeaderItem.forReference(new JavaScriptResourceReference(
-			NotebookViewResourceReference.class, "notebook.js")));
+				NotebookViewResourceReference.class, "purify.min.js")));
+		dependencies.add(JavaScriptHeaderItem.forReference(new JavaScriptResourceReference(
+				NotebookViewResourceReference.class, "notebook.js")));
 		dependencies.add(JavaScriptHeaderItem.forReference(new MarkedResourceReference()));
 		dependencies.add(CssHeaderItem.forReference(new BaseDependentCssResourceReference(
 				NotebookViewResourceReference.class, "notebook-view.css")));

@@ -1,8 +1,8 @@
 // http://github.com/jsvine/notebookjs
 // notebook.js may be freely distributed under the MIT license.
 (function () {
-    var VERSION = "0.6.7";
-    var root = this;
+    var VERSION = "0.8.3";
+    var root = this || globalThis;
     var isBrowser = root.window !== undefined;
     var doc;
 
@@ -43,7 +43,8 @@
 
     // Get supporting libraries
     var getMarkdown = function () {
-        return root.marked || (typeof require === "function" && require("marked"));
+        var lib = root.marked || (typeof require === "function" && require("marked"));
+        return lib && lib.parse;
     };
 
     var getAnsi = function () {
@@ -66,6 +67,7 @@
         markdown: getMarkdown() || ident,
         ansi: getAnsi() || ident,
         sanitizer: getSanitizer() || ident,
+        executeJavaScript: false,
         highlighter: ident,
         VERSION: VERSION
     };
@@ -109,7 +111,7 @@
     nb.display = {};
     nb.display.text = function (text) {
         var el = makeElement("pre", [ "text-output" ]);
-        el.innerHTML = nb.highlighter(nb.ansi(joinText(text)), el);
+        el.innerHTML = nb.highlighter(nb.ansi(escapeHTML(joinText(text))), el);
         return el;
     };
     nb.display["text/plain"] = nb.display.text;
@@ -128,7 +130,7 @@
 
     nb.display.svg = function (svg) {
         var el = makeElement("div", [ "svg-output" ]);
-        el.innerHTML = joinText(svg);
+        el.innerHTML = nb.sanitizer(joinText(svg));
         return el;
     };
     nb.display["text/svg+xml"] = nb.display.svg;
@@ -136,15 +138,26 @@
 
     nb.display.latex = function (latex) {
         var el = makeElement("div", [ "latex-output" ]);
-        el.innerHTML = joinText(latex);
+        if (root.renderMathInElement != null) {
+            el.innerText = joinText(latex);
+            root.renderMathInElement(el, { delimiters: math_delimiters });
+        } else {
+            el.innerText = joinText(latex);
+        }
         return el;
     };
     nb.display["text/latex"] = nb.display.latex;
 
     nb.display.javascript = function (js) {
-        var el = makeElement("script");
-        el.innerHTML = joinText(js);
-        return el;
+        if(nb.executeJavaScript){
+            var el = makeElement("script");
+            el.innerHTML = joinText(js);
+            return el;
+        } else {
+            var el = document.createElement("pre");
+            el.innerText = "JavaScript execution is disabled for this notebook";
+            return el;
+        }
     };
     nb.display["application/javascript"] = nb.display.javascript;
 
