@@ -84,11 +84,20 @@ public class HtmlUtils {
 	}
 
 	public static void appendReplacement(Matcher matcher, Node node, String replacement) {
+		appendUnmatchedText(matcher, node);
+		node.before(replacement);
+	}
+
+	public static void appendReplacement(Matcher matcher, Node node, Node replacement) {
+		appendUnmatchedText(matcher, node);
+		node.before(replacement);
+	}
+
+	private static void appendUnmatchedText(Matcher matcher, Node node) {
 		StringBuffer buffer = new StringBuffer();
 		matcher.appendReplacement(buffer, "");
 		if (buffer.length() != 0)
 			node.before(new TextNode(buffer.toString()));
-		node.before(replacement);
 	}
 	
 	public static void appendTail(Matcher matcher, Node node) {
