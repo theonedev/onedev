@@ -18,7 +18,6 @@ import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.model.support.administration.GlobalIssueSetting;
 import io.onedev.server.model.support.issue.BoardSpec;
-import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.AuditService;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.validation.HibernateValidationTestSupport;
@@ -50,9 +49,7 @@ public class SettingResourceTest extends HibernateValidationTestSupport {
 		var method = SettingResource.class.getMethod("setIssueSetting", GlobalIssueSetting.class);
 		assertTrue(validator.forExecutables().validateParameters(resource, method, new Object[] {setting}).isEmpty());
 
-		try (var security = mockStatic(SecurityUtils.class);
-				var xml = mockStatic(VersionedXmlDoc.class)) {
-			security.when(SecurityUtils::isAdministrator).thenReturn(true);
+		try (var xml = mockStatic(VersionedXmlDoc.class)) {
 			when(settingService.getIssueSetting()).thenReturn(new GlobalIssueSetting());
 			var document = mock(VersionedXmlDoc.class);
 			when(document.toXML()).thenReturn("<settings/>");
@@ -82,12 +79,9 @@ public class SettingResourceTest extends HibernateValidationTestSupport {
 	}
 
 	private void assertRejected(GlobalIssueSetting setting, String expectedMessage) {
-		try (var security = mockStatic(SecurityUtils.class)) {
-			security.when(SecurityUtils::isAdministrator).thenReturn(true);
-			var exception = assertThrows(ExplicitException.class, () -> resource.setIssueSetting(setting));
-			assertTrue(exception.getMessage().contains(expectedMessage), exception.getMessage());
-			verifyNoInteractions(settingService, auditService);
-		}
+		var exception = assertThrows(ExplicitException.class, () -> resource.setIssueSetting(setting));
+		assertTrue(exception.getMessage().contains(expectedMessage), exception.getMessage());
+		verifyNoInteractions(settingService, auditService);
 	}
 
 	private GlobalIssueSetting issueSetting(String columns) throws Exception {

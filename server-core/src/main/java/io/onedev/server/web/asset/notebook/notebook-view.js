@@ -5,11 +5,12 @@ onedev.server.notebookView = {
 			return;
 
 		try {
-			if (typeof nb !== 'undefined' && typeof marked !== 'undefined') {
-				nb.markdown = function(text) {
-					return marked.parse(text);
-				};
-			}
+			// notebook.js otherwise renders untrusted HTML unchanged.
+			if (!window.DOMPurify?.isSupported)
+				throw new Error('HTML sanitizer unavailable');
+			nb.sanitizer = DOMPurify.sanitize;
+			nb.executeJavaScript = false;
+			nb.markdown = marked.parse;
 
 			const response = await fetch(notebookUrl);
 			if (!response.ok)

@@ -20,8 +20,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import org.apache.shiro.authz.UnauthorizedException;
-
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.server.OneDev;
 import io.onedev.server.data.migration.VersionedXmlDoc;
@@ -43,10 +41,11 @@ import io.onedev.server.model.support.administration.emailtemplates.EmailTemplat
 import io.onedev.server.model.support.administration.jobexecutor.JobExecutor;
 import io.onedev.server.model.support.administration.mailservice.MailConnector;
 import io.onedev.server.model.support.build.JobSecret;
+import io.onedev.server.rest.annotation.AdministratorOnly;
 import io.onedev.server.rest.annotation.Api;
-import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.web.page.layout.ContributedAdministrationSetting;
 
+@AdministratorOnly
 @Path("/settings")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -66,8 +65,6 @@ public class SettingResource {
 	@Path("/system")
     @GET
     public SystemSetting getSystemSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getSystemSetting();
     }
 
@@ -75,8 +72,6 @@ public class SettingResource {
 	@Path("/authenticator")
     @GET
     public Authenticator getAuthenticator() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getAuthenticator();
     }
 	
@@ -84,8 +79,6 @@ public class SettingResource {
 	@Path("/backup")
     @GET
     public BackupSetting getBackupSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getBackupSetting();
     }
 	
@@ -93,8 +86,6 @@ public class SettingResource {
 	@Path("/build")
     @GET
     public GlobalBuildSetting getBuildSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getBuildSetting();
     }
 	
@@ -102,8 +93,6 @@ public class SettingResource {
 	@Path("/groovy-scripts")
     @GET
     public List<GroovyScript> getGroovyScripts() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getGroovyScripts();
     }
 	
@@ -111,8 +100,6 @@ public class SettingResource {
 	@Path("/issue")
     @GET
     public GlobalIssueSetting getIssueSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getIssueSetting();
     }
 	
@@ -120,8 +107,6 @@ public class SettingResource {
 	@Path("/job-executors")
     @GET
     public List<JobExecutor> getJobExecutors() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getJobExecutors();
     }
 
@@ -129,8 +114,6 @@ public class SettingResource {
 	@Path("/job-secrets")
 	@GET
 	public List<JobSecret> getJobSecrets() {
-		if (!SecurityUtils.isAdministrator())
-			throw new UnauthorizedException();
 		return settingService.getJobSecrets();
 	}
 
@@ -138,8 +121,6 @@ public class SettingResource {
 	@Path("/mail-service")
     @GET
     public MailConnector getMailConnector() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getMailConnector();
     }
 	
@@ -147,8 +128,6 @@ public class SettingResource {
 	@Path("/service-desk")
     @GET
     public ServiceDeskSetting getServiceDeskSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getServiceDeskSetting();
     }
 	
@@ -156,8 +135,6 @@ public class SettingResource {
 	@Path("/notification-template")
     @GET
     public EmailTemplates getNotificiationTemplateSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getEmailTemplates();
     }
 	
@@ -165,8 +142,6 @@ public class SettingResource {
 	@Path("/project")
     @GET
     public GlobalProjectSetting getProjectSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getProjectSetting();
     }
 	
@@ -174,8 +149,6 @@ public class SettingResource {
 	@Path("/pull-request")
     @GET
     public GlobalPullRequestSetting getPullRequestSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getPullRequestSetting();
     }
 	
@@ -183,8 +156,6 @@ public class SettingResource {
 	@Path("/workspace")
     @GET
     public GlobalWorkspaceSetting getWorkspaceSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getWorkspaceSetting();
     }
 
@@ -193,8 +164,6 @@ public class SettingResource {
 	@Path("/security")
     @GET
     public SecuritySetting getSecuritySetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getSecuritySetting();
     }
 	
@@ -202,8 +171,6 @@ public class SettingResource {
 	@Path("/ssh")
     @GET
     public SshSetting getSshSetting() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return settingService.getSshSetting();
     }
 		
@@ -211,8 +178,6 @@ public class SettingResource {
 	@Path("/contributed-settings")
     @GET
     public List<ContributedAdministrationSetting> getContributedSettings() {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	return new ArrayList<>(settingService.getContributedSettings().values());
     }
 	
@@ -220,8 +185,6 @@ public class SettingResource {
 	@Path("/system")
     @POST
     public Response setSystemSetting(@NotNull @Valid SystemSetting systemSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
     	String ingressUrl = OneDev.getInstance().getIngressUrl();
     	if (ingressUrl != null && !ingressUrl.equals(systemSetting.getServerUrl()))
     		throw new NotAcceptableException("Server URL can only be \"" + ingressUrl + "\"");
@@ -236,8 +199,6 @@ public class SettingResource {
 	@Path("/authenticator")
     @POST
     public Response setAuthenticator(@Valid Authenticator authenticator) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getAuthenticator()).toXML();
     	settingService.saveAuthenticator(authenticator);
 		auditService.audit(null, "changed authenticator via RESTful API", 
@@ -249,8 +210,6 @@ public class SettingResource {
 	@Path("/backup")
     @POST
     public Response setBackupSetting(@Valid BackupSetting backupSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getBackupSetting()).toXML();
     	settingService.saveBackupSetting(backupSetting);
 		auditService.audit(null, "changed backup settings via RESTful API", 
@@ -262,8 +221,6 @@ public class SettingResource {
 	@Path("/build")
     @POST
     public Response setBuildSetting(@NotNull @Valid GlobalBuildSetting buildSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getBuildSetting()).toXML();
     	settingService.saveBuildSetting(buildSetting);
 		auditService.audit(null, "changed build settings via RESTful API", 
@@ -275,8 +232,6 @@ public class SettingResource {
 	@Path("/groovy-scripts")
 	@POST
     public Response setGroovyScripts(@NotNull List<@Valid GroovyScript> groovyScripts) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getGroovyScripts()).toXML();
     	settingService.saveGroovyScripts(groovyScripts);
 		auditService.audit(null, "changed groovy scripts via RESTful API", 
@@ -288,8 +243,6 @@ public class SettingResource {
 	@Path("/issue")
 	@POST
     public Response setIssueSetting(@NotNull GlobalIssueSetting issueSetting) {
-		if (!SecurityUtils.isAdministrator())
-			throw new UnauthorizedException();
 		// Validate manually after populating editColumns: this JSON-ignored UI field has a
 		// minimum-size constraint, so @Valid would reject valid boards before entering this method.
 		if (issueSetting.getBoardSpecs() != null) {
@@ -313,8 +266,6 @@ public class SettingResource {
 	@Path("/job-executors")
 	@POST
     public Response setJobExecutors(@NotNull List<@Valid JobExecutor> jobExecutors) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getJobExecutors()).toXML();
     	settingService.saveJobExecutors(jobExecutors);
 		auditService.audit(null, "changed job executors via RESTful API", 
@@ -326,8 +277,6 @@ public class SettingResource {
 	@Path("/job-secrets")
 	@POST
 	public Response setJobSecrets(@NotNull List<@NotNull @Valid JobSecret> jobSecrets) {
-		if (!SecurityUtils.isAdministrator())
-			throw new UnauthorizedException();
 		settingService.saveJobSecrets(jobSecrets);
 		auditService.audit(null, "changed job secrets via RESTful API", null, null);
 		return Response.ok().build();
@@ -337,8 +286,6 @@ public class SettingResource {
 	@Path("/mail-service")
 	@POST
     public Response setMailService(@Valid MailConnector mailConnector) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getMailConnector()).toXML();
     	settingService.saveMailConnector(mailConnector);
 		auditService.audit(null, "changed mail service via RESTful API", 
@@ -350,8 +297,6 @@ public class SettingResource {
 	@Path("/service-desk")
 	@POST
     public Response setServiceDeskSetting(@Valid ServiceDeskSetting serviceDeskSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getServiceDeskSetting()).toXML();
     	settingService.saveServiceDeskSetting(serviceDeskSetting);
 		auditService.audit(null, "changed service desk settings via RESTful API", 
@@ -363,8 +308,6 @@ public class SettingResource {
 	@Path("/notification-template")
 	@POST
     public Response setNotificationTemplateSetting(@Valid EmailTemplates emailTemplates) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getEmailTemplates()).toXML();
     	settingService.saveEmailTemplates(emailTemplates);
 		auditService.audit(null, "changed notification template via RESTful API", 
@@ -376,8 +319,6 @@ public class SettingResource {
 	@Path("/project")
 	@POST
     public Response setProjectSetting(@NotNull @Valid GlobalProjectSetting projectSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getProjectSetting()).toXML();
     	settingService.saveProjectSetting(projectSetting);
 		auditService.audit(null, "changed project settings via RESTful API", 
@@ -389,8 +330,6 @@ public class SettingResource {
 	@Path("/pull-request")
 	@POST
     public Response setPullRequestSetting(@NotNull @Valid GlobalPullRequestSetting pullRequestSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getPullRequestSetting()).toXML();
     	settingService.savePullRequestSetting(pullRequestSetting);
 		auditService.audit(null, "changed pull request settings via RESTful API", 
@@ -402,8 +341,6 @@ public class SettingResource {
 	@Path("/workspace")
 	@POST
     public Response setWorkspaceSetting(@NotNull @Valid GlobalWorkspaceSetting workspaceSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getWorkspaceSetting()).toXML();
     	settingService.saveWorkspaceSetting(workspaceSetting);
 		auditService.audit(null, "changed workspace settings via RESTful API", 
@@ -415,8 +352,6 @@ public class SettingResource {
 	@Path("/security")
 	@POST
     public Response setSecuritySetting(@NotNull @Valid SecuritySetting securitySetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getSecuritySetting()).toXML();
     	settingService.saveSecuritySetting(securitySetting);
 		auditService.audit(null, "changed security settings via RESTful API", 
@@ -428,8 +363,6 @@ public class SettingResource {
 	@Path("/ssh")
 	@POST
     public Response setSshSetting(@NotNull @Valid SshSetting sshSetting) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = VersionedXmlDoc.fromBean(settingService.getSshSetting()).toXML();
     	settingService.saveSshSetting(sshSetting);
 		auditService.audit(null, "changed ssh settings via RESTful API", 
@@ -449,8 +382,6 @@ public class SettingResource {
 	@Path("/contributed-settings")
 	@POST
     public Response setContributedSettings(@NotNull List<@Valid ContributedAdministrationSetting> contributedSettings) {
-    	if (!SecurityUtils.isAdministrator()) 
-			throw new UnauthorizedException();
 		var oldAuditContent = getAuditContent(settingService.getContributedSettings());
 		var settingMap = new HashMap<String, ContributedAdministrationSetting>();
 		for (var setting: contributedSettings)

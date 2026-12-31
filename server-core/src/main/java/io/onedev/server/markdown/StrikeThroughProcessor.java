@@ -47,8 +47,8 @@ public class StrikeThroughProcessor implements HtmlProcessor {
 		
 		for (TextNode node : visitor.getMatchedNodes()) {
 			Matcher matcher = PATTERN.matcher(node.getWholeText());
-			while (matcher.find()) 
-				HtmlUtils.appendReplacement(matcher, node, "<del>" + matcher.group(1) + "</del>");
+			while (matcher.find())
+				HtmlUtils.appendReplacement(matcher, node, new Element("del").text(matcher.group(1)));
 			HtmlUtils.appendTail(matcher, node);
 		}
 	}

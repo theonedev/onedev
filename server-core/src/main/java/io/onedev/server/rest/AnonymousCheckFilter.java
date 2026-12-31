@@ -2,8 +2,10 @@ package io.onedev.server.rest;
 
 import java.io.IOException;
 
+import jakarta.annotation.Priority;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.container.ResourceInfo;
@@ -20,6 +22,7 @@ import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.SettingService;
 
 @Provider
+@Priority(Priorities.AUTHENTICATION)
 public class AnonymousCheckFilter implements ContainerRequestFilter {
 
 	private final SettingService settingService;

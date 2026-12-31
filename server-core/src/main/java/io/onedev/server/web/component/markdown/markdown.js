@@ -622,6 +622,18 @@ onedev.server.markdown = {
 			
 		});
 		
+		function evalSuggestionTemplate(template, item, mode) {
+			// At.js reuses the original item for plain-text insertion.
+			if (mode === "onDisplay") {
+				item = $.extend({}, item);
+				for (var key in item) {
+					if (typeof item[key] === "string")
+						item[key] = item[key].escapeHtml();
+				}
+			}
+			return this.callDefault("tplEval", template, item);
+		}
+
 		$input[0].cachedEmojis = [];
 	    $input.atwho({
 	    	at: ':',
@@ -641,6 +653,7 @@ onedev.server.markdown = {
 		    	at: '@',
 		    	searchKey: "searchKey",
 		        callbacks: {
+					tplEval: evalSuggestionTemplate,
 		        	remoteFilter: function(query, renderCallback) {
 		        		$container.data("atWhoUserRenderCallback", renderCallback);
 		            	callback("userQuery", query);
@@ -715,6 +728,7 @@ onedev.server.markdown = {
 		    	startWithSpace: false,
 		    	searchKey: "searchKey",
 		        callbacks: {
+					tplEval: evalSuggestionTemplate,
 					matcher: matchReferenceQuery,
 		        	remoteFilter: function(query, renderCallback) {
 						remoteFilterReference('#', query, renderCallback);
@@ -739,6 +753,7 @@ onedev.server.markdown = {
 				startWithSpace: false,
 				searchKey: "searchKey",
 				callbacks: {
+					tplEval: evalSuggestionTemplate,
 					matcher: matchReferenceQuery,
 					remoteFilter: function(query, renderCallback) {
 						remoteFilterReference('-', query, renderCallback);
