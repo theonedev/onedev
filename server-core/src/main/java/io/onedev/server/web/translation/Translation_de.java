@@ -17,8 +17,6 @@ public class Translation_de extends TranslationResourceBundle {
 	@SystemPrompt("You are good at translating from English to German in DevOps software area.")
 	public static void init(Map<String, String> m) {
 		m.clear();
-		m.put("      Generate branch name based on issue title. It is highly recommended to configure\nAI model in <i>Administration / AI Settings</i> to generate good branch name", 
-			"Generiere Branch-Namen basierend auf dem Titel des Issues. Es wird dringend empfohlen,\ndas KI-Modell in <i>Administration / KI-Einstellungen</i> zu konfigurieren, um einen guten Branch-Namen zu generieren");
 		m.put("#Entries", "#Einträge");
 		m.put("#Node Selector Entries", "#Node Selector Einträge");
 		m.put("#Params", "#Parameter");
@@ -42,6 +40,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("** Enterprise edition is disabled as there is no remaining user months. Order more to enable **", 
 			"** Enterprise-Edition ist deaktiviert, da keine verbleibenden Benutzer-Monate vorhanden sind. Bestellen Sie mehr, um sie zu aktivieren **");
 		m.put("1 Year", "1 Jahr");
+		m.put("1 draft", "1 Entwurf");
+		m.put("1 draft code comment or reply to publish", "1 Entwurf eines Codekommentars oder einer Antwort zum Veröffentlichen");
 		m.put("1. Add below to build.gradle (Groovy)", "1. Fügen Sie Folgendes zu build.gradle (Groovy) hinzu");
 		m.put("1. Use below repositories in project pom.xml", "1. Verwenden Sie die folgenden Repositories in project pom.xml");
 		m.put("1w 1d 1h 1m", "1w 1d 1h 1m");
@@ -142,6 +142,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("<span class='text-nowrap'><span class='keycap'>Enter</span> to go</span>", "<span class='text-nowrap'><span class='keycap'>Enter</span> zum Gehen</span>");
 		m.put("<span class='text-nowrap'><span class='keycap'>Tab</span> to search</span>", "<span class='text-nowrap'><span class='keycap'>Tab</span> zum Suchen</span>");
 		m.put("<span wicket:id=\"activityCount\"></span> activities", "<span wicket:id=\"activityCount\"></span> Aktivitäten");
+		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs search the current project, then its parents, then global job secrets. The first authorized secret with the requested name is used. Build logs mask single-line secret values of at least <b>%d</b> characters.", 
+			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs durchsuchen das aktuelle Projekt, dann dessen übergeordnete Projekte und schließlich globale Job-Geheimnisse. Das erste autorisierte Geheimnis mit dem angeforderten Namen wird verwendet. Build-Logs maskieren einzeilige Geheimniswerte mit mindestens <b>%d</b> Zeichen.");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java pattern</a> is expected here", 
 			"Ein <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java-Muster</a> wird hier erwartet");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java regular expression</a> to validate commit message footer", 
@@ -309,11 +311,14 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Affected files ({0})", "Betroffene Dateien ({0})");
 		m.put("Affected files ({0}): {1}", "Betroffene Dateien ({0}): {1}");
 		m.put("After modification", "Nach Änderung");
+		m.put("After pushing the resolved branches, retry the same stack rebase to update any skipped branches.", 
+			"Nach dem Pushen der aufgelösten Branches versuchen Sie denselben Stack-Rebase erneut, um übersprungene Branches zu aktualisieren.");
 		m.put("Agent", "Agent");
 		m.put("Agent Attribute", "Agent-Attribut");
 		m.put("Agent Count", "Agent-Anzahl");
 		m.put("Agent Edit Bean", "Agent-Bearbeitungs-Bean");
 		m.put("Agent Selector", "Agent-Selektor");
+		m.put("Agent Tokens", "Agent-Tokens");
 		m.put("Agent is designed to be maintenance free. Once connected to server, it will be updated automatically upon server upgrade", 
 			"Der Agent ist wartungsfrei konzipiert. Sobald er mit dem Server verbunden ist, wird er bei einem Server-Upgrade automatisch aktualisiert");
 		m.put("Agent removed", "Agent entfernt");
@@ -358,6 +363,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("All users", "Alle Benutzer");
 		m.put("Allow Empty", "Leere erlauben");
 		m.put("Allow Empty Value", "Leeren Wert erlauben");
+		m.put("Allow Insecure Registry", "Unsicheres Registry zulassen");
 		m.put("Allow Multiple", "Mehrfach erlauben");
 		m.put("Allow to work on a project while in maintenance mode. Permission for each action is still required", 
 			"Erlaubt das Arbeiten an einem Projekt im Wartungsmodus. Berechtigungen für jede Aktion sind weiterhin erforderlich");
@@ -408,6 +414,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Applicable Issues", "Anwendbare Probleme");
 		m.put("Applicable Jobs", "Anwendbare Jobs");
 		m.put("Applicable Names", "Anwendbare Namen");
+		m.put("Applicable Packages", "Anwendbare Pakete");
 		m.put("Applicable Projects", "Anwendbare Projekte");
 		m.put("Applicable Pull Requests", "Anwendbare Pull-Requests");
 		m.put("Applicable Senders", "Anwendbare Absender");
@@ -597,7 +604,6 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Branch Pattern", "Branch-Muster");
 		m.put("Branch Prefix", "Branch-Präfix");
 		m.put("Branch Protection", "Branch-Schutz");
-		m.put("Branch Revision", "Branch-Revision");
 		m.put("Branch is created", "Branch wurde erstellt");
 		m.put("Branch is updated. Please refresh the page and resubmit the job", "Branch wurde aktualisiert. Bitte aktualisieren Sie die Seite und senden Sie den Job erneut");
 		m.put("Branch update", "Branch-Aktualisierung");
@@ -607,6 +613,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Branding", "Branding");
 		m.put("Branding settings updated", "Branding-Einstellungen aktualisiert");
 		m.put("Browse Code", "Code durchsuchen");
+		m.put("Browse files", "Dateien durchsuchen");
 		m.put("Bug Report", "Fehlerbericht");
 		m.put("Build", "Build");
 		m.put("Build #{0} already finished", "Build #{0} bereits abgeschlossen");
@@ -672,6 +679,8 @@ public class Translation_de extends TranslationResourceBundle {
 			"Standardmäßig wird der Code über ein automatisch generiertes Anmeldeinformation geklont, das nur Leseberechtigung für das aktuelle Projekt hat. Falls der Job <a href='${docsite}/tutorials/cicd/commit-and-push' target='_blank'>Code auf den Server pushen</a> muss, sollten Sie hier benutzerdefinierte Anmeldeinformationen mit den entsprechenden Berechtigungen angeben");
 		m.put("By default issues of parent and child projects will also be listed. Use query <code>&quot;Project&quot; is current</code> to show issues only belong to this project", 
 			"Standardmäßig werden auch Probleme von übergeordneten und untergeordneten Projekten aufgelistet. Verwenden Sie die Abfrage <code>&quot;Project&quot; is current</code>, um nur Probleme dieses Projekts anzuzeigen");
+		m.put("By default, the AI user considers mentions and comments on issues and pull requests where it has a role. Enable this to also consider comments on all issues and pull requests it watches. This may increase token usage. This setting does not affect standalone code comments.", 
+			"Standardmäßig berücksichtigt der KI-Benutzer Erwähnungen und Kommentare zu Issues und Pull Requests, bei denen er eine Rolle hat. Aktivieren Sie diese Option, um auch Kommentare zu allen Issues und Pull Requests zu berücksichtigen, die er beobachtet. Dies kann den Tokenverbrauch erhöhen. Diese Einstellung hat keinen Einfluss auf eigenständige Codekommentare.");
 		m.put("By default, users are only allowed to edit fields specified above for issues submitted by themselves.\nEnable this option to allow to edit fields for issues submitted by others.", 
 			"Standardmäßig dürfen Benutzer nur die oben angegebenen Felder für von ihnen selbst eingereichte Probleme bearbeiten.\nAktivieren Sie diese Option, um das Bearbeiten von Feldern für von anderen eingereichte Probleme zu ermöglichen.");
 		m.put("By default, users can access artifacts from all jobs. To assign additional privileges to specific jobs, specify them here.", 
@@ -927,6 +936,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Comment", "Kommentar");
 		m.put("Comment Content", "Kommentarinhalt");
 		m.put("Comment on File", "Kommentar zur Datei");
+		m.put("Comment on {0}", "Kommentieren Sie {0}");
+		m.put("Comment only", "Nur kommentieren");
 		m.put("Comment too long", "Kommentar zu lang");
 		m.put("Commented code is outdated", "Kommentierter Code ist veraltet");
 		m.put("Commented on file \"{0}\" in project \"{1}\"", "Kommentiert in Datei \"{0}\" im Projekt \"{1}\"");
@@ -1003,6 +1014,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Confirm password here", "Passwort hier bestätigen");
 		m.put("Conflict", "Konflikt");
 		m.put("Conflicts found when trying to merge", "Konflikte gefunden beim Versuch zu zusammenführen");
+		m.put("Conflicts prevented a clean comparison. This diff may include changes from the target branch.", 
+			"Konflikte verhinderten einen sauberen Vergleich. Dieser Diff kann Änderungen vom Ziel-Branch enthalten.");
 		m.put("Connect New Agent", "Neuen Agent verbinden");
 		m.put("Connect with your SSO account", "Mit Ihrem SSO-Konto verbinden");
 		m.put("Connection lost or session expired, reload to recover", "Verbindung verloren oder Sitzung abgelaufen, neu laden, um wiederherzustellen");
@@ -1035,6 +1048,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Copy Markdown", "Markdown kopieren");
 		m.put("Copy Selected Issues To...", "Ausgewählte Issues kopieren nach...");
 		m.put("Copy access token", "Zugriffstoken kopieren");
+		m.put("Copy agent token", "Agent-Token kopieren");
 		m.put("Copy as Markdown", "Als Markdown kopieren");
 		m.put("Copy client ID", "Client-ID kopieren");
 		m.put("Copy client secret", "Client-Geheimnis kopieren");
@@ -1049,6 +1063,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Copy this provisioner", "Diesen Provisioner kopieren");
 		m.put("Copy this rule", "Diese Regel kopieren");
 		m.put("Copy this spec", "Diesen Spec kopieren");
+		m.put("Copy this token now and set <tt>agentToken</tt> on the agent. The token will not be shown again.", 
+			"Kopieren Sie dieses Token jetzt und setzen Sie <tt>agentToken</tt> auf dem Agenten. Das Token wird nicht erneut angezeigt.");
 		m.put("Copy to clipboard", "In die Zwischenablage kopieren");
 		m.put("Copy your access token now. It will not be shown again.", "Kopieren Sie jetzt Ihren Zugriffstoken. Er wird nicht erneut angezeigt.");
 		m.put("Could not copy to clipboard", "Konnte nicht in die Zwischenablage kopiert werden");
@@ -1117,6 +1133,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Create merge commit", "Erstelle Merge-Commit");
 		m.put("Create merge commit if necessary", "Erstelle Merge-Commit, falls erforderlich");
 		m.put("Create new issue", "Erstelle neues Problem");
+		m.put("Create pull request to merge \"{0}\" into \"{1}\"", "Pull Request erstellen, um \"{0}\" in \"{1}\" zu mergen");
 		m.put("Create tag", "Erstelle Tag");
 		m.put("Create tag <b>{0}</b> from {1}", "Erstelle Tag <b>{0}</b> von {1}");
 		m.put("Create workspace with this spec", "Arbeitsbereich mit diesem Spec erstellen");
@@ -1237,12 +1254,16 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Delete Selected Workspaces", "Ausgewählte Arbeitsbereiche löschen");
 		m.put("Delete Source Branch", "Quellbranch löschen");
 		m.put("Delete Source Branch After Merge", "Quellbranch nach dem Merge löschen");
+		m.put("Delete Unused", "Unbenutzte löschen");
 		m.put("Delete Workspace If Succeeded", "Workspace löschen, wenn erfolgreich");
 		m.put("Delete application \"{0}\" and all its authorizations?", "Anwendung \"{0}\" und alle ihre Autorisierungen löschen?");
 		m.put("Delete chat", "Chat löschen");
 		m.put("Delete dashboard", "Dashboard löschen");
 		m.put("Delete from branch {0}", "Von Branch {0} löschen");
 		m.put("Delete page", "Seite löschen");
+		m.put("Delete the drafts shown here and discard the note? This cannot be undone.", "Die hier angezeigten Entwürfe löschen und die Notiz verwerfen? Dies kann nicht rückgängig gemacht werden.");
+		m.put("Delete the source branch after merging only if it belongs to the target project and the user has permission to delete it.", 
+			"Löschen Sie den Quell-Branch nach dem Mergen nur, wenn er zum Zielprojekt gehört und der Benutzer die Berechtigung hat, ihn zu löschen.");
 		m.put("Delete this", "Dies löschen");
 		m.put("Delete this GPG key", "Diesen GPG-Schlüssel löschen");
 		m.put("Delete this access token", "Diesen Zugriffstoken löschen");
@@ -1398,12 +1419,16 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Download", "Herunterladen");
 		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. A new agent token will be included in the package", 
 			"Laden Sie <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> oder <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a> herunter. Ein neuer Agent-Token wird im Paket enthalten sein.");
+		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. The <code>agentToken</code> property in <code>conf/agent.properties</code> already contains a new token.", 
+			"Laden Sie <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> oder <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a> herunter. Die Eigenschaft <code>agentToken</code> in <code>conf/agent.properties</code> enthält bereits ein neues Token.");
 		m.put("Download archive of this branch", "Archiv dieses Branches herunterladen");
 		m.put("Download full log", "Vollständiges Protokoll herunterladen");
 		m.put("Download log", "Protokoll herunterladen");
 		m.put("Download patch", "Patch herunterladen");
 		m.put("Download tag archive", "Tag-Archiv herunterladen");
 		m.put("Download this patch?", "Diesen Patch herunterladen?");
+		m.put("Draft", "Entwurf");
+		m.put("Drafts ({0})", "Entwürfe ({0})");
 		m.put("Drop files here or click to upload", "Dateien hierher ziehen oder klicken, um hochzuladen");
 		m.put("Dry Run", "Trockener Lauf");
 		m.put("Due Date", "Fälligkeitsdatum");
@@ -1414,6 +1439,12 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Duration", "Dauer");
 		m.put("Durations", "Dauern");
 		m.put("ESLint Report", "ESLint-Bericht");
+		m.put("Each agent requires a unique token. The token is marked as used when the agent first connects.", 
+			"Jeder Agent benötigt ein eindeutiges Token. Das Token wird als verwendet markiert, wenn der Agent sich zum ersten Mal verbindet.");
+		m.put("Each click generates a new token for the <code>agentToken</code> environment variable in the Docker command.", 
+			"Jeder Klick generiert ein neues Token für die Umgebungsvariable <code>agentToken</code> im Docker-Befehl.");
+		m.put("Each time the rebase pauses, resolve the conflicts in the listed files, save your edits, and continue.", 
+			"Jedes Mal, wenn der Rebase pausiert, lösen Sie die Konflikte in den aufgelisteten Dateien, speichern Sie Ihre Änderungen und fahren Sie fort.");
 		m.put("Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.", 
 			"Jedes Mal, wenn das Rebase stoppt, lösen Sie die Konfliktdateien, stagen Sie sie und führen Sie <code>git rebase --continue</code> aus. Testen Sie das Ergebnis und pushen Sie den neu gebauten Quellbranch.");
 		m.put("Each token has its own permissions and expiration. Revoking a token also revokes its refresh token. Revoke all to remove this application's access to your account.", 
@@ -1534,6 +1565,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "Geben Sie die ID des Entscheidungsmodells des Anbieters ein, z. B. jev-latest oder clef");
 		m.put("Enter your details to create your account", "Geben Sie Ihre Daten ein, um Ihr Konto zu erstellen");
 		m.put("Enter your user name or email to reset password", "Geben Sie Ihren Benutzernamen oder Ihre E-Mail ein, um das Passwort zurückzusetzen");
+		m.put("Entire stack", "Gesamter Stack");
+		m.put("Entire subtree", "Gesamter Unterbaum");
 		m.put("Entitle to All Users and Projects", "Allen Benutzern und Projekten zuweisen");
 		m.put("Entitled Groups", "Berechtigte Gruppen");
 		m.put("Entitled Projects", "Berechtigte Projekte");
@@ -1599,6 +1632,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Event Types", "Ereignistypen");
 		m.put("Events", "Ereignisse");
 		m.put("Ever Used Since", "Seit jeher verwendet");
+		m.put("Everyone in this channel can see source snippets in pull request and code comment notifications.", 
+			"Jeder in diesem Kanal kann Quellenausschnitte in Pull-Request- und Codekommentar-Benachrichtigungen sehen.");
 		m.put("Everything inside this project and all child projects will be deleted and cannot be recovered, please type project path <code>{0}</code> below to confirm deletion.", 
 			"Alles innerhalb dieses Projekts und aller untergeordneten Projekte wird gelöscht und kann nicht wiederhergestellt werden. Bitte geben Sie den Projektpfad <code>{0}</code> unten ein, um die Löschung zu bestätigen.");
 		m.put("Exact", "Exakt");
@@ -1768,6 +1803,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("For each selected branch/tag, a separate build will be generated with branch/tag set to corresponding value", 
 			"Für jeden ausgewählten Zweig/Tag wird ein separater Build generiert, wobei der Zweig/Tag auf den entsprechenden Wert gesetzt wird");
 		m.put("For issues matching: ", "Für Probleme, die übereinstimmen:");
+		m.put("For pull requests, this rule applies to the pull request submitter. For direct changes, it applies to the user changing the branch.", 
+			"Für Pull Requests gilt diese Regel für den Einreicher des Pull Requests. Für direkte Änderungen gilt sie für den Benutzer, der den Branch ändert.");
 		m.put("For very large git repository, you may need to tune options here to reduce memory usage", 
 			"Für sehr große Git-Repositories müssen Sie möglicherweise Optionen hier anpassen, um den Speicherverbrauch zu reduzieren");
 		m.put("For web hooks defined here and in parent projects, ${productName} will post event data in JSON format to specified URLs when subscribed events happen", 
@@ -1788,6 +1825,7 @@ public class Translation_de extends TranslationResourceBundle {
 			"Aus dem extrahierten Ordner führen Sie <code>bin\\agent.bat console</code> als Administrator unter Windows oder <code>bin/agent.sh console</code> unter anderen Betriebssystemen aus");
 		m.put("From {0}", "Von {0}");
 		m.put("Full Name", "Vollständiger Name");
+		m.put("Full width", "Volle Breite");
 		m.put("Furthest due date", "Spätestes Fälligkeitsdatum");
 		m.put("GPG Keys", "GPG-Schlüssel");
 		m.put("GPG Public Key", "GPG-Öffentlicher Schlüssel");
@@ -1805,8 +1843,10 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("General settings updated", "Allgemeine Einstellungen aktualisiert");
 		m.put("Generate", "Generieren");
 		m.put("Generate New", "Neu generieren");
+		m.put("Generate Token", "Token generieren");
 		m.put("Generate title and description based on branch name and commit messages.\nIt is highly recommended to configure AI model in <i>Administration / AI Settings</i>\nto generate good title and description", 
 			"Generiere Titel und Beschreibung basierend auf Branch-Namen und Commit-Nachrichten.\nEs wird dringend empfohlen, das KI-Modell in <i>Administration / KI-Einstellungen</i> zu konfigurieren,\num einen guten Titel und eine gute Beschreibung zu generieren");
+		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "Generierte Tokens werden nur einmal angezeigt. Speichern Sie das Token, bevor Sie dieses Panel schließen.");
 		m.put("Generic LDAP", "Generisches LDAP");
 		m.put("Get", "Holen");
 		m.put("Get Groups Using Attribute", "Gruppen mit Attribut abrufen");
@@ -2004,6 +2044,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("In Host", "Auf dem Host");
 		m.put("In Projects", "In Projekten");
 		m.put("In Sandbox", "In der Sandbox");
+		m.put("In a clean working tree of <em wicket:id=\"srcRepoName\"></em>, use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to retry the same stack rebase. OneDev updates each branch as it succeeds. Cancelling keeps completed updates.", 
+			"In einem sauberen Arbeitsbaum von <em wicket:id=\"srcRepoName\"></em> verwenden Sie <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>, um denselben Stack-Rebase erneut zu versuchen. OneDev aktualisiert jeden Branch, sobald er erfolgreich ist. Ein Abbruch behält abgeschlossene Updates bei.");
 		m.put("In case IMAP host certificate is self-signed or its CA root is not accepted, you may tell ${productName} to bypass certificate check. <b class='text-danger'>WARNING: </b> In an untrusted network, this may lead to man-in-the-middle attack, and you should <a href='${docsite}/administration-guide/trust-self-signed-certificates#trust-self-signed-certificates-on-server' target='_blank'>import the certificate into ${productName}</a> instead", 
 			"Falls das IMAP-Host-Zertifikat selbstsigniert ist oder dessen CA-Root nicht akzeptiert wird, können Sie ${productName} anweisen, die Zertifikatsprüfung zu umgehen. <b class='text-danger'>WARNUNG: </b> In einem unzuverlässigen Netzwerk kann dies zu einem Man-in-the-Middle-Angriff führen, und Sie sollten <a href='${docsite}/administration-guide/trust-self-signed-certificates#trust-self-signed-certificates-on-server' target='_blank'>das Zertifikat stattdessen in ${productName} importieren</a>");
 		m.put("In case SMTP host certificate is self-signed or its CA root is not accepted, you may tell ${productName} to bypass certificate check. <b class='text-danger'>WARNING: </b> In an untrusted network, this may lead to man-in-the-middle attack, and you should <a href='${docsite}/administration-guide/trust-self-signed-certificates#trust-self-signed-certificates-on-server' target='_blank'>import the certificate into ${productName}</a> instead", 
@@ -2024,6 +2066,8 @@ public class Translation_de extends TranslationResourceBundle {
 			"Falls Sie einen externen Problem-Tracker verwenden, können Sie Transformatoren definieren, um externe Problemreferenzen in externe Problemlink in verschiedenen Bereichen zu transformieren, wie Commit-Nachrichten und Pull-Request-Beschreibungen");
 		m.put("In rare cases, your issues might be out of sync with workflow settings (undefined state/field etc.). Run integrity check below to find problems and get them fixed.", 
 			"In seltenen Fällen können Ihre Probleme nicht mit den Workflow-Einstellungen synchron sein (undefinierter Zustand/Feld usw.). Führen Sie unten eine Integritätsprüfung durch, um Probleme zu finden und zu beheben.");
+		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with a clean working tree. Use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to rebase the published commits. OneDev updates the source branch as soon as the rebase succeeds.", 
+			"In Ihrem Klon von <em wicket:id=\"srcRepoName\"></em> beginnen Sie mit einem sauberen Arbeitsbaum. Verwenden Sie <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>, um die veröffentlichten Commits zu rebasen. OneDev aktualisiert den Quell-Branch, sobald der Rebase erfolgreich ist.");
 		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and rebase it onto the target.", 
 			"In Ihrem Klon von <em wicket:id=\"srcRepoName\"></em> beginnen Sie mit einem aktuellen Quellbranch und rebasen Sie ihn auf das Ziel.");
 		m.put("Inactive", "Inaktiv");
@@ -2080,11 +2124,13 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Invalid pull request number: {0}", "Ungültige Pull-Request-Nummer: {0}");
 		m.put("Invalid request path", "Ungültiger Anforderungspfad");
 		m.put("Invalid selection.", "Ungültige Auswahl.");
+		m.put("Invalid source branch name", "Ungültiger Quell-Branch-Name");
 		m.put("Invalid ssh signature", "Ungültige SSH-Signatur");
 		m.put("Invalid state response", "Ungültige Statusantwort");
 		m.put("Invalid state. Please make sure you are visiting ${productName} using server url specified in system setting", 
 			"Ungültiger Zustand. Bitte stellen Sie sicher, dass Sie ${productName} über die in den Systemeinstellungen angegebene Server-URL aufrufen");
 		m.put("Invalid subscription key", "Ungültiger Abonnement-Schlüssel");
+		m.put("Invalid target branch name", "Ungültiger Ziel-Branch-Name");
 		m.put("Invalid working period", "Ungültiger Arbeitszeitraum");
 		m.put("Invitation sent to \"{0}\"", "Einladung gesendet an \"{0}\"");
 		m.put("Invitation to \"{0}\" deleted", "Einladung zu \"{0}\" gelöscht");
@@ -2235,6 +2281,7 @@ public class Translation_de extends TranslationResourceBundle {
 			"Job-Geheimnis 'access-token' sollte in den Projekteinstellungen als Zugriffstoken mit Leseberechtigung für Pakete definiert werden");
 		m.put("Job secret 'access-token' should be defined in project build setting as an access token with package write permission", 
 			"Job-Geheimnis 'access-token' sollte in den Projekteinstellungen als Zugriffstoken mit Schreibberechtigung für Pakete definiert werden");
+		m.put("Job secrets", "Job-Geheimnisse");
 		m.put("Job token", "Job-Token");
 		m.put("Job will run on head commit of default branch", "Job wird auf dem Head-Commit des Standardzweigs ausgeführt");
 		m.put("Job will run on head commit of target branch", "Job wird auf dem Head-Commit des Zielzweigs ausgeführt");
@@ -2284,12 +2331,15 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Last commit", "Letzter Commit");
 		m.put("Last commit hash", "Letzter Commit-Hash");
 		m.put("Last commit index version", "Letzte Commit-Indexversion");
+		m.put("Last resolved by {0}", "Zuletzt gelöst von {0}");
 		m.put("Last token exchange", "Letzter Token-Austausch");
+		m.put("Last unresolved by {0}", "Zuletzt ungelöst von {0}");
 		m.put("Latest Build of Specified Job", "Neuester Build des angegebenen Jobs");
 		m.put("Leaf Projects", "Blattprojekte");
 		m.put("Least branch coverage", "Geringste Branch-Abdeckung");
 		m.put("Least line coverage", "Geringste Zeilenabdeckung");
 		m.put("Leave a comment", "Einen Kommentar hinterlassen");
+		m.put("Leave an optional note", "Hinterlassen Sie eine optionale Notiz");
 		m.put("Leave empty if the provider allows anonymous access", "Lassen Sie das Feld leer, wenn der Anbieter anonymen Zugriff erlaubt");
 		m.put("Leave empty to inherit from the parent project.", "Leer lassen, um von dem übergeordneten Projekt zu erben.");
 		m.put("Left", "Links");
@@ -2561,6 +2611,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Next changed file", "Nächste geänderte Datei");
 		m.put("Next changed file (J)", "Nächste geänderte Datei (J)");
 		m.put("Next commit", "Nächster Commit");
+		m.put("Next update", "Nächstes Update");
 		m.put("Next year", "Nächstes Jahr");
 		m.put("Next {0}", "Nächster {0}");
 		m.put("No", "Nein");
@@ -2732,6 +2783,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Notify Code Push Events", "Code-Push-Ereignisse benachrichtigen");
 		m.put("Notify Issue Events", "Issue-Ereignisse benachrichtigen");
 		m.put("Notify Own Events", "Eigene Ereignisse benachrichtigen");
+		m.put("Notify Package Events", "Benachrichtigen Sie über Paketereignisse");
 		m.put("Notify Pull Request Events", "Pull-Request-Ereignisse benachrichtigen");
 		m.put("Notify Users", "Benutzer benachrichtigen");
 		m.put("Ntfy.sh Notifications", "Ntfy.sh-Benachrichtigungen");
@@ -2859,6 +2911,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Optionally specify Dockerfile relative to <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>. Leave empty to use file <tt>Dockerfile</tt> under build path specified above", 
 			"Optional können Sie eine Dockerfile relativ zum <a href='${docsite}/concepts#job-workdir' target='_blank'>Job-Arbeitsverzeichnis</a> angeben. Lassen Sie das Feld leer, um die Datei <tt>Dockerfile</tt> unter dem oben angegebenen Build-Pfad zu verwenden");
 		m.put("Optionally specify JavaScript config to be used by Renovate CLI", "Optional geben Sie die JavaScript-Konfiguration an, die von der Renovate-CLI verwendet werden soll");
+		m.put("Optionally specify SSH root URL, which will be used to construct project clone url\nvia SSH protocol. Leave empty to derive from server url", 
+			"Optional geben Sie die SSH-Root-URL an, die verwendet wird, um die Projekt-Clone-URL\nüber das SSH-Protokoll zu erstellen. Lassen Sie das Feld leer, um es aus der Server-URL abzuleiten.");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported projects. Leave empty to import as root projects", 
 			"Optional können Sie ein ${productName}-Projekt angeben, das als übergeordnetes Projekt der importierten Projekte verwendet werden soll. Lassen Sie das Feld leer, um als Stammprojekte zu importieren");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported repositories. Leave empty to import as root projects", 
@@ -3142,6 +3196,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("PENDING", "AUSSTEHEND");
 		m.put("PMD Report", "PMD-Bericht");
 		m.put("POSIX Compatible Shell", "POSIX-kompatible Shell");
+		m.put("PR #{0} ({1} onto {2})", "PR #{0} ({1} auf {2})");
 		m.put("Pack", "Paket");
 		m.put("Pack Notification", "Paketbenachrichtigung");
 		m.put("Pack Size Limit", "Paketgrößenlimit");
@@ -3344,11 +3399,13 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Prevent Update", "Aktualisierung verhindern");
 		m.put("Prevent jobs from modifying the mounted file or directory", "Verhindern, dass Jobs die eingebundene Datei oder das Verzeichnis ändern");
 		m.put("Preview", "Vorschau");
+		m.put("Preview changes from the target branch", "Änderungen vom Ziel-Branch anzeigen");
 		m.put("Previous", "Vorherige");
 		m.put("Previous Value", "Vorheriger Wert");
 		m.put("Previous changed file", "Vorherige geänderte Datei");
 		m.put("Previous changed file (K)", "Vorherige geänderte Datei (K)");
 		m.put("Previous commit", "Vorheriger Commit");
+		m.put("Previous update", "Vorheriges Update");
 		m.put("Previous year", "Vorheriges Jahr");
 		m.put("Previous {0}", "Vorherige {0}");
 		m.put("Primary", "Primär");
@@ -3439,10 +3496,12 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Public site", "Öffentliche Seite");
 		m.put("Publish", "Veröffentlichen");
 		m.put("Publish Coverage Report Step", "Schritt zur Veröffentlichung des Abdeckungsberichts");
+		m.put("Publish Drafts", "Entwürfe veröffentlichen");
 		m.put("Publish JSON Report As Artifact", "JSON-Bericht als Artefakt veröffentlichen");
 		m.put("Publish Problem Report Step", "Schritt zur Veröffentlichung des Problemberichts");
 		m.put("Publish Report Step", "Schritt zur Veröffentlichung des Berichts");
 		m.put("Publish Unit Test Report Step", "Schritt zur Veröffentlichung des Unit-Test-Berichts");
+		m.put("Publish drafts", "Entwürfe veröffentlichen");
 		m.put("Published After", "Veröffentlicht nach");
 		m.put("Published At", "Veröffentlicht am");
 		m.put("Published Before", "Veröffentlicht vor");
@@ -3568,11 +3627,20 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Readiness Check Command", "Befehl zur Bereitschaftsprüfung");
 		m.put("Really want to delete this code comment?", "Möchten Sie diesen Code-Kommentar wirklich löschen?");
 		m.put("Rebase", "Rebase");
+		m.put("Rebase Source Branch", "Quell-Branch rebasen");
 		m.put("Rebase Source Branch Commits", "Commits des Quellbranches neu basieren");
+		m.put("Rebase all", "Alle rebasen");
 		m.put("Rebase all commits from source branch onto target branch", "Alle Commits des Quellbranches auf den Zielbranch neu basieren");
+		m.put("Rebase entire stack", "Gesamten Stack rebasen");
 		m.put("Rebase source branch commits", "Commits des Quellbranches neu basieren");
+		m.put("Rebase {0}", "{0} rebasen");
+		m.put("Rebase {0} and its descendants", "{0} und seine Nachfolger rebasen");
+		m.put("Rebase {0} and its parents", "{0} und seine Eltern rebasen");
+		m.put("Rebase {0} only", "Nur {0} rebasen");
+		m.put("Rebase {0} onto {1}?", "{0} auf {1} rebasen?");
 		m.put("Rebased", "Rebased");
 		m.put("Rebasing pull request #{0} ({1} onto {2})...", "Pull-Request #{0} wird re-based ({1} auf {2})...");
+		m.put("Rebasing {0} onto {1}...", "{0} wird auf {1} rebased...");
 		m.put("Rebuild manually", "Manuell neu erstellen");
 		m.put("Rebuild the source branch from the current target, reapplying the intended changes as new commits. Review the diff against the target, then push the rebuilt source branch with --force-with-lease.", 
 			"Bauen Sie den Quellbranch vom aktuellen Ziel neu auf und wenden Sie die beabsichtigten Änderungen als neue Commits erneut an. Überprüfen Sie das Diff gegen das Ziel und pushen Sie dann den neu gebauten Quellbranch mit --force-with-lease.");
@@ -3603,8 +3671,11 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Refresh the pull request status if it looks out of date with the repository", "Aktualisieren Sie den Status des Pull-Requests, wenn er nicht mit dem Repository übereinstimmt.");
 		m.put("Refs", "Refs");
 		m.put("Regenerate", "Neu generieren");
+		m.put("Regenerate Agent Token", "Agent-Token regenerieren");
 		m.put("Regenerate Private Key", "Privaten Schlüssel neu generieren");
 		m.put("Regenerate this access token", "Diesen Zugriffstoken neu generieren");
+		m.put("Regenerating the token will disconnect this agent. You will need to update the token on the agent. Continue?", 
+			"Das Regenerieren des Tokens wird diesen Agenten trennen. Sie müssen das Token auf dem Agenten aktualisieren. Fortfahren?");
 		m.put("Regenerating this key revokes all existing authorizations and replaces the public signing key. Applications need to sign in again and refresh their cached signing key. Type <code>yes</code> below to continue.", 
 			"Das Neugenerieren dieses Schlüssels widerruft alle bestehenden Autorisierungen und ersetzt den öffentlichen Signaturschlüssel. Anwendungen müssen sich erneut anmelden und ihren zwischengespeicherten Signaturschlüssel aktualisieren. Geben Sie <code>yes</code> unten ein, um fortzufahren.");
 		m.put("Register Application", "Anwendung registrieren");
@@ -3657,6 +3728,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Replica Count", "Replikanzahl");
 		m.put("Replied to comment on file \"{0}\" in project \"{1}\"", "Auf Kommentar zur Datei \"{0}\" im Projekt \"{1}\" geantwortet");
 		m.put("Reply", "Antworten");
+		m.put("Reply on {0}", "Antworten auf {0}");
 		m.put("Report Name", "Berichtsname");
 		m.put("Report format changed. You may re-run this build to generate the report in new format", 
 			"Berichtsformat geändert. Sie können diesen Build erneut ausführen, um den Bericht im neuen Format zu erstellen");
@@ -3667,6 +3739,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Request For Changes", "Änderungen anfordern");
 		m.put("Request Scopes", "Anforderungsbereiche");
 		m.put("Request Trial Subscription", "Testabonnement anfordern");
+		m.put("Request changes", "Änderungen anfordern");
 		m.put("Request review again", "Überprüfung erneut anfordern");
 		m.put("Request role scopes to access projects. The user selects projects they have permission to manage during consent, and access is limited to their own permissions.", 
 			"Fordern Sie Rollenscopes an, um auf Projekte zuzugreifen. Der Benutzer wählt während der Zustimmung Projekte aus, die er verwalten darf, und der Zugriff ist auf seine eigenen Berechtigungen beschränkt.");
@@ -3688,6 +3761,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Resend verification email", "Bestätigungs-E-Mail erneut senden");
 		m.put("Reset", "Zurücksetzen");
 		m.put("Resolution", "Auflösung");
+		m.put("Resolve Conflicts", "Konflikte lösen");
 		m.put("Resolve merge conflicts", "Merge-Konflikte lösen");
 		m.put("Resolved", "Gelöst");
 		m.put("Resource", "Ressource");
@@ -3719,6 +3793,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Revert", "Rückgängig machen");
 		m.put("Revert to Default", "Auf Standard zurücksetzen");
 		m.put("Reverted successfully", "Erfolgreich rückgängig gemacht");
+		m.put("Review decision", "Überprüfungsentscheidung");
 		m.put("Review required for deletion. Submit pull request instead", "Überprüfung erforderlich für Löschung. Reichen Sie stattdessen einen Pull-Request ein");
 		m.put("Review required for this change. Submit pull request instead", "Überprüfung erforderlich für diese Änderung. Reichen Sie stattdessen einen Pull-Request ein");
 		m.put("Reviewed", "Überprüft");
@@ -3817,6 +3892,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Save Settings", "Einstellungen speichern");
 		m.put("Save Settings & Redistribute Projects", "Einstellungen speichern & Projekte neu verteilen");
 		m.put("Save Template", "Vorlage speichern");
+		m.put("Save as Draft", "Als Entwurf speichern");
 		m.put("Save as Mine", "Als meine speichern");
 		m.put("Save page", "Seite speichern");
 		m.put("Saved Queries", "Gespeicherte Abfragen");
@@ -3865,7 +3941,10 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Select project first", "Zuerst Projekt auswählen");
 		m.put("Select project to import from", "Projekt auswählen, aus dem importiert werden soll");
 		m.put("Select project to sync to. Leave empty to sync to current project", "Projekt auswählen, mit dem synchronisiert werden soll. Leer lassen, um mit dem aktuellen Projekt zu synchronisieren");
+		m.put("Select range", "Bereich auswählen");
 		m.put("Select repository to import from", "Repository auswählen, aus dem importiert werden soll");
+		m.put("Select the first update", "Das erste Update auswählen");
+		m.put("Select the last update", "Das letzte Update auswählen");
 		m.put("Select users to send alert email upon events such as database auto-backup failure, cluster node unreachable etc", 
 			"Benutzer auswählen, die bei Ereignissen wie Datenbank-Auto-Backup-Fehler, nicht erreichbarer Cluster-Knoten usw. eine Alarm-E-Mail erhalten sollen");
 		m.put("Select workspace to import from", "Arbeitsbereich auswählen, aus dem importiert werden soll");
@@ -3914,6 +3993,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Services", "Dienste");
 		m.put("Session Timeout", "Sitzungs-Timeout");
 		m.put("Set", "Festlegen");
+		m.put("Set <tt>registry.insecure=true</tt> for all tags pushed by this step. Use only on trusted networks, as this allows HTTP or unverified HTTPS. You may still need to configure the builder to pull base images and the client to trust the registry's token provider.", 
+			"Setzen Sie <tt>registry.insecure=true</tt> für alle Tags, die von diesem Schritt gepusht werden. Verwenden Sie dies nur in vertrauenswürdigen Netzwerken, da dies HTTP oder nicht verifiziertes HTTPS erlaubt. Möglicherweise müssen Sie den Builder noch konfigurieren, um Basis-Images zu ziehen, und den Client, um dem Token-Provider des Registrys zu vertrauen.");
 		m.put("Set All Queried As Root Projects", "Alle abgefragten als Root-Projekte festlegen");
 		m.put("Set All Queried Comments as Read", "Alle abgefragten Kommentare als gelesen markieren");
 		m.put("Set All Queried Comments as Resolved", "Alle abgefragten Kommentare als gelöst markieren");
@@ -3984,6 +4065,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Show Works Of", "Arbeiten von anzeigen");
 		m.put("Show Workspace Stats", "Arbeitsbereichsstatistiken anzeigen");
 		m.put("Show changes", "Änderungen anzeigen");
+		m.put("Show commands to resolve conflicts", "Befehle anzeigen, um Konflikte zu lösen");
 		m.put("Show commented code snippet", "Kommentierten Code-Schnipsel anzeigen");
 		m.put("Show commit of this parent", "Commit dieses Elternteils anzeigen");
 		m.put("Show emojis", "Emojis anzeigen");
@@ -4021,6 +4103,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Signing Algorithm", "Signaturalgorithmus");
 		m.put("Signing Key ID", "Signierschlüssel-ID");
 		m.put("Similar Issues", "Ähnliche Probleme");
+		m.put("Single", "Einzeln");
 		m.put("Single Sign On", "Single Sign-On");
 		m.put("Single Sign-On", "Single Sign-On");
 		m.put("Single sign on via discord.com", "Single Sign-On über discord.com");
@@ -4032,6 +4115,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Size", "Größe");
 		m.put("Size invalid", "Ungültige Größe");
 		m.put("Skipped", "Übersprungen");
+		m.put("Skipping {0} because {1} could not be rebased", "{0} wird übersprungen, da {1} nicht rebased werden konnte");
 		m.put("Slack Notifications", "Slack-Benachrichtigungen");
 		m.put("Smtp Ssl Setting", "Smtp-SSL-Einstellung");
 		m.put("Smtp With Ssl", "Smtp mit SSL");
@@ -4044,6 +4128,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Some related commits of the code comment is missing", "Einige zugehörige Commits des Code-Kommentars fehlen");
 		m.put("Some related commits of the pull request are missing", "Einige zugehörige Commits des Pull-Requests fehlen");
 		m.put("Some required builds not passed", "Einige erforderliche Builds sind nicht bestanden");
+		m.put("Some stack branches could not be rebased. Completed updates were kept.", "Einige Stack-Branches konnten nicht rebased werden. Abgeschlossene Updates wurden beibehalten.");
 		m.put("Someone changed file mode since you started editing", "Jemand hat den Dateimodus geändert, seit Sie mit der Bearbeitung begonnen haben");
 		m.put("Someone changed file type since you started editing", "Jemand hat den Dateityp geändert, seit Sie mit der Bearbeitung begonnen haben");
 		m.put("Someone made below change since you started editing", "Jemand hat die folgende Änderung vorgenommen, seit Sie mit der Bearbeitung begonnen haben");
@@ -4486,6 +4571,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Specify user name to access remote repository", "Benutzernamen angeben, um auf das Remote-Repository zuzugreifen");
 		m.put("Specify user name to authenticate with", "Geben Sie den Benutzernamen zur Authentifizierung an");
 		m.put("Specify value of the environment variable", "Geben Sie den Wert der Umgebungsvariablen an");
+		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open.\nExisting sessions will not be affected after changing this value.", 
+			"Geben Sie die Timeout-Dauer der Web-UI-Sitzung in Minuten an. Lassen Sie das Feld leer, um die Sitzung nie ablaufen zu lassen, solange der Browser geöffnet ist.\nBestehende Sitzungen werden nach Änderung dieses Wertes nicht beeinflusst.");
 		m.put("Specify whether to create a work in progress pull request", "Geben Sie an, ob ein Pull-Request in Arbeit erstellt werden soll");
 		m.put("Specify whether to provision the workspace in a sandbox, Docker container, or directly on the host (barebone)", 
 			"Geben Sie an, ob der Workspace in einer Sandbox, einem Docker-Container oder direkt auf dem Host (Barebone) bereitgestellt werden soll.");
@@ -4509,6 +4596,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Spent Time:", "Verbrauchte Zeit:");
 		m.put("Spent time / estimated time", "Verbrauchte Zeit / geschätzte Zeit");
 		m.put("Split", "Teilen");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
+			"Teilen Sie eine große Änderung in kleinere Pull Requests auf, die aufeinander aufbauen. Überprüfen Sie jeden einzeln und mergen Sie sie in der richtigen Reihenfolge.");
 		m.put("Split view", "Geteilte Ansicht");
 		m.put("SpotBugs Report", "SpotBugs-Bericht");
 		m.put("Squash Source Branch Commits", "Quellbranch-Commits zusammenführen");
@@ -4523,6 +4612,10 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Sso Provider Bean", "Sso-Anbieter-Bean");
 		m.put("Stack", "Stack");
 		m.put("Stack branches rebased", "Stack-Branches re-based");
+		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
+			"Stack-Merge und Stack-Rebase sind deaktiviert. Sie können jeden Pull Request in seinen eigenen Ziel-Branch mergen oder automatisch mergen.");
+		m.put("Stacked Pull Requests", "Gestapelte Pull Requests");
+		m.put("Stacked pull requests", "Gestapelte Pull Requests");
 		m.put("Stage", "Stufe");
 		m.put("Stage All", "Alles stagen");
 		m.put("Start At", "Starten um");
@@ -4587,6 +4680,7 @@ public class Translation_de extends TranslationResourceBundle {
 			"Abonnementschlüssel nicht anwendbar: Dieser Schlüssel ist zur Erneuerung eines unbegrenzten Benutzerabonnements gedacht");
 		m.put("Subscription key not applicable: this key is intended to update licensee of an existing subscription", 
 			"Abonnement-Schlüssel nicht anwendbar: Dieser Schlüssel ist dazu gedacht, den Lizenznehmer eines bestehenden Abonnements zu aktualisieren");
+		m.put("Subtree", "Unterbaum");
 		m.put("Success Rate", "Erfolgsrate");
 		m.put("Successful", "Erfolgreich");
 		m.put("Suffix Pattern", "Suffix-Muster");
@@ -4690,6 +4784,7 @@ public class Translation_de extends TranslationResourceBundle {
 			"Der erwartete Rebase-Baum konnte nicht sauber gemerged werden. Rebasen Sie den Quellbranch manuell.");
 		m.put("The first board will be the default board", "Das erste Board wird das Standard-Board sein");
 		m.put("The first timesheet will be the default timesheet", "Die erste Zeiterfassung wird die Standard-Zeiterfassung sein");
+		m.put("The merge plan changed. Review the changes before merging.", "Der Merge-Plan hat sich geändert. Überprüfen Sie die Änderungen vor dem Mergen.");
 		m.put("The object you are deleting/disabling is still being used", "Das Objekt, das Sie löschen/deaktivieren, wird noch verwendet");
 		m.put("The password reset url is invalid or obsolete", "Die Passwort-Reset-URL ist ungültig oder veraltet");
 		m.put("The permission to access build log", "Die Berechtigung, auf das Build-Log zuzugreifen");
@@ -4735,6 +4830,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("This <span wicket:id=\"elementTypeName\"></span> is imported from <a wicket:id=\"link\" class=\"alert-link\"><span wicket:id=\"label\"></span></a>", 
 			"Dieses <span wicket:id=\"elementTypeName\"></span> wird importiert von <a wicket:id=\"link\" class=\"alert-link\"><span wicket:id=\"label\"></span></a>");
 		m.put("This Month", "Diesen Monat");
+		m.put("This PR only", "Nur dieser PR");
 		m.put("This Week", "Diese Woche");
 		m.put("This account is disabled", "Dieses Konto ist deaktiviert");
 		m.put("This account requires two-factor authentication", "Dieses Konto erfordert eine Zwei-Faktor-Authentifizierung");
@@ -4745,6 +4841,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("This callback url will be required when registering ${productName} to OpenID provider", 
 			"Diese Callback-URL wird benötigt, wenn ${productName} beim OpenID-Anbieter registriert wird");
 		m.put("This change is already opened for merge by pull request {0}", "Diese Änderung ist bereits durch Pull-Request {0} zum Merge geöffnet");
+		m.put("This change is squashed/rebased onto \"{0}\" via a pull request", "Diese Änderung wird über einen Pull Request auf \"{0}\" zusammengeführt/neu gebased.");
 		m.put("This change is squashed/rebased onto base branch via a pull request", "Diese Änderung wird durch einen Pull-Request auf den Basis-Branch zusammengeführt/umgeschrieben");
 		m.put("This change is squashed/rebased onto base branch via pull request {0}", "Diese Änderung wird durch Pull-Request {0} auf den Basis-Branch zusammengeführt/umgeschrieben");
 		m.put("This change needs to be verified by some jobs. Submit pull request instead", "Diese Änderung muss durch einige Jobs überprüft werden. Reichen Sie stattdessen einen Pull-Request ein");
@@ -4905,6 +5002,8 @@ public class Translation_de extends TranslationResourceBundle {
 			"Um Duplikate zu vermeiden, wird die hier angezeigte geschätzte/verbleibende Zeit nicht mit der aus \"{0}\" aggregierten Zeit kombiniert");
 		m.put("To avoid duplication, spent time showing here does not include those aggregated from \"{0}\"", 
 			"Um Duplikate zu vermeiden, wird die hier angezeigte verbrachte Zeit nicht mit der aus \"{0}\" aggregierten Zeit kombiniert");
+		m.put("To discard your edits and cancel the rebase, run <code>tod pr rebase --abort</code>.", 
+			"Um Ihre Änderungen zu verwerfen und den Rebase abzubrechen, führen Sie <code>tod pr rebase --abort</code> aus.");
 		m.put("To scroll in this terminal, press ctrl+b then [. Use the mouse wheel, page up/down, or arrow keys, and press q to exit.", 
 			"Um in diesem Terminal zu scrollen, drücken Sie Strg+b und dann [. Verwenden Sie das Mausrad, Bild auf/ab oder die Pfeiltasten, und drücken Sie q, um zu beenden.");
 		m.put("To scroll in this terminal, tap tmux [, use page up/down, or arrow keys, and tap tmux [ again to exit.", 
@@ -4919,6 +5018,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Toggle file tree", "Dateibaum umschalten");
 		m.put("Toggle fixed width font", "Festbreitenschrift umschalten");
 		m.put("Toggle full screen", "Vollbild umschalten");
+		m.put("Toggle full width", "Volle Breite umschalten");
 		m.put("Toggle half screen", "Halbbildschirm umschalten");
 		m.put("Toggle matched contents", "Übereinstimmende Inhalte umschalten");
 		m.put("Toggle navigation", "Navigation umschalten");
@@ -5019,6 +5119,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Unable To Delete/Disable Right Now", "Kann derzeit nicht gelöscht/deaktiviert werden");
 		m.put("Unable to apply change as otherwise you will not be able to manage this project", "Änderung konnte nicht angewendet werden, da Sie sonst dieses Projekt nicht verwalten können.");
 		m.put("Unable to change password as you are authenticating via external system", "Passwort konnte nicht geändert werden, da Sie sich über ein externes System authentifizieren.");
+		m.put("Unable to check branch protection", "Branch-Schutz konnte nicht überprüft werden");
 		m.put("Unable to comment on synthetic commit", "Kommentar zu synthetischem Commit nicht möglich");
 		m.put("Unable to connect to server", "Verbindung zum Server nicht möglich.");
 		m.put("Unable to create protected branch", "Geschützten Branch konnte nicht erstellt werden.");
@@ -5084,9 +5185,11 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Unwatched. Click to watch", "Nicht beobachtet. Klicken, um zu beobachten");
 		m.put("Up", "Hoch");
 		m.put("Update", "Aktualisieren");
+		m.put("Update #{0}", "Update #{0}");
 		m.put("Update Dependencies via Renovate", "Abhängigkeiten über Renovate aktualisieren");
 		m.put("Update Source Branch", "Quellzweig aktualisieren");
 		m.put("Update body", "Inhalt aktualisieren");
+		m.put("Updates #{0} – #{1}", "Updates #{0} – #{1}");
 		m.put("Upload", "Hochladen");
 		m.put("Upload Access Token", "Upload-Zugriffstoken");
 		m.put("Upload Access Token Secret", "Access-Token-Geheimnis hochladen");
@@ -5122,6 +5225,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Use Default", "Standard verwenden");
 		m.put("Use Default Boards", "Standard-Boards verwenden");
 		m.put("Use Git in System Path", "Git im Systempfad verwenden");
+		m.put("Use Git to resolve this branch locally.", "Verwenden Sie Git, um diesen Branch lokal zu lösen.");
 		m.put("Use Hours And Minutes Only", "Nur Stunden und Minuten verwenden");
 		m.put("Use Specified Git", "Festgelegtes Git verwenden");
 		m.put("Use Specified curl", "Festgelegtes curl verwenden");
@@ -5132,7 +5236,6 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("Use default sidebar?", "Standard-Seitenleiste verwenden?");
 		m.put("Use default storage class", "Standard-Speicherklasse verwenden");
 		m.put("Use folder 'wiki'", "Ordner 'wiki' verwenden");
-		m.put("Use generated branch name", "Generierten Branch-Namen verwenden");
 		m.put("Use generated title and description", "Generierten Titel und Beschreibung verwenden");
 		m.put("Use job token as user name so that ${productName} can know which build is ${permission.equals(\"write\")? \"deploying\": \"using\"} packages", 
 			"Verwenden Sie das Job-Token als Benutzernamen, damit ${productName} weiß, welcher Build ${permission.equals(\"write\")? \"bereitstellt\": \"verwendet\"} Pakete");
@@ -5361,6 +5464,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("With Credential", "Mit Anmeldeinformationen");
 		m.put("With current number of users ({0}), the subscription will be active until <b>{1}</b>", 
 			"Mit der aktuellen Anzahl von Benutzern ({0}) bleibt das Abonnement bis <b>{1}</b> aktiv");
+		m.put("With parents", "Mit Eltern");
 		m.put("Work In Progress", "In Arbeit");
 		m.put("Work in Maintenance Mode", "Arbeiten im Wartungsmodus");
 		m.put("Work in Progress", "In Bearbeitung");
@@ -5401,11 +5505,15 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("You are not member of discord server", "Sie sind kein Mitglied des Discord-Servers");
 		m.put("You are viewing a subset of all changes. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
 			"Sie sehen einen Teil aller Änderungen. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">alle Änderungen anzeigen</a>");
+		m.put("You are viewing selected updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
+			"Sie sehen ausgewählte Updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">alle Änderungen anzeigen</a>");
 		m.put("You can also achieve this by adding a build docker image step to your CI/CD job and configuring the built-in registry login with an access token secret that has package write permissions", 
 			"Sie können dies auch erreichen, indem Sie einen Schritt zum Erstellen eines Docker-Images zu Ihrem CI/CD-Job hinzufügen und die integrierte Registry-Anmeldung mit einem Zugriffstoken-Secret konfigurieren, das Schreibberechtigungen für Pakete hat");
 		m.put("You can open this pull request. Merging is blocked until the reviewer requirement is met.", 
 			"Sie können diese Pull-Anfrage öffnen. Das Zusammenführen ist blockiert, bis die Anforderung des Prüfers erfüllt ist.");
 		m.put("You can still create the pull request.", "Sie können die Pull-Anfrage trotzdem erstellen.");
+		m.put("You have <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.", 
+			"Sie haben <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.");
 		m.put("You have unverified <a wicket:id=\"hasUnverifiedLink\">email addresses</a>", "Sie haben nicht verifizierte <a wicket:id=\"hasUnverifiedLink\">E-Mail-Adressen</a>");
 		m.put("You may also drop file/image to the input box, or paste image from clipboard", "Sie können auch eine Datei/Bild in das Eingabefeld ziehen oder ein Bild aus der Zwischenablage einfügen");
 		m.put("You may initialize the project by <a wicket:id=\"addFiles\" class=\"link-primary\">adding files</a>, <a wicket:id=\"setupBuildSpec\" class=\"link-primary\">setting up CI/CD</a>, or <a wicket:id=\"pushInstructions\" class=\"link-primary\">pushing an existing repository</a>", 
@@ -5481,6 +5589,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("curl Command Line", "curl-Befehlszeile");
 		m.put("curl Path", "curl-Pfad");
 		m.put("default", "Standard");
+		m.put("delete all", "alle löschen");
 		m.put("descending", "absteigend");
 		m.put("disabled", "deaktiviert");
 		m.put("does not have any value of", "hat keinen Wert von");
@@ -5498,6 +5607,7 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("file", "Datei");
 		m.put("files", "Dateien");
 		m.put("files with ext \"{0}\"", "Dateien mit der Erweiterung \"{0}\"");
+		m.put("find by code comment id", "nach Codekommentar-ID suchen");
 		m.put("find by id", "nach ID suchen");
 		m.put("find by number", "nach Nummer suchen");
 		m.put("for AI task automation", "für AI-Aufgabenautomatisierung");
@@ -5650,6 +5760,8 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("{0} commits behind of base branch", "{0} Commits hinter dem Basis-Branch");
 		m.put("{0} day", "{0} Tag");
 		m.put("{0} days", "{0} Tage");
+		m.put("{0} draft code comments or replies to publish", "{0} Entwürfe von Codekommentaren oder Antworten zum Veröffentlichen");
+		m.put("{0} drafts", "{0} Entwürfe");
 		m.put("{0} edited {1}", "{0} bearbeitet {1}");
 		m.put("{0} files", "{0} Dateien");
 		m.put("{0} forks", "{0} Forks");
@@ -5675,122 +5787,17 @@ public class Translation_de extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("1 draft", "1 Entwurf");
-		m.put("1 draft code comment or reply to publish", "1 Entwurf eines Codekommentars oder einer Antwort zum Veröffentlichen");
-		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs search the current project, then its parents, then global job secrets. The first authorized secret with the requested name is used. Build logs mask single-line secret values of at least <b>%d</b> characters.", 
-			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs durchsuchen das aktuelle Projekt, dann dessen übergeordnete Projekte und schließlich globale Job-Geheimnisse. Das erste autorisierte Geheimnis mit dem angeforderten Namen wird verwendet. Build-Logs maskieren einzeilige Geheimniswerte mit mindestens <b>%d</b> Zeichen.");
-		m.put("After pushing the resolved branches, retry the same stack rebase to update any skipped branches.", 
-			"Nach dem Pushen der aufgelösten Branches versuchen Sie denselben Stack-Rebase erneut, um übersprungene Branches zu aktualisieren.");
-		m.put("Agent Tokens", "Agent-Tokens");
-		m.put("Allow Insecure Registry", "Unsicheres Registry zulassen");
-		m.put("Applicable Packages", "Anwendbare Pakete");
-		m.put("Browse files", "Dateien durchsuchen");
-		m.put("By default, the AI user considers mentions and comments on issues and pull requests where it has a role. Enable this to also consider comments on all issues and pull requests it watches. This may increase token usage. This setting does not affect standalone code comments.", 
-			"Standardmäßig berücksichtigt der KI-Benutzer Erwähnungen und Kommentare zu Issues und Pull Requests, bei denen er eine Rolle hat. Aktivieren Sie diese Option, um auch Kommentare zu allen Issues und Pull Requests zu berücksichtigen, die er beobachtet. Dies kann den Tokenverbrauch erhöhen. Diese Einstellung hat keinen Einfluss auf eigenständige Codekommentare.");
-		m.put("Comment on {0}", "Kommentieren Sie {0}");
-		m.put("Comment only", "Nur kommentieren");
-		m.put("Conflicts prevented a clean comparison. This diff may include changes from the target branch.", 
-			"Konflikte verhinderten einen sauberen Vergleich. Dieser Diff kann Änderungen vom Ziel-Branch enthalten.");
-		m.put("Copy agent token", "Agent-Token kopieren");
-		m.put("Copy this token now and set <tt>agentToken</tt> on the agent. The token will not be shown again.", 
-			"Kopieren Sie dieses Token jetzt und setzen Sie <tt>agentToken</tt> auf dem Agenten. Das Token wird nicht erneut angezeigt.");
-		m.put("Create pull request to merge \"{0}\" into \"{1}\"", "Pull Request erstellen, um \"{0}\" in \"{1}\" zu mergen");
-		m.put("Delete Unused", "Unbenutzte löschen");
-		m.put("Delete the drafts shown here and discard the note? This cannot be undone.", "Die hier angezeigten Entwürfe löschen und die Notiz verwerfen? Dies kann nicht rückgängig gemacht werden.");
-		m.put("Delete the source branch after merging only if it belongs to the target project and the user has permission to delete it.", 
-			"Löschen Sie den Quell-Branch nach dem Mergen nur, wenn er zum Zielprojekt gehört und der Benutzer die Berechtigung hat, ihn zu löschen.");
-		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. The <code>agentToken</code> property in <code>conf/agent.properties</code> already contains a new token.", 
-			"Laden Sie <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> oder <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a> herunter. Die Eigenschaft <code>agentToken</code> in <code>conf/agent.properties</code> enthält bereits ein neues Token.");
-		m.put("Draft", "Entwurf");
-		m.put("Drafts ({0})", "Entwürfe ({0})");
-		m.put("Each agent requires a unique token. The token is marked as used when the agent first connects.", 
-			"Jeder Agent benötigt ein eindeutiges Token. Das Token wird als verwendet markiert, wenn der Agent sich zum ersten Mal verbindet.");
-		m.put("Each click generates a new token for the <code>agentToken</code> environment variable in the Docker command.", 
-			"Jeder Klick generiert ein neues Token für die Umgebungsvariable <code>agentToken</code> im Docker-Befehl.");
-		m.put("Each time the rebase pauses, resolve the conflicts in the listed files, save your edits, and continue.", 
-			"Jedes Mal, wenn der Rebase pausiert, lösen Sie die Konflikte in den aufgelisteten Dateien, speichern Sie Ihre Änderungen und fahren Sie fort.");
-		m.put("Entire stack", "Gesamter Stack");
-		m.put("Entire subtree", "Gesamter Unterbaum");
-		m.put("Everyone in this channel can see source snippets in pull request and code comment notifications.", 
-			"Jeder in diesem Kanal kann Quellenausschnitte in Pull-Request- und Codekommentar-Benachrichtigungen sehen.");
-		m.put("For pull requests, this rule applies to the pull request submitter. For direct changes, it applies to the user changing the branch.", 
-			"Für Pull Requests gilt diese Regel für den Einreicher des Pull Requests. Für direkte Änderungen gilt sie für den Benutzer, der den Branch ändert.");
-		m.put("Full width", "Volle Breite");
-		m.put("Generate Token", "Token generieren");
-		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "Generierte Tokens werden nur einmal angezeigt. Speichern Sie das Token, bevor Sie dieses Panel schließen.");
-		m.put("In a clean working tree of <em wicket:id=\"srcRepoName\"></em>, use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to retry the same stack rebase. OneDev updates each branch as it succeeds. Cancelling keeps completed updates.", 
-			"In einem sauberen Arbeitsbaum von <em wicket:id=\"srcRepoName\"></em> verwenden Sie <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>, um denselben Stack-Rebase erneut zu versuchen. OneDev aktualisiert jeden Branch, sobald er erfolgreich ist. Ein Abbruch behält abgeschlossene Updates bei.");
-		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with a clean working tree. Use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to rebase the published commits. OneDev updates the source branch as soon as the rebase succeeds.", 
-			"In Ihrem Klon von <em wicket:id=\"srcRepoName\"></em> beginnen Sie mit einem sauberen Arbeitsbaum. Verwenden Sie <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>, um die veröffentlichten Commits zu rebasen. OneDev aktualisiert den Quell-Branch, sobald der Rebase erfolgreich ist.");
-		m.put("Invalid source branch name", "Ungültiger Quell-Branch-Name");
-		m.put("Invalid target branch name", "Ungültiger Ziel-Branch-Name");
-		m.put("Job secrets", "Job-Geheimnisse");
-		m.put("Last resolved by {0}", "Zuletzt gelöst von {0}");
-		m.put("Last unresolved by {0}", "Zuletzt ungelöst von {0}");
-		m.put("Leave an optional note", "Hinterlassen Sie eine optionale Notiz");
-		m.put("Next update", "Nächstes Update");
-		m.put("Notify Package Events", "Benachrichtigen Sie über Paketereignisse");
-		m.put("Optionally specify SSH root URL, which will be used to construct project clone url\nvia SSH protocol. Leave empty to derive from server url", 
-			"Optional geben Sie die SSH-Root-URL an, die verwendet wird, um die Projekt-Clone-URL\nüber das SSH-Protokoll zu erstellen. Lassen Sie das Feld leer, um es aus der Server-URL abzuleiten.");
-		m.put("PR #{0} ({1} onto {2})", "PR #{0} ({1} auf {2})");
-		m.put("Preview changes from the target branch", "Änderungen vom Ziel-Branch anzeigen");
-		m.put("Previous update", "Vorheriges Update");
-		m.put("Publish Drafts", "Entwürfe veröffentlichen");
-		m.put("Publish drafts", "Entwürfe veröffentlichen");
-		m.put("Rebase Source Branch", "Quell-Branch rebasen");
-		m.put("Rebase all", "Alle rebasen");
-		m.put("Rebase entire stack", "Gesamten Stack rebasen");
-		m.put("Rebase {0}", "{0} rebasen");
-		m.put("Rebase {0} and its descendants", "{0} und seine Nachfolger rebasen");
-		m.put("Rebase {0} and its parents", "{0} und seine Eltern rebasen");
-		m.put("Rebase {0} only", "Nur {0} rebasen");
-		m.put("Rebase {0} onto {1}?", "{0} auf {1} rebasen?");
-		m.put("Rebasing {0} onto {1}...", "{0} wird auf {1} rebased...");
-		m.put("Regenerate Agent Token", "Agent-Token regenerieren");
-		m.put("Regenerating the token will disconnect this agent. You will need to update the token on the agent. Continue?", 
-			"Das Regenerieren des Tokens wird diesen Agenten trennen. Sie müssen das Token auf dem Agenten aktualisieren. Fortfahren?");
-		m.put("Reply on {0}", "Antworten auf {0}");
-		m.put("Request changes", "Änderungen anfordern");
-		m.put("Resolve Conflicts", "Konflikte lösen");
-		m.put("Review decision", "Überprüfungsentscheidung");
-		m.put("Save as Draft", "Als Entwurf speichern");
-		m.put("Select range", "Bereich auswählen");
-		m.put("Select the first update", "Das erste Update auswählen");
-		m.put("Select the last update", "Das letzte Update auswählen");
-		m.put("Set <tt>registry.insecure=true</tt> for all tags pushed by this step. Use only on trusted networks, as this allows HTTP or unverified HTTPS. You may still need to configure the builder to pull base images and the client to trust the registry's token provider.", 
-			"Setzen Sie <tt>registry.insecure=true</tt> für alle Tags, die von diesem Schritt gepusht werden. Verwenden Sie dies nur in vertrauenswürdigen Netzwerken, da dies HTTP oder nicht verifiziertes HTTPS erlaubt. Möglicherweise müssen Sie den Builder noch konfigurieren, um Basis-Images zu ziehen, und den Client, um dem Token-Provider des Registrys zu vertrauen.");
-		m.put("Show commands to resolve conflicts", "Befehle anzeigen, um Konflikte zu lösen");
-		m.put("Single", "Einzeln");
-		m.put("Skipping {0} because {1} could not be rebased", "{0} wird übersprungen, da {1} nicht rebased werden konnte");
-		m.put("Some stack branches could not be rebased. Completed updates were kept.", "Einige Stack-Branches konnten nicht rebased werden. Abgeschlossene Updates wurden beibehalten.");
-		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open.\nExisting sessions will not be affected after changing this value.", 
-			"Geben Sie die Timeout-Dauer der Web-UI-Sitzung in Minuten an. Lassen Sie das Feld leer, um die Sitzung nie ablaufen zu lassen, solange der Browser geöffnet ist.\nBestehende Sitzungen werden nach Änderung dieses Wertes nicht beeinflusst.");
-		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
-			"Teilen Sie eine große Änderung in kleinere Pull Requests auf, die aufeinander aufbauen. Überprüfen Sie jeden einzeln und mergen Sie sie in der richtigen Reihenfolge.");
-		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
-			"Stack-Merge und Stack-Rebase sind deaktiviert. Sie können jeden Pull Request in seinen eigenen Ziel-Branch mergen oder automatisch mergen.");
-		m.put("Stacked Pull Requests", "Gestapelte Pull Requests");
-		m.put("Stacked pull requests", "Gestapelte Pull Requests");
-		m.put("Subtree", "Unterbaum");
-		m.put("The merge plan changed. Review the changes before merging.", "Der Merge-Plan hat sich geändert. Überprüfen Sie die Änderungen vor dem Mergen.");
-		m.put("This PR only", "Nur dieser PR");
-		m.put("This change is squashed/rebased onto \"{0}\" via a pull request", "Diese Änderung wird über einen Pull Request auf \"{0}\" zusammengeführt/neu gebased.");
-		m.put("To discard your edits and cancel the rebase, run <code>tod pr rebase --abort</code>.", 
-			"Um Ihre Änderungen zu verwerfen und den Rebase abzubrechen, führen Sie <code>tod pr rebase --abort</code> aus.");
-		m.put("Toggle full width", "Volle Breite umschalten");
-		m.put("Unable to check branch protection", "Branch-Schutz konnte nicht überprüft werden");
-		m.put("Update #{0}", "Update #{0}");
-		m.put("Updates #{0} – #{1}", "Updates #{0} – #{1}");
-		m.put("Use Git to resolve this branch locally.", "Verwenden Sie Git, um diesen Branch lokal zu lösen.");
-		m.put("With parents", "Mit Eltern");
-		m.put("You are viewing selected updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
-			"Sie sehen ausgewählte Updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">alle Änderungen anzeigen</a>");
-		m.put("You have <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.", 
-			"Sie haben <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.");
-		m.put("delete all", "alle löschen");
-		m.put("find by code comment id", "nach Codekommentar-ID suchen");
-		m.put("{0} draft code comments or replies to publish", "{0} Entwürfe von Codekommentaren oder Antworten zum Veröffentlichen");
-		m.put("{0} drafts", "{0} Entwürfe");
+		m.put("Create From", "Erstellen aus");
+		m.put("Create Issue Branch", "Erstelle Issue-Branch");
+		m.put("Create Issue Branch First", "Erstelle zuerst Issue-Branch");
+		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
+			"Das Erstellen eines Workspaces erfordert einen Issue-Branch, aber Sie haben keine Berechtigung, einen zu erstellen.");
+		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
+			"Generieren Sie einen Branch-Namen aus dem Issue, das den Build ausgelöst hat. Wenn ein Lite-Modell unter <i>Administration / AI-Einstellungen</i> konfiguriert ist, wird ein prägnantes englisches Suffix generiert.\nAndernfalls wird der Titel des Issues direkt normalisiert.");
+		m.put("Generate from triggering issue", "Aus auslösendem Issue generieren");
+		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
+			"Ungültiges Branch-Suffix. Verwenden Sie einen Namen ohne Leerzeichen oder Schrägstriche, wie z. B. fix-login-error");
+		m.put("Optional suffix", "Optionales Suffix");
 	}
 			
 	@Override

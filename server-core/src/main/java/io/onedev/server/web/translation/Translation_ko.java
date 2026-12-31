@@ -17,8 +17,6 @@ public class Translation_ko extends TranslationResourceBundle {
 	@SystemPrompt("You are good at translating from English to Korean in DevOps software area.")
 	public static void init(Map<String, String> m) {
 		m.clear();
-		m.put("      Generate branch name based on issue title. It is highly recommended to configure\nAI model in <i>Administration / AI Settings</i> to generate good branch name", 
-			"이슈 제목을 기반으로 브랜치 이름을 생성합니다. 좋은 브랜치 이름을 생성하려면 <i>관리 / AI 설정</i>에서\nAI 모델을 구성하는 것이 강력히 권장됩니다.");
 		m.put("#Entries", "#항목");
 		m.put("#Node Selector Entries", "#노드 선택기 항목");
 		m.put("#Params", "#매개변수");
@@ -42,6 +40,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("** Enterprise edition is disabled as there is no remaining user months. Order more to enable **", 
 			"** 엔터프라이즈 에디션은 남은 사용자 월이 없어 비활성화되었습니다. 활성화하려면 추가 주문하세요 **");
 		m.put("1 Year", "1년");
+		m.put("1 draft", "1개의 초안");
+		m.put("1 draft code comment or reply to publish", "1개의 초안 코드 댓글 또는 답글을 게시");
 		m.put("1. Add below to build.gradle (Groovy)", "1. 아래 내용을 build.gradle (Groovy)에 추가하세요.");
 		m.put("1. Use below repositories in project pom.xml", "1. 프로젝트 pom.xml에 아래 저장소를 사용하세요");
 		m.put("1w 1d 1h 1m", "1주 1일 1시간 1분");
@@ -142,6 +142,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("<span class='text-nowrap'><span class='keycap'>Enter</span> to go</span>", "<span class='text-nowrap'><span class='keycap'>Enter</span> 이동</span>");
 		m.put("<span class='text-nowrap'><span class='keycap'>Tab</span> to search</span>", "<span class='text-nowrap'><span class='keycap'>Tab</span> 검색</span>");
 		m.put("<span wicket:id=\"activityCount\"></span> activities", "<span wicket:id=\"activityCount\"></span> 활동");
+		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs search the current project, then its parents, then global job secrets. The first authorized secret with the requested name is used. Build logs mask single-line secret values of at least <b>%d</b> characters.", 
+			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> 작업은 현재 프로젝트, 상위 프로젝트, 그리고 전역 작업 비밀을 순서대로 검색합니다. 요청된 이름과 일치하는 첫 번째 권한 있는 비밀이 사용됩니다. 빌드 로그는 최소 <b>%d</b>자 이상의 단일 행 비밀 값을 마스킹합니다.");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java pattern</a> is expected here", 
 			"여기에 <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java 패턴</a>이 필요합니다");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java regular expression</a> to validate commit message footer", 
@@ -309,11 +311,14 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Affected files ({0})", "영향을 받은 파일 ({0})");
 		m.put("Affected files ({0}): {1}", "영향을 받은 파일 ({0}): {1}");
 		m.put("After modification", "수정 후");
+		m.put("After pushing the resolved branches, retry the same stack rebase to update any skipped branches.", 
+			"해결된 브랜치를 푸시한 후, 동일한 스택 리베이스를 다시 시도하여 건너뛴 브랜치를 업데이트하세요.");
 		m.put("Agent", "에이전트");
 		m.put("Agent Attribute", "에이전트 속성");
 		m.put("Agent Count", "에이전트 수");
 		m.put("Agent Edit Bean", "에이전트 편집 빈");
 		m.put("Agent Selector", "에이전트 선택기");
+		m.put("Agent Tokens", "에이전트 토큰");
 		m.put("Agent is designed to be maintenance free. Once connected to server, it will be updated automatically upon server upgrade", 
 			"에이전트는 유지보수가 필요 없도록 설계되었습니다. 서버에 연결되면 서버 업그레이드 시 자동으로 업데이트됩니다");
 		m.put("Agent removed", "에이전트 제거됨");
@@ -358,6 +363,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("All users", "모든 사용자");
 		m.put("Allow Empty", "빈 값 허용");
 		m.put("Allow Empty Value", "빈 값 허용");
+		m.put("Allow Insecure Registry", "비보안 레지스트리 허용");
 		m.put("Allow Multiple", "다중 허용");
 		m.put("Allow to work on a project while in maintenance mode. Permission for each action is still required", 
 			"유지 관리 모드에서도 프로젝트 작업을 허용합니다. 각 작업에 대한 권한은 여전히 필요합니다");
@@ -408,6 +414,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Applicable Issues", "적용 가능한 이슈");
 		m.put("Applicable Jobs", "적용 가능한 작업");
 		m.put("Applicable Names", "적용 가능한 이름");
+		m.put("Applicable Packages", "적용 가능한 패키지");
 		m.put("Applicable Projects", "적용 가능한 프로젝트");
 		m.put("Applicable Pull Requests", "적용 가능한 풀 요청");
 		m.put("Applicable Senders", "적용 가능한 발신자");
@@ -597,7 +604,6 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Branch Pattern", "브랜치 패턴");
 		m.put("Branch Prefix", "브랜치 접두사");
 		m.put("Branch Protection", "브랜치 보호");
-		m.put("Branch Revision", "브랜치 수정");
 		m.put("Branch is created", "브랜치가 생성되었습니다.");
 		m.put("Branch is updated. Please refresh the page and resubmit the job", "브랜치가 업데이트되었습니다. 페이지를 새로고침하고 작업을 다시 제출하세요.");
 		m.put("Branch update", "브랜치 업데이트");
@@ -607,6 +613,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Branding", "브랜딩");
 		m.put("Branding settings updated", "브랜딩 설정이 업데이트되었습니다");
 		m.put("Browse Code", "코드 탐색");
+		m.put("Browse files", "파일 탐색");
 		m.put("Bug Report", "버그 보고");
 		m.put("Build", "빌드");
 		m.put("Build #{0} already finished", "빌드 #{0}는 이미 완료되었습니다");
@@ -672,6 +679,8 @@ public class Translation_ko extends TranslationResourceBundle {
 			"기본적으로 코드는 현재 프로젝트에 대한 읽기 권한만 있는 자동 생성된 자격 증명을 통해 클론됩니다. 작업에서 <a href='${docsite}/tutorials/cicd/commit-and-push' target='_blank'>코드를 서버에 푸시</a>해야 하는 경우 적절한 권한이 있는 사용자 정의 자격 증명을 여기에 제공해야 합니다");
 		m.put("By default issues of parent and child projects will also be listed. Use query <code>&quot;Project&quot; is current</code> to show issues only belong to this project", 
 			"기본적으로 부모 및 자식 프로젝트의 문제도 나열됩니다. 이 프로젝트에만 속한 문제를 표시하려면 쿼리 <code>&quot;Project&quot; is current</code>를 사용하세요");
+		m.put("By default, the AI user considers mentions and comments on issues and pull requests where it has a role. Enable this to also consider comments on all issues and pull requests it watches. This may increase token usage. This setting does not affect standalone code comments.", 
+			"기본적으로 AI 사용자는 역할이 있는 이슈 및 풀 리퀘스트의 멘션과 댓글을 고려합니다. 이를 활성화하면 AI 사용자가 감시하는 모든 이슈 및 풀 리퀘스트의 댓글도 고려합니다. 이는 토큰 사용량을 증가시킬 수 있습니다. 이 설정은 독립적인 코드 댓글에는 영향을 미치지 않습니다.");
 		m.put("By default, users are only allowed to edit fields specified above for issues submitted by themselves.\nEnable this option to allow to edit fields for issues submitted by others.", 
 			"기본적으로 사용자는 자신이 제출한 이슈에 대해 위에서 지정된 필드만 편집할 수 있습니다.\n이 옵션을 활성화하면 다른 사람이 제출한 이슈의 필드를 편집할 수 있습니다.");
 		m.put("By default, users can access artifacts from all jobs. To assign additional privileges to specific jobs, specify them here.", 
@@ -927,6 +936,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Comment", "댓글");
 		m.put("Comment Content", "댓글 내용");
 		m.put("Comment on File", "파일에 대한 댓글");
+		m.put("Comment on {0}", "{0}에 댓글 달기");
+		m.put("Comment only", "댓글만 달기");
 		m.put("Comment too long", "댓글이 너무 깁니다");
 		m.put("Commented code is outdated", "댓글로 작성된 코드는 오래되었습니다");
 		m.put("Commented on file \"{0}\" in project \"{1}\"", "프로젝트 \"{1}\"의 파일 \"{0}\"에 댓글을 작성했습니다");
@@ -1003,6 +1014,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Confirm password here", "여기에서 비밀번호를 확인하세요");
 		m.put("Conflict", "충돌");
 		m.put("Conflicts found when trying to merge", "병합 시도 중 충돌이 발견됨");
+		m.put("Conflicts prevented a clean comparison. This diff may include changes from the target branch.", 
+			"충돌로 인해 깨끗한 비교가 불가능했습니다. 이 차이는 대상 브랜치의 변경 사항을 포함할 수 있습니다.");
 		m.put("Connect New Agent", "새 에이전트 연결");
 		m.put("Connect with your SSO account", "SSO 계정으로 연결");
 		m.put("Connection lost or session expired, reload to recover", "연결이 끊어졌거나 세션이 만료되었습니다. 복구하려면 새로 고침하세요.");
@@ -1035,6 +1048,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Copy Markdown", "마크다운 복사");
 		m.put("Copy Selected Issues To...", "선택된 이슈를 복사하여...");
 		m.put("Copy access token", "액세스 토큰 복사");
+		m.put("Copy agent token", "에이전트 토큰 복사");
 		m.put("Copy as Markdown", "Markdown으로 복사");
 		m.put("Copy client ID", "클라이언트 ID 복사");
 		m.put("Copy client secret", "클라이언트 비밀 복사");
@@ -1049,6 +1063,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Copy this provisioner", "이 프로비저너를 복사");
 		m.put("Copy this rule", "이 규칙을 복사");
 		m.put("Copy this spec", "이 사양을 복사");
+		m.put("Copy this token now and set <tt>agentToken</tt> on the agent. The token will not be shown again.", 
+			"지금 이 토큰을 복사하고 에이전트에서 <tt>agentToken</tt>을 설정하세요. 이 토큰은 다시 표시되지 않습니다.");
 		m.put("Copy to clipboard", "클립보드에 복사");
 		m.put("Copy your access token now. It will not be shown again.", "지금 액세스 토큰을 복사하세요. 다시는 표시되지 않습니다.");
 		m.put("Could not copy to clipboard", "클립보드에 복사할 수 없습니다");
@@ -1117,6 +1133,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Create merge commit", "병합 커밋 생성");
 		m.put("Create merge commit if necessary", "필요한 경우 병합 커밋 생성");
 		m.put("Create new issue", "새 이슈 생성");
+		m.put("Create pull request to merge \"{0}\" into \"{1}\"", "\"{0}\"을(를) \"{1}\"으로 병합하기 위한 풀 리퀘스트 생성");
 		m.put("Create tag", "태그 생성");
 		m.put("Create tag <b>{0}</b> from {1}", "{1}에서 <b>{0}</b> 태그 생성");
 		m.put("Create workspace with this spec", "이 사양으로 워크스페이스 생성");
@@ -1237,12 +1254,16 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Delete Selected Workspaces", "선택된 워크스페이스 삭제");
 		m.put("Delete Source Branch", "소스 브랜치 삭제");
 		m.put("Delete Source Branch After Merge", "병합 후 소스 브랜치 삭제");
+		m.put("Delete Unused", "사용되지 않는 항목 삭제");
 		m.put("Delete Workspace If Succeeded", "성공 시 워크스페이스 삭제");
 		m.put("Delete application \"{0}\" and all its authorizations?", "애플리케이션 \"{0}\" 및 모든 권한을 삭제하시겠습니까?");
 		m.put("Delete chat", "채팅 삭제");
 		m.put("Delete dashboard", "대시보드 삭제");
 		m.put("Delete from branch {0}", "브랜치 {0}에서 삭제");
 		m.put("Delete page", "페이지 삭제");
+		m.put("Delete the drafts shown here and discard the note? This cannot be undone.", "여기에 표시된 초안을 삭제하고 메모를 폐기하시겠습니까? 이 작업은 되돌릴 수 없습니다.");
+		m.put("Delete the source branch after merging only if it belongs to the target project and the user has permission to delete it.", 
+			"소스 브랜치가 대상 프로젝트에 속하고 사용자가 이를 삭제할 권한이 있는 경우에만 병합 후 소스 브랜치를 삭제합니다.");
 		m.put("Delete this", "이 항목 삭제");
 		m.put("Delete this GPG key", "이 GPG 키 삭제");
 		m.put("Delete this access token", "이 액세스 토큰 삭제");
@@ -1398,12 +1419,16 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Download", "다운로드");
 		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. A new agent token will be included in the package", 
 			"<a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> 또는 <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>를 다운로드하세요. 패키지에 새로운 에이전트 토큰이 포함됩니다.");
+		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. The <code>agentToken</code> property in <code>conf/agent.properties</code> already contains a new token.", 
+			"<a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> 또는 <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>를 다운로드하세요. <code>conf/agent.properties</code>의 <code>agentToken</code> 속성에는 이미 새 토큰이 포함되어 있습니다.");
 		m.put("Download archive of this branch", "이 브랜치의 아카이브를 다운로드하세요.");
 		m.put("Download full log", "전체 로그를 다운로드하세요.");
 		m.put("Download log", "로그를 다운로드하세요.");
 		m.put("Download patch", "패치 다운로드");
 		m.put("Download tag archive", "태그 아카이브를 다운로드하세요.");
 		m.put("Download this patch?", "이 패치를 다운로드하시겠습니까?");
+		m.put("Draft", "초안");
+		m.put("Drafts ({0})", "초안 ({0})");
 		m.put("Drop files here or click to upload", "파일을 이곳에 드롭하거나 클릭하여 업로드하세요");
 		m.put("Dry Run", "드라이 런");
 		m.put("Due Date", "마감일");
@@ -1414,6 +1439,12 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Duration", "기간");
 		m.put("Durations", "기간들");
 		m.put("ESLint Report", "ESLint 보고서");
+		m.put("Each agent requires a unique token. The token is marked as used when the agent first connects.", 
+			"각 에이전트는 고유한 토큰이 필요합니다. 에이전트가 처음 연결되면 토큰이 사용된 것으로 표시됩니다.");
+		m.put("Each click generates a new token for the <code>agentToken</code> environment variable in the Docker command.", 
+			"각 클릭은 Docker 명령의 <code>agentToken</code> 환경 변수에 대한 새 토큰을 생성합니다.");
+		m.put("Each time the rebase pauses, resolve the conflicts in the listed files, save your edits, and continue.", 
+			"리베이스가 일시 중지될 때마다 나열된 파일의 충돌을 해결하고, 편집 내용을 저장한 후 계속 진행하세요.");
 		m.put("Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.", 
 			"리베이스가 멈출 때마다 충돌 파일을 해결하고, 스테이징한 후 <code>git rebase --continue</code>를 실행하세요. 결과를 테스트하고 리베이스된 소스 브랜치를 푸시하세요.");
 		m.put("Each token has its own permissions and expiration. Revoking a token also revokes its refresh token. Revoke all to remove this application's access to your account.", 
@@ -1534,6 +1565,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "제공자의 결정 모델 ID를 입력하세요, 예: jev-latest 또는 clef");
 		m.put("Enter your details to create your account", "계정을 생성하려면 세부 정보를 입력하세요");
 		m.put("Enter your user name or email to reset password", "비밀번호를 재설정하려면 사용자 이름 또는 이메일을 입력하세요");
+		m.put("Entire stack", "전체 스택");
+		m.put("Entire subtree", "전체 서브트리");
 		m.put("Entitle to All Users and Projects", "모든 사용자 및 프로젝트에 권한 부여");
 		m.put("Entitled Groups", "권한이 부여된 그룹");
 		m.put("Entitled Projects", "권한이 부여된 프로젝트");
@@ -1599,6 +1632,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Event Types", "이벤트 유형들");
 		m.put("Events", "이벤트");
 		m.put("Ever Used Since", "이후로 사용됨");
+		m.put("Everyone in this channel can see source snippets in pull request and code comment notifications.", 
+			"이 채널의 모든 사용자는 풀 리퀘스트 및 코드 댓글 알림에서 소스 스니펫을 볼 수 있습니다.");
 		m.put("Everything inside this project and all child projects will be deleted and cannot be recovered, please type project path <code>{0}</code> below to confirm deletion.", 
 			"이 프로젝트와 모든 하위 프로젝트 내의 모든 것이 삭제되며 복구할 수 없습니다. 삭제를 확인하려면 아래에 프로젝트 경로 <code>{0}</code>를 입력하세요");
 		m.put("Exact", "정확히");
@@ -1768,6 +1803,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("For each selected branch/tag, a separate build will be generated with branch/tag set to corresponding value", 
 			"선택된 각 브랜치/태그에 대해 별도의 빌드가 생성되며 브랜치/태그는 해당 값으로 설정됩니다");
 		m.put("For issues matching: ", "일치하는 문제에 대해:");
+		m.put("For pull requests, this rule applies to the pull request submitter. For direct changes, it applies to the user changing the branch.", 
+			"풀 리퀘스트의 경우, 이 규칙은 풀 리퀘스트 제출자에게 적용됩니다. 직접 변경의 경우, 브랜치를 변경하는 사용자에게 적용됩니다.");
 		m.put("For very large git repository, you may need to tune options here to reduce memory usage", 
 			"매우 큰 Git 저장소의 경우, 메모리 사용량을 줄이기 위해 여기에서 옵션을 조정해야 할 수 있습니다");
 		m.put("For web hooks defined here and in parent projects, ${productName} will post event data in JSON format to specified URLs when subscribed events happen", 
@@ -1788,6 +1825,7 @@ public class Translation_ko extends TranslationResourceBundle {
 			"추출된 폴더에서, Windows에서는 <code>bin\\agent.bat console</code>을 관리자 권한으로 실행하거나 다른 OS에서는 <code>bin/agent.sh console</code>을 실행하세요");
 		m.put("From {0}", "{0}에서");
 		m.put("Full Name", "전체 이름");
+		m.put("Full width", "전체 너비");
 		m.put("Furthest due date", "가장 늦은 마감일");
 		m.put("GPG Keys", "GPG 키");
 		m.put("GPG Public Key", "GPG 공개 키");
@@ -1805,8 +1843,10 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("General settings updated", "일반 설정이 업데이트되었습니다");
 		m.put("Generate", "생성");
 		m.put("Generate New", "새로 생성");
+		m.put("Generate Token", "토큰 생성");
 		m.put("Generate title and description based on branch name and commit messages.\nIt is highly recommended to configure AI model in <i>Administration / AI Settings</i>\nto generate good title and description", 
 			"브랜치 이름과 커밋 메시지를 기반으로 제목과 설명을 생성합니다.\n좋은 제목과 설명을 생성하려면 <i>관리 / AI 설정</i>에서\nAI 모델을 구성하는 것이 강력히 권장됩니다.");
+		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "생성된 토큰은 한 번만 표시됩니다. 이 패널을 닫기 전에 토큰을 저장하세요.");
 		m.put("Generic LDAP", "일반 LDAP");
 		m.put("Get", "가져오기");
 		m.put("Get Groups Using Attribute", "속성을 사용하여 그룹 가져오기");
@@ -2004,6 +2044,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("In Host", "호스트에서");
 		m.put("In Projects", "프로젝트 내");
 		m.put("In Sandbox", "샌드박스에서");
+		m.put("In a clean working tree of <em wicket:id=\"srcRepoName\"></em>, use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to retry the same stack rebase. OneDev updates each branch as it succeeds. Cancelling keeps completed updates.", 
+			"<em wicket:id=\"srcRepoName\"></em>의 깨끗한 작업 트리에서 <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>를 사용하여 동일한 스택 리베이스를 다시 시도하세요. OneDev는 각 브랜치가 성공할 때마다 업데이트합니다. 취소하면 완료된 업데이트는 유지됩니다.");
 		m.put("In case IMAP host certificate is self-signed or its CA root is not accepted, you may tell ${productName} to bypass certificate check. <b class='text-danger'>WARNING: </b> In an untrusted network, this may lead to man-in-the-middle attack, and you should <a href='${docsite}/administration-guide/trust-self-signed-certificates#trust-self-signed-certificates-on-server' target='_blank'>import the certificate into ${productName}</a> instead", 
 			"IMAP 호스트 인증서가 자체 서명되었거나 CA 루트가 허용되지 않는 경우, ${productName}에 인증서 검사를 우회하도록 지시할 수 있습니다. <b class='text-danger'>경고: </b> 신뢰할 수 없는 네트워크에서는 중간자 공격으로 이어질 수 있으므로, 대신 <a href='${docsite}/administration-guide/trust-self-signed-certificates#trust-self-signed-certificates-on-server' target='_blank'>인증서를 ${productName}에 가져오기</a>를 수행해야 합니다");
 		m.put("In case SMTP host certificate is self-signed or its CA root is not accepted, you may tell ${productName} to bypass certificate check. <b class='text-danger'>WARNING: </b> In an untrusted network, this may lead to man-in-the-middle attack, and you should <a href='${docsite}/administration-guide/trust-self-signed-certificates#trust-self-signed-certificates-on-server' target='_blank'>import the certificate into ${productName}</a> instead", 
@@ -2024,6 +2066,8 @@ public class Translation_ko extends TranslationResourceBundle {
 			"외부 문제 추적기를 사용하는 경우, 커밋 메시지 및 풀 리퀘스트 설명과 같은 다양한 위치에서 외부 문제 참조를 외부 문제 링크로 변환하기 위한 변환기를 정의할 수 있습니다");
 		m.put("In rare cases, your issues might be out of sync with workflow settings (undefined state/field etc.). Run integrity check below to find problems and get them fixed.", 
 			"드문 경우, 문제 상태/필드 등이 워크플로 설정과 동기화되지 않을 수 있습니다. 아래 무결성 검사를 실행하여 문제를 찾아 수정하십시오");
+		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with a clean working tree. Use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to rebase the published commits. OneDev updates the source branch as soon as the rebase succeeds.", 
+			"<em wicket:id=\"srcRepoName\"></em>의 클론에서 깨끗한 작업 트리로 시작하세요. <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>를 사용하여 게시된 커밋을 리베이스하세요. 리베이스가 성공하면 OneDev는 소스 브랜치를 업데이트합니다.");
 		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and rebase it onto the target.", 
 			"<em wicket:id=\"srcRepoName\"></em>의 클론에서 최신 소스 브랜치로 시작하고 대상을 기준으로 리베이스하세요.");
 		m.put("Inactive", "비활성화됨");
@@ -2080,11 +2124,13 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Invalid pull request number: {0}", "잘못된 풀 리퀘스트 번호: {0}");
 		m.put("Invalid request path", "잘못된 요청 경로");
 		m.put("Invalid selection.", "잘못된 선택입니다.");
+		m.put("Invalid source branch name", "잘못된 소스 브랜치 이름");
 		m.put("Invalid ssh signature", "유효하지 않은 ssh 서명");
 		m.put("Invalid state response", "잘못된 상태 응답");
 		m.put("Invalid state. Please make sure you are visiting ${productName} using server url specified in system setting", 
 			"잘못된 상태입니다. 시스템 설정에 지정된 서버 URL을 사용하여 ${productName}에 접속하고 있는지 확인하세요");
 		m.put("Invalid subscription key", "잘못된 구독 키");
+		m.put("Invalid target branch name", "잘못된 대상 브랜치 이름");
 		m.put("Invalid working period", "잘못된 작업 기간");
 		m.put("Invitation sent to \"{0}\"", "\"{0}\"로 초대장이 발송되었습니다");
 		m.put("Invitation to \"{0}\" deleted", "\"{0}\"에 대한 초대장이 삭제되었습니다");
@@ -2235,6 +2281,7 @@ public class Translation_ko extends TranslationResourceBundle {
 			"작업 비밀 'access-token'은 프로젝트 빌드 설정에서 패키지 읽기 권한을 가진 액세스 토큰으로 정의되어야 합니다");
 		m.put("Job secret 'access-token' should be defined in project build setting as an access token with package write permission", 
 			"작업 비밀 'access-token'은 프로젝트 빌드 설정에서 패키지 쓰기 권한을 가진 액세스 토큰으로 정의되어야 합니다");
+		m.put("Job secrets", "작업 비밀");
 		m.put("Job token", "작업 토큰");
 		m.put("Job will run on head commit of default branch", "작업은 기본 브랜치의 헤드 커밋에서 실행됩니다");
 		m.put("Job will run on head commit of target branch", "작업은 대상 브랜치의 헤드 커밋에서 실행됩니다");
@@ -2284,12 +2331,15 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Last commit", "마지막 커밋");
 		m.put("Last commit hash", "마지막 커밋 해시");
 		m.put("Last commit index version", "마지막 커밋 인덱스 버전");
+		m.put("Last resolved by {0}", "{0}에 의해 마지막으로 해결됨");
 		m.put("Last token exchange", "마지막 토큰 교환");
+		m.put("Last unresolved by {0}", "{0}에 의해 마지막으로 미해결 상태로 남음");
 		m.put("Latest Build of Specified Job", "지정된 작업의 최신 빌드");
 		m.put("Leaf Projects", "리프 프로젝트들");
 		m.put("Least branch coverage", "최소 브랜치 커버리지");
 		m.put("Least line coverage", "최소 라인 커버리지");
 		m.put("Leave a comment", "댓글 남기기");
+		m.put("Leave an optional note", "선택적으로 메모 남기기");
 		m.put("Leave empty if the provider allows anonymous access", "제공자가 익명 액세스를 허용하는 경우 비워 두세요");
 		m.put("Leave empty to inherit from the parent project.", "상위 프로젝트에서 상속받으려면 비워 두세요.");
 		m.put("Left", "왼쪽");
@@ -2561,6 +2611,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Next changed file", "다음 변경된 파일");
 		m.put("Next changed file (J)", "다음 변경된 파일 (J)");
 		m.put("Next commit", "다음 커밋");
+		m.put("Next update", "다음 업데이트");
 		m.put("Next year", "내년");
 		m.put("Next {0}", "다음 {0}");
 		m.put("No", "아니요");
@@ -2732,6 +2783,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Notify Code Push Events", "코드 푸시 이벤트 알림");
 		m.put("Notify Issue Events", "이슈 이벤트 알림");
 		m.put("Notify Own Events", "자신의 이벤트 알림");
+		m.put("Notify Package Events", "패키지 이벤트 알림");
 		m.put("Notify Pull Request Events", "풀 리퀘스트 이벤트 알림");
 		m.put("Notify Users", "사용자 알림");
 		m.put("Ntfy.sh Notifications", "Ntfy.sh 알림");
@@ -2859,6 +2911,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Optionally specify Dockerfile relative to <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>. Leave empty to use file <tt>Dockerfile</tt> under build path specified above", 
 			"<a href='${docsite}/concepts#job-workdir' target='_blank'>작업 디렉토리</a>에 상대적인 Dockerfile을 선택적으로 지정하세요. 위에서 지정된 빌드 경로 아래의 <tt>Dockerfile</tt> 파일을 사용하려면 비워 두세요");
 		m.put("Optionally specify JavaScript config to be used by Renovate CLI", "선택적으로 Renovate CLI에서 사용할 JavaScript 구성을 지정하세요.");
+		m.put("Optionally specify SSH root URL, which will be used to construct project clone url\nvia SSH protocol. Leave empty to derive from server url", 
+			"SSH 프로토콜을 통해 프로젝트 클론 URL을 구성하는 데 사용될 SSH 루트 URL을 선택적으로 지정하세요. 비워 두면 서버 URL에서 파생됩니다.\n");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported projects. Leave empty to import as root projects", 
 			"가져온 프로젝트의 상위로 사용할 ${productName} 프로젝트를 선택적으로 지정하세요. 루트 프로젝트로 가져오려면 비워 두세요");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported repositories. Leave empty to import as root projects", 
@@ -3142,6 +3196,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("PENDING", "대기 중");
 		m.put("PMD Report", "PMD 보고서");
 		m.put("POSIX Compatible Shell", "POSIX 호환 셸");
+		m.put("PR #{0} ({1} onto {2})", "PR #{0} ({1}에서 {2}로)");
 		m.put("Pack", "패키지");
 		m.put("Pack Notification", "패키지 알림");
 		m.put("Pack Size Limit", "패키지 크기 제한");
@@ -3344,11 +3399,13 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Prevent Update", "업데이트를 방지");
 		m.put("Prevent jobs from modifying the mounted file or directory", "작업이 마운트된 파일 또는 디렉터리를 수정하지 못하도록 방지합니다");
 		m.put("Preview", "미리보기");
+		m.put("Preview changes from the target branch", "대상 브랜치의 변경 사항 미리 보기");
 		m.put("Previous", "이전");
 		m.put("Previous Value", "이전 값");
 		m.put("Previous changed file", "이전 변경된 파일");
 		m.put("Previous changed file (K)", "이전 변경된 파일 (K)");
 		m.put("Previous commit", "이전 커밋");
+		m.put("Previous update", "이전 업데이트");
 		m.put("Previous year", "작년");
 		m.put("Previous {0}", "이전 {0}");
 		m.put("Primary", "기본");
@@ -3439,10 +3496,12 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Public site", "공용 사이트");
 		m.put("Publish", "게시");
 		m.put("Publish Coverage Report Step", "커버리지 보고서 게시 단계");
+		m.put("Publish Drafts", "초안 게시");
 		m.put("Publish JSON Report As Artifact", "JSON 보고서를 아티팩트로 게시");
 		m.put("Publish Problem Report Step", "문제 보고서 게시 단계");
 		m.put("Publish Report Step", "보고서 게시 단계");
 		m.put("Publish Unit Test Report Step", "단위 테스트 보고서 게시 단계");
+		m.put("Publish drafts", "초안 게시");
 		m.put("Published After", "게시 후");
 		m.put("Published At", "게시 위치");
 		m.put("Published Before", "게시 전");
@@ -3568,11 +3627,20 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Readiness Check Command", "준비 상태 확인 명령");
 		m.put("Really want to delete this code comment?", "정말로 이 코드 댓글을 삭제하시겠습니까?");
 		m.put("Rebase", "리베이스");
+		m.put("Rebase Source Branch", "소스 브랜치 리베이스");
 		m.put("Rebase Source Branch Commits", "소스 브랜치 커밋 리베이스");
+		m.put("Rebase all", "모두 리베이스");
 		m.put("Rebase all commits from source branch onto target branch", "소스 브랜치의 모든 커밋을 대상 브랜치에 리베이스");
+		m.put("Rebase entire stack", "전체 스택 리베이스");
 		m.put("Rebase source branch commits", "소스 브랜치 커밋 리베이스");
+		m.put("Rebase {0}", "{0} 리베이스");
+		m.put("Rebase {0} and its descendants", "{0} 및 해당 하위 항목 리베이스");
+		m.put("Rebase {0} and its parents", "{0} 및 해당 상위 항목 리베이스");
+		m.put("Rebase {0} only", "{0}만 리베이스");
+		m.put("Rebase {0} onto {1}?", "{0}을(를) {1}에 리베이스하시겠습니까?");
 		m.put("Rebased", "리베이스 완료");
 		m.put("Rebasing pull request #{0} ({1} onto {2})...", "풀 리퀘스트 #{0} 리베이스 중 ({1}에서 {2}로)...");
+		m.put("Rebasing {0} onto {1}...", "{0}을(를) {1}에 리베이스 중...");
 		m.put("Rebuild manually", "수동으로 재빌드");
 		m.put("Rebuild the source branch from the current target, reapplying the intended changes as new commits. Review the diff against the target, then push the rebuilt source branch with --force-with-lease.", 
 			"현재 대상을 기준으로 소스 브랜치를 다시 빌드하고 의도한 변경 사항을 새 커밋으로 다시 적용하세요. 대상과의 차이를 검토한 후 --force-with-lease 옵션으로 다시 빌드된 소스 브랜치를 푸시하세요.");
@@ -3603,8 +3671,11 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Refresh the pull request status if it looks out of date with the repository", "저장소와 동기화되지 않은 경우 풀 리퀘스트 상태를 새로 고치세요");
 		m.put("Refs", "참조들");
 		m.put("Regenerate", "재생성");
+		m.put("Regenerate Agent Token", "에이전트 토큰 재생성");
 		m.put("Regenerate Private Key", "개인 키 재생성");
 		m.put("Regenerate this access token", "이 액세스 토큰 재생성");
+		m.put("Regenerating the token will disconnect this agent. You will need to update the token on the agent. Continue?", 
+			"토큰을 재생성하면 이 에이전트가 연결 해제됩니다. 에이전트에서 토큰을 업데이트해야 합니다. 계속하시겠습니까?");
 		m.put("Regenerating this key revokes all existing authorizations and replaces the public signing key. Applications need to sign in again and refresh their cached signing key. Type <code>yes</code> below to continue.", 
 			"이 키를 재생성하면 기존의 모든 권한이 취소되고 공개 서명 키가 교체됩니다. 애플리케이션은 다시 로그인하고 캐시된 서명 키를 새로 고쳐야 합니다. 계속하려면 아래에 <code>yes</code>를 입력하세요.");
 		m.put("Register Application", "애플리케이션 등록");
@@ -3657,6 +3728,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Replica Count", "복제 수");
 		m.put("Replied to comment on file \"{0}\" in project \"{1}\"", "프로젝트 \"{1}\"의 파일 \"{0}\"에 대한 댓글에 답변했습니다");
 		m.put("Reply", "답변");
+		m.put("Reply on {0}", "{0}에 답글 달기");
 		m.put("Report Name", "보고서 이름");
 		m.put("Report format changed. You may re-run this build to generate the report in new format", 
 			"보고서 형식이 변경되었습니다. 새 형식으로 보고서를 생성하려면 이 빌드를 다시 실행하십시오");
@@ -3667,6 +3739,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Request For Changes", "변경 요청");
 		m.put("Request Scopes", "요청 범위");
 		m.put("Request Trial Subscription", "체험 구독 요청");
+		m.put("Request changes", "변경 요청");
 		m.put("Request review again", "다시 검토 요청");
 		m.put("Request role scopes to access projects. The user selects projects they have permission to manage during consent, and access is limited to their own permissions.", 
 			"프로젝트에 접근하기 위해 역할 범위를 요청하세요. 사용자는 동의 과정에서 관리 권한이 있는 프로젝트를 선택하며, 접근은 사용자의 권한으로 제한됩니다.");
@@ -3688,6 +3761,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Resend verification email", "인증 이메일 다시 보내기");
 		m.put("Reset", "재설정");
 		m.put("Resolution", "해결");
+		m.put("Resolve Conflicts", "충돌 해결");
 		m.put("Resolve merge conflicts", "병합 충돌 해결");
 		m.put("Resolved", "해결됨");
 		m.put("Resource", "리소스");
@@ -3719,6 +3793,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Revert", "되돌리기");
 		m.put("Revert to Default", "기본값으로 복원");
 		m.put("Reverted successfully", "성공적으로 되돌림");
+		m.put("Review decision", "검토 결정");
 		m.put("Review required for deletion. Submit pull request instead", "삭제를 위해 리뷰가 필요합니다. 대신 풀 리퀘스트를 제출하십시오");
 		m.put("Review required for this change. Submit pull request instead", "이 변경을 위해 리뷰가 필요합니다. 대신 풀 리퀘스트를 제출하십시오");
 		m.put("Reviewed", "검토 완료");
@@ -3817,6 +3892,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Save Settings", "설정 저장");
 		m.put("Save Settings & Redistribute Projects", "설정 저장 및 프로젝트 재배포");
 		m.put("Save Template", "템플릿 저장");
+		m.put("Save as Draft", "초안으로 저장");
 		m.put("Save as Mine", "내 것으로 저장");
 		m.put("Save page", "페이지 저장");
 		m.put("Saved Queries", "저장된 쿼리");
@@ -3865,7 +3941,10 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Select project first", "먼저 프로젝트를 선택하세요");
 		m.put("Select project to import from", "가져올 프로젝트 선택");
 		m.put("Select project to sync to. Leave empty to sync to current project", "동기화할 프로젝트 선택. 현재 프로젝트와 동기화하려면 비워 두세요");
+		m.put("Select range", "범위 선택");
 		m.put("Select repository to import from", "가져올 저장소 선택");
+		m.put("Select the first update", "첫 번째 업데이트 선택");
+		m.put("Select the last update", "마지막 업데이트 선택");
 		m.put("Select users to send alert email upon events such as database auto-backup failure, cluster node unreachable etc", 
 			"데이터베이스 자동 백업 실패, 클러스터 노드 연결 불가 등의 이벤트 발생 시 경고 이메일을 보낼 사용자 선택");
 		m.put("Select workspace to import from", "가져올 작업 공간 선택");
@@ -3914,6 +3993,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Services", "서비스");
 		m.put("Session Timeout", "세션 시간 초과");
 		m.put("Set", "설정");
+		m.put("Set <tt>registry.insecure=true</tt> for all tags pushed by this step. Use only on trusted networks, as this allows HTTP or unverified HTTPS. You may still need to configure the builder to pull base images and the client to trust the registry's token provider.", 
+			"이 단계에서 푸시된 모든 태그에 대해 <tt>registry.insecure=true</tt>를 설정하세요. 신뢰할 수 있는 네트워크에서만 사용하세요. 이는 HTTP 또는 검증되지 않은 HTTPS를 허용합니다. 기본 이미지를 가져오도록 빌더를 구성하고 클라이언트가 레지스트리의 토큰 제공자를 신뢰하도록 설정해야 할 수도 있습니다.");
 		m.put("Set All Queried As Root Projects", "쿼리된 모든 항목을 루트 프로젝트로 설정");
 		m.put("Set All Queried Comments as Read", "쿼리된 모든 댓글을 읽음으로 설정");
 		m.put("Set All Queried Comments as Resolved", "쿼리된 모든 댓글을 해결됨으로 설정");
@@ -3984,6 +4065,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Show Works Of", "작업 보기");
 		m.put("Show Workspace Stats", "작업 공간 통계 표시");
 		m.put("Show changes", "변경 사항 보기");
+		m.put("Show commands to resolve conflicts", "충돌을 해결하는 명령 표시");
 		m.put("Show commented code snippet", "댓글이 달린 코드 스니펫 보기");
 		m.put("Show commit of this parent", "상위 커밋 보기");
 		m.put("Show emojis", "이모지 보기");
@@ -4021,6 +4103,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Signing Algorithm", "서명 알고리즘");
 		m.put("Signing Key ID", "서명 키 ID");
 		m.put("Similar Issues", "유사한 이슈");
+		m.put("Single", "단일");
 		m.put("Single Sign On", "싱글 사인온");
 		m.put("Single Sign-On", "싱글 사인온");
 		m.put("Single sign on via discord.com", "discord.com을 통한 싱글 사인온");
@@ -4032,6 +4115,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Size", "크기");
 		m.put("Size invalid", "크기가 유효하지 않음");
 		m.put("Skipped", "건너뜀");
+		m.put("Skipping {0} because {1} could not be rebased", "{0}을(를) 건너뜁니다. {1}을(를) 리베이스할 수 없었습니다.");
 		m.put("Slack Notifications", "Slack 알림");
 		m.put("Smtp Ssl Setting", "Smtp Ssl 설정");
 		m.put("Smtp With Ssl", "Smtp Ssl 사용");
@@ -4044,6 +4128,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Some related commits of the code comment is missing", "코드 댓글과 관련된 일부 커밋이 누락되었습니다");
 		m.put("Some related commits of the pull request are missing", "풀 리퀘스트와 관련된 일부 커밋이 누락되었습니다");
 		m.put("Some required builds not passed", "필수 빌드 중 일부가 통과하지 못했습니다");
+		m.put("Some stack branches could not be rebased. Completed updates were kept.", "일부 스택 브랜치를 리베이스할 수 없었습니다. 완료된 업데이트는 유지되었습니다.");
 		m.put("Someone changed file mode since you started editing", "편집을 시작한 이후로 누군가 파일 모드를 변경했습니다");
 		m.put("Someone changed file type since you started editing", "편집을 시작한 이후로 누군가 파일 유형을 변경했습니다");
 		m.put("Someone made below change since you started editing", "편집을 시작한 이후 아래 변경 사항이 있었습니다.");
@@ -4486,6 +4571,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Specify user name to access remote repository", "원격 저장소에 접근하기 위한 사용자 이름을 지정하십시오");
 		m.put("Specify user name to authenticate with", "인증에 사용할 사용자 이름을 지정하십시오.");
 		m.put("Specify value of the environment variable", "환경 변수의 값을 지정하십시오.");
+		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open.\nExisting sessions will not be affected after changing this value.", 
+			"웹 UI 세션 타임아웃을 분 단위로 지정하세요. 브라우저가 열려 있는 동안 만료되지 않도록 하려면 비워 두세요.\n이 값을 변경한 후 기존 세션에는 영향을 미치지 않습니다.");
 		m.put("Specify whether to create a work in progress pull request", "작업 진행 중인 풀 리퀘스트를 생성할지 여부를 지정합니다");
 		m.put("Specify whether to provision the workspace in a sandbox, Docker container, or directly on the host (barebone)", 
 			"워크스페이스를 샌드박스, Docker 컨테이너 또는 호스트(베어본)에서 직접 프로비저닝할지 여부를 지정합니다.");
@@ -4509,6 +4596,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Spent Time:", "소요 시간:");
 		m.put("Spent time / estimated time", "소요 시간 / 예상 시간");
 		m.put("Split", "분할");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
+			"큰 변경 사항을 서로 빌드하는 더 작은 풀 리퀘스트로 나누세요. 각각을 별도로 검토하고 순서대로 병합하세요.");
 		m.put("Split view", "분할 보기");
 		m.put("SpotBugs Report", "SpotBugs 보고서");
 		m.put("Squash Source Branch Commits", "소스 브랜치 커밋 병합");
@@ -4523,6 +4612,10 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Sso Provider Bean", "Sso 제공자 빈");
 		m.put("Stack", "스택");
 		m.put("Stack branches rebased", "스택 브랜치 리베이스 완료");
+		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
+			"스택 병합 및 스택 리베이스가 비활성화되었습니다. 각 풀 리퀘스트를 자체 대상 브랜치로 병합하거나 자동 병합할 수 있습니다.");
+		m.put("Stacked Pull Requests", "스택 풀 리퀘스트");
+		m.put("Stacked pull requests", "스택 풀 리퀘스트");
 		m.put("Stage", "스테이지");
 		m.put("Stage All", "모두 스테이지");
 		m.put("Start At", "시작 시간");
@@ -4587,6 +4680,7 @@ public class Translation_ko extends TranslationResourceBundle {
 			"구독 키가 적용되지 않음: 이 키는 무제한 사용자 구독을 갱신하기 위한 것입니다");
 		m.put("Subscription key not applicable: this key is intended to update licensee of an existing subscription", 
 			"구독 키가 적용되지 않음: 이 키는 기존 구독의 라이센시를 업데이트하기 위한 것입니다.");
+		m.put("Subtree", "서브트리");
 		m.put("Success Rate", "성공률");
 		m.put("Successful", "성공적");
 		m.put("Suffix Pattern", "접미사 패턴");
@@ -4690,6 +4784,7 @@ public class Translation_ko extends TranslationResourceBundle {
 			"예상 리베이스 트리를 깨끗하게 병합할 수 없습니다. 소스 브랜치를 수동으로 리베이스하세요.");
 		m.put("The first board will be the default board", "첫 번째 보드가 기본 보드가 됩니다");
 		m.put("The first timesheet will be the default timesheet", "첫 번째 타임시트가 기본 타임시트가 됩니다");
+		m.put("The merge plan changed. Review the changes before merging.", "병합 계획이 변경되었습니다. 병합 전에 변경 사항을 검토하세요.");
 		m.put("The object you are deleting/disabling is still being used", "삭제/비활성화하려는 객체가 여전히 사용 중입니다");
 		m.put("The password reset url is invalid or obsolete", "비밀번호 재설정 URL이 유효하지 않거나 오래되었습니다");
 		m.put("The permission to access build log", "빌드 로그에 접근할 권한");
@@ -4735,6 +4830,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("This <span wicket:id=\"elementTypeName\"></span> is imported from <a wicket:id=\"link\" class=\"alert-link\"><span wicket:id=\"label\"></span></a>", 
 			"이 <span wicket:id=\"elementTypeName\"></span>는 <a wicket:id=\"link\" class=\"alert-link\"><span wicket:id=\"label\"></span></a>에서 가져왔습니다");
 		m.put("This Month", "이번 달");
+		m.put("This PR only", "이 PR만");
 		m.put("This Week", "이번 주");
 		m.put("This account is disabled", "이 계정은 비활성화되었습니다");
 		m.put("This account requires two-factor authentication", "이 계정은 2단계 인증이 필요합니다");
@@ -4745,6 +4841,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("This callback url will be required when registering ${productName} to OpenID provider", 
 			"${productName}을 OpenID 제공자에 등록할 때 이 콜백 URL이 필요합니다");
 		m.put("This change is already opened for merge by pull request {0}", "이 변경 사항은 풀 요청 {0}에 의해 이미 병합이 열려 있습니다");
+		m.put("This change is squashed/rebased onto \"{0}\" via a pull request", "이 변경 사항은 풀 리퀘스트를 통해 \"{0}\"에 스쿼시/리베이스되었습니다.");
 		m.put("This change is squashed/rebased onto base branch via a pull request", "이 변경 사항은 풀 요청을 통해 기본 브랜치에 스쿼시/리베이스되었습니다");
 		m.put("This change is squashed/rebased onto base branch via pull request {0}", "이 변경 사항은 풀 요청 {0}을 통해 기본 브랜치에 스쿼시/리베이스되었습니다");
 		m.put("This change needs to be verified by some jobs. Submit pull request instead", "이 변경 사항은 일부 작업에 의해 확인되어야 합니다. 대신 풀 요청을 제출하세요");
@@ -4905,6 +5002,8 @@ public class Translation_ko extends TranslationResourceBundle {
 			"중복을 피하기 위해 여기 표시된 추정/남은 시간은 \"{0}\"에서 집계된 시간을 포함하지 않습니다");
 		m.put("To avoid duplication, spent time showing here does not include those aggregated from \"{0}\"", 
 			"중복을 피하기 위해 여기 표시된 소요 시간은 \"{0}\"에서 집계된 시간을 포함하지 않습니다");
+		m.put("To discard your edits and cancel the rebase, run <code>tod pr rebase --abort</code>.", 
+			"편집 내용을 폐기하고 리베이스를 취소하려면 <code>tod pr rebase --abort</code>를 실행하세요.");
 		m.put("To scroll in this terminal, press ctrl+b then [. Use the mouse wheel, page up/down, or arrow keys, and press q to exit.", 
 			"이 터미널에서 스크롤하려면 ctrl+b를 누른 후 [를 누르세요. 마우스 휠, 페이지 업/다운 또는 화살표 키를 사용하고, q를 눌러 종료하세요.");
 		m.put("To scroll in this terminal, tap tmux [, use page up/down, or arrow keys, and tap tmux [ again to exit.", 
@@ -4919,6 +5018,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Toggle file tree", "파일 트리 전환");
 		m.put("Toggle fixed width font", "고정 폭 글꼴 토글");
 		m.put("Toggle full screen", "전체 화면 토글");
+		m.put("Toggle full width", "전체 너비 전환");
 		m.put("Toggle half screen", "반 화면 전환");
 		m.put("Toggle matched contents", "일치하는 내용 토글");
 		m.put("Toggle navigation", "탐색 토글");
@@ -5019,6 +5119,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Unable To Delete/Disable Right Now", "지금 삭제/비활성화할 수 없습니다");
 		m.put("Unable to apply change as otherwise you will not be able to manage this project", "이 변경을 적용할 수 없습니다. 그렇지 않으면 이 프로젝트를 관리할 수 없게 됩니다");
 		m.put("Unable to change password as you are authenticating via external system", "외부 시스템을 통해 인증 중이므로 비밀번호를 변경할 수 없습니다");
+		m.put("Unable to check branch protection", "브랜치 보호를 확인할 수 없습니다.");
 		m.put("Unable to comment on synthetic commit", "합성 커밋에 댓글을 달 수 없습니다");
 		m.put("Unable to connect to server", "서버에 연결할 수 없습니다");
 		m.put("Unable to create protected branch", "보호된 브랜치를 생성할 수 없습니다");
@@ -5084,9 +5185,11 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Unwatched. Click to watch", "관찰 취소됨. 클릭하여 관찰");
 		m.put("Up", "위로");
 		m.put("Update", "업데이트");
+		m.put("Update #{0}", "업데이트 #{0}");
 		m.put("Update Dependencies via Renovate", "Renovate를 통해 종속성 업데이트");
 		m.put("Update Source Branch", "소스 브랜치 업데이트");
 		m.put("Update body", "본문 업데이트");
+		m.put("Updates #{0} – #{1}", "업데이트 #{0} – #{1}");
 		m.put("Upload", "업로드");
 		m.put("Upload Access Token", "액세스 토큰 업로드");
 		m.put("Upload Access Token Secret", "액세스 토큰 비밀 업로드");
@@ -5122,6 +5225,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Use Default", "기본값 사용");
 		m.put("Use Default Boards", "기본 보드 사용");
 		m.put("Use Git in System Path", "시스템 경로에서 Git 사용");
+		m.put("Use Git to resolve this branch locally.", "Git을 사용하여 이 브랜치를 로컬에서 해결하세요.");
 		m.put("Use Hours And Minutes Only", "시간과 분만 사용");
 		m.put("Use Specified Git", "지정된 Git 사용");
 		m.put("Use Specified curl", "지정된 curl 사용");
@@ -5132,7 +5236,6 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Use default sidebar?", "기본 사이드바를 사용하시겠습니까?");
 		m.put("Use default storage class", "기본 스토리지 클래스 사용");
 		m.put("Use folder 'wiki'", "'wiki' 폴더 사용");
-		m.put("Use generated branch name", "생성된 브랜치 이름 사용");
 		m.put("Use generated title and description", "생성된 제목 및 설명 사용");
 		m.put("Use job token as user name so that ${productName} can know which build is ${permission.equals(\"write\")? \"deploying\": \"using\"} packages", 
 			"${productName}이 어떤 빌드가 ${permission.equals(\"write\")? \"배포\": \"사용\"} 중인지 알 수 있도록 사용자 이름으로 작업 토큰을 사용하세요");
@@ -5361,6 +5464,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("With Credential", "자격 증명 사용");
 		m.put("With current number of users ({0}), the subscription will be active until <b>{1}</b>", 
 			"현재 사용자 수 ({0})로 구독은 <b>{1}</b>까지 활성화됩니다");
+		m.put("With parents", "상위 항목 포함");
 		m.put("Work In Progress", "작업 진행 중");
 		m.put("Work in Maintenance Mode", "유지 관리 모드에서 작업");
 		m.put("Work in Progress", "작업 진행 중");
@@ -5401,11 +5505,15 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("You are not member of discord server", "디스코드 서버의 멤버가 아닙니다");
 		m.put("You are viewing a subset of all changes. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
 			"모든 변경 사항의 일부를 보고 있습니다. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">모든 변경 사항 보기</a>");
+		m.put("You are viewing selected updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
+			"선택한 업데이트를 보고 있습니다. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">모든 변경 사항 보기</a>");
 		m.put("You can also achieve this by adding a build docker image step to your CI/CD job and configuring the built-in registry login with an access token secret that has package write permissions", 
 			"CI/CD 작업에 빌드 도커 이미지 단계를 추가하고 패키지 쓰기 권한이 있는 액세스 토큰 비밀로 내장 레지스트리 로그인을 구성하여 이를 달성할 수 있습니다");
 		m.put("You can open this pull request. Merging is blocked until the reviewer requirement is met.", 
 			"이 풀 리퀘스트를 열 수 있습니다. 검토자 요구 사항이 충족될 때까지 병합이 차단됩니다.");
 		m.put("You can still create the pull request.", "그래도 풀 리퀘스트를 생성할 수 있습니다.");
+		m.put("You have <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.", 
+			"<a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>이 있습니다.");
 		m.put("You have unverified <a wicket:id=\"hasUnverifiedLink\">email addresses</a>", "확인되지 않은 <a wicket:id=\"hasUnverifiedLink\">이메일 주소</a>가 있습니다");
 		m.put("You may also drop file/image to the input box, or paste image from clipboard", "파일/이미지를 입력 상자에 드롭하거나 클립보드에서 이미지를 붙여넣을 수도 있습니다");
 		m.put("You may initialize the project by <a wicket:id=\"addFiles\" class=\"link-primary\">adding files</a>, <a wicket:id=\"setupBuildSpec\" class=\"link-primary\">setting up CI/CD</a>, or <a wicket:id=\"pushInstructions\" class=\"link-primary\">pushing an existing repository</a>", 
@@ -5481,6 +5589,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("curl Command Line", "curl 명령줄");
 		m.put("curl Path", "curl 경로");
 		m.put("default", "기본값");
+		m.put("delete all", "모두 삭제");
 		m.put("descending", "내림차순");
 		m.put("disabled", "비활성화됨");
 		m.put("does not have any value of", "어떤 값도 포함하지 않음");
@@ -5498,6 +5607,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("file", "파일");
 		m.put("files", "파일들");
 		m.put("files with ext \"{0}\"", "확장자가 \"{0}\"인 파일들");
+		m.put("find by code comment id", "코드 댓글 ID로 찾기");
 		m.put("find by id", "ID로 찾기");
 		m.put("find by number", "번호로 찾기");
 		m.put("for AI task automation", "AI 작업 자동화를 위해");
@@ -5650,6 +5760,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("{0} commits behind of base branch", "기본 브랜치보다 {0} 커밋 뒤처짐");
 		m.put("{0} day", "{0} 일");
 		m.put("{0} days", "{0} 일들");
+		m.put("{0} draft code comments or replies to publish", "{0}개의 초안 코드 댓글 또는 답글을 게시");
+		m.put("{0} drafts", "{0}개의 초안");
 		m.put("{0} edited {1}", "{0}이(가) {1}을(를) 수정함");
 		m.put("{0} files", "{0} 파일");
 		m.put("{0} forks", "{0} 포크");
@@ -5675,122 +5787,17 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("1 draft", "1개의 초안");
-		m.put("1 draft code comment or reply to publish", "1개의 초안 코드 댓글 또는 답글을 게시");
-		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs search the current project, then its parents, then global job secrets. The first authorized secret with the requested name is used. Build logs mask single-line secret values of at least <b>%d</b> characters.", 
-			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> 작업은 현재 프로젝트, 상위 프로젝트, 그리고 전역 작업 비밀을 순서대로 검색합니다. 요청된 이름과 일치하는 첫 번째 권한 있는 비밀이 사용됩니다. 빌드 로그는 최소 <b>%d</b>자 이상의 단일 행 비밀 값을 마스킹합니다.");
-		m.put("After pushing the resolved branches, retry the same stack rebase to update any skipped branches.", 
-			"해결된 브랜치를 푸시한 후, 동일한 스택 리베이스를 다시 시도하여 건너뛴 브랜치를 업데이트하세요.");
-		m.put("Agent Tokens", "에이전트 토큰");
-		m.put("Allow Insecure Registry", "비보안 레지스트리 허용");
-		m.put("Applicable Packages", "적용 가능한 패키지");
-		m.put("Browse files", "파일 탐색");
-		m.put("By default, the AI user considers mentions and comments on issues and pull requests where it has a role. Enable this to also consider comments on all issues and pull requests it watches. This may increase token usage. This setting does not affect standalone code comments.", 
-			"기본적으로 AI 사용자는 역할이 있는 이슈 및 풀 리퀘스트의 멘션과 댓글을 고려합니다. 이를 활성화하면 AI 사용자가 감시하는 모든 이슈 및 풀 리퀘스트의 댓글도 고려합니다. 이는 토큰 사용량을 증가시킬 수 있습니다. 이 설정은 독립적인 코드 댓글에는 영향을 미치지 않습니다.");
-		m.put("Comment on {0}", "{0}에 댓글 달기");
-		m.put("Comment only", "댓글만 달기");
-		m.put("Conflicts prevented a clean comparison. This diff may include changes from the target branch.", 
-			"충돌로 인해 깨끗한 비교가 불가능했습니다. 이 차이는 대상 브랜치의 변경 사항을 포함할 수 있습니다.");
-		m.put("Copy agent token", "에이전트 토큰 복사");
-		m.put("Copy this token now and set <tt>agentToken</tt> on the agent. The token will not be shown again.", 
-			"지금 이 토큰을 복사하고 에이전트에서 <tt>agentToken</tt>을 설정하세요. 이 토큰은 다시 표시되지 않습니다.");
-		m.put("Create pull request to merge \"{0}\" into \"{1}\"", "\"{0}\"을(를) \"{1}\"으로 병합하기 위한 풀 리퀘스트 생성");
-		m.put("Delete Unused", "사용되지 않는 항목 삭제");
-		m.put("Delete the drafts shown here and discard the note? This cannot be undone.", "여기에 표시된 초안을 삭제하고 메모를 폐기하시겠습니까? 이 작업은 되돌릴 수 없습니다.");
-		m.put("Delete the source branch after merging only if it belongs to the target project and the user has permission to delete it.", 
-			"소스 브랜치가 대상 프로젝트에 속하고 사용자가 이를 삭제할 권한이 있는 경우에만 병합 후 소스 브랜치를 삭제합니다.");
-		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. The <code>agentToken</code> property in <code>conf/agent.properties</code> already contains a new token.", 
-			"<a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> 또는 <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>를 다운로드하세요. <code>conf/agent.properties</code>의 <code>agentToken</code> 속성에는 이미 새 토큰이 포함되어 있습니다.");
-		m.put("Draft", "초안");
-		m.put("Drafts ({0})", "초안 ({0})");
-		m.put("Each agent requires a unique token. The token is marked as used when the agent first connects.", 
-			"각 에이전트는 고유한 토큰이 필요합니다. 에이전트가 처음 연결되면 토큰이 사용된 것으로 표시됩니다.");
-		m.put("Each click generates a new token for the <code>agentToken</code> environment variable in the Docker command.", 
-			"각 클릭은 Docker 명령의 <code>agentToken</code> 환경 변수에 대한 새 토큰을 생성합니다.");
-		m.put("Each time the rebase pauses, resolve the conflicts in the listed files, save your edits, and continue.", 
-			"리베이스가 일시 중지될 때마다 나열된 파일의 충돌을 해결하고, 편집 내용을 저장한 후 계속 진행하세요.");
-		m.put("Entire stack", "전체 스택");
-		m.put("Entire subtree", "전체 서브트리");
-		m.put("Everyone in this channel can see source snippets in pull request and code comment notifications.", 
-			"이 채널의 모든 사용자는 풀 리퀘스트 및 코드 댓글 알림에서 소스 스니펫을 볼 수 있습니다.");
-		m.put("For pull requests, this rule applies to the pull request submitter. For direct changes, it applies to the user changing the branch.", 
-			"풀 리퀘스트의 경우, 이 규칙은 풀 리퀘스트 제출자에게 적용됩니다. 직접 변경의 경우, 브랜치를 변경하는 사용자에게 적용됩니다.");
-		m.put("Full width", "전체 너비");
-		m.put("Generate Token", "토큰 생성");
-		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "생성된 토큰은 한 번만 표시됩니다. 이 패널을 닫기 전에 토큰을 저장하세요.");
-		m.put("In a clean working tree of <em wicket:id=\"srcRepoName\"></em>, use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to retry the same stack rebase. OneDev updates each branch as it succeeds. Cancelling keeps completed updates.", 
-			"<em wicket:id=\"srcRepoName\"></em>의 깨끗한 작업 트리에서 <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>를 사용하여 동일한 스택 리베이스를 다시 시도하세요. OneDev는 각 브랜치가 성공할 때마다 업데이트합니다. 취소하면 완료된 업데이트는 유지됩니다.");
-		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with a clean working tree. Use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to rebase the published commits. OneDev updates the source branch as soon as the rebase succeeds.", 
-			"<em wicket:id=\"srcRepoName\"></em>의 클론에서 깨끗한 작업 트리로 시작하세요. <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a>를 사용하여 게시된 커밋을 리베이스하세요. 리베이스가 성공하면 OneDev는 소스 브랜치를 업데이트합니다.");
-		m.put("Invalid source branch name", "잘못된 소스 브랜치 이름");
-		m.put("Invalid target branch name", "잘못된 대상 브랜치 이름");
-		m.put("Job secrets", "작업 비밀");
-		m.put("Last resolved by {0}", "{0}에 의해 마지막으로 해결됨");
-		m.put("Last unresolved by {0}", "{0}에 의해 마지막으로 미해결 상태로 남음");
-		m.put("Leave an optional note", "선택적으로 메모 남기기");
-		m.put("Next update", "다음 업데이트");
-		m.put("Notify Package Events", "패키지 이벤트 알림");
-		m.put("Optionally specify SSH root URL, which will be used to construct project clone url\nvia SSH protocol. Leave empty to derive from server url", 
-			"SSH 프로토콜을 통해 프로젝트 클론 URL을 구성하는 데 사용될 SSH 루트 URL을 선택적으로 지정하세요. 비워 두면 서버 URL에서 파생됩니다.\n");
-		m.put("PR #{0} ({1} onto {2})", "PR #{0} ({1}에서 {2}로)");
-		m.put("Preview changes from the target branch", "대상 브랜치의 변경 사항 미리 보기");
-		m.put("Previous update", "이전 업데이트");
-		m.put("Publish Drafts", "초안 게시");
-		m.put("Publish drafts", "초안 게시");
-		m.put("Rebase Source Branch", "소스 브랜치 리베이스");
-		m.put("Rebase all", "모두 리베이스");
-		m.put("Rebase entire stack", "전체 스택 리베이스");
-		m.put("Rebase {0}", "{0} 리베이스");
-		m.put("Rebase {0} and its descendants", "{0} 및 해당 하위 항목 리베이스");
-		m.put("Rebase {0} and its parents", "{0} 및 해당 상위 항목 리베이스");
-		m.put("Rebase {0} only", "{0}만 리베이스");
-		m.put("Rebase {0} onto {1}?", "{0}을(를) {1}에 리베이스하시겠습니까?");
-		m.put("Rebasing {0} onto {1}...", "{0}을(를) {1}에 리베이스 중...");
-		m.put("Regenerate Agent Token", "에이전트 토큰 재생성");
-		m.put("Regenerating the token will disconnect this agent. You will need to update the token on the agent. Continue?", 
-			"토큰을 재생성하면 이 에이전트가 연결 해제됩니다. 에이전트에서 토큰을 업데이트해야 합니다. 계속하시겠습니까?");
-		m.put("Reply on {0}", "{0}에 답글 달기");
-		m.put("Request changes", "변경 요청");
-		m.put("Resolve Conflicts", "충돌 해결");
-		m.put("Review decision", "검토 결정");
-		m.put("Save as Draft", "초안으로 저장");
-		m.put("Select range", "범위 선택");
-		m.put("Select the first update", "첫 번째 업데이트 선택");
-		m.put("Select the last update", "마지막 업데이트 선택");
-		m.put("Set <tt>registry.insecure=true</tt> for all tags pushed by this step. Use only on trusted networks, as this allows HTTP or unverified HTTPS. You may still need to configure the builder to pull base images and the client to trust the registry's token provider.", 
-			"이 단계에서 푸시된 모든 태그에 대해 <tt>registry.insecure=true</tt>를 설정하세요. 신뢰할 수 있는 네트워크에서만 사용하세요. 이는 HTTP 또는 검증되지 않은 HTTPS를 허용합니다. 기본 이미지를 가져오도록 빌더를 구성하고 클라이언트가 레지스트리의 토큰 제공자를 신뢰하도록 설정해야 할 수도 있습니다.");
-		m.put("Show commands to resolve conflicts", "충돌을 해결하는 명령 표시");
-		m.put("Single", "단일");
-		m.put("Skipping {0} because {1} could not be rebased", "{0}을(를) 건너뜁니다. {1}을(를) 리베이스할 수 없었습니다.");
-		m.put("Some stack branches could not be rebased. Completed updates were kept.", "일부 스택 브랜치를 리베이스할 수 없었습니다. 완료된 업데이트는 유지되었습니다.");
-		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open.\nExisting sessions will not be affected after changing this value.", 
-			"웹 UI 세션 타임아웃을 분 단위로 지정하세요. 브라우저가 열려 있는 동안 만료되지 않도록 하려면 비워 두세요.\n이 값을 변경한 후 기존 세션에는 영향을 미치지 않습니다.");
-		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
-			"큰 변경 사항을 서로 빌드하는 더 작은 풀 리퀘스트로 나누세요. 각각을 별도로 검토하고 순서대로 병합하세요.");
-		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
-			"스택 병합 및 스택 리베이스가 비활성화되었습니다. 각 풀 리퀘스트를 자체 대상 브랜치로 병합하거나 자동 병합할 수 있습니다.");
-		m.put("Stacked Pull Requests", "스택 풀 리퀘스트");
-		m.put("Stacked pull requests", "스택 풀 리퀘스트");
-		m.put("Subtree", "서브트리");
-		m.put("The merge plan changed. Review the changes before merging.", "병합 계획이 변경되었습니다. 병합 전에 변경 사항을 검토하세요.");
-		m.put("This PR only", "이 PR만");
-		m.put("This change is squashed/rebased onto \"{0}\" via a pull request", "이 변경 사항은 풀 리퀘스트를 통해 \"{0}\"에 스쿼시/리베이스되었습니다.");
-		m.put("To discard your edits and cancel the rebase, run <code>tod pr rebase --abort</code>.", 
-			"편집 내용을 폐기하고 리베이스를 취소하려면 <code>tod pr rebase --abort</code>를 실행하세요.");
-		m.put("Toggle full width", "전체 너비 전환");
-		m.put("Unable to check branch protection", "브랜치 보호를 확인할 수 없습니다.");
-		m.put("Update #{0}", "업데이트 #{0}");
-		m.put("Updates #{0} – #{1}", "업데이트 #{0} – #{1}");
-		m.put("Use Git to resolve this branch locally.", "Git을 사용하여 이 브랜치를 로컬에서 해결하세요.");
-		m.put("With parents", "상위 항목 포함");
-		m.put("You are viewing selected updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
-			"선택한 업데이트를 보고 있습니다. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">모든 변경 사항 보기</a>");
-		m.put("You have <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.", 
-			"<a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>이 있습니다.");
-		m.put("delete all", "모두 삭제");
-		m.put("find by code comment id", "코드 댓글 ID로 찾기");
-		m.put("{0} draft code comments or replies to publish", "{0}개의 초안 코드 댓글 또는 답글을 게시");
-		m.put("{0} drafts", "{0}개의 초안");
+		m.put("Create From", "생성 기준");
+		m.put("Create Issue Branch", "이슈 브랜치 생성");
+		m.put("Create Issue Branch First", "먼저 이슈 브랜치 생성");
+		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
+			"작업공간을 생성하려면 이슈 브랜치가 필요하지만, 이를 생성할 권한이 없습니다.");
+		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
+			"빌드를 트리거한 이슈에서 브랜치 이름을 생성합니다. Lite 모델이 <i>관리 / AI 설정</i>에서\n구성된 경우, 간결한 영어 접미사를 생성합니다.\n그렇지 않으면 이슈 제목이 직접 정규화됩니다.");
+		m.put("Generate from triggering issue", "트리거된 이슈에서 생성");
+		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
+			"잘못된 브랜치 접미사입니다. 공백이나 슬래시 없이 fix-login-error와 같은 이름을 사용하세요.");
+		m.put("Optional suffix", "선택적 접미사");
 	}
 		
 	@Override
