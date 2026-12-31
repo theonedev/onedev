@@ -11,9 +11,26 @@ import org.junit.jupiter.api.Test;
 
 import com.vladsch.flexmark.ast.Link;
 
+import io.onedev.server.web.component.markdown.SourcePositionTrackExtension;
+
 class DefaultMarkdownServiceTest {
 
 	private final MarkdownService service = new DefaultMarkdownService(null, Set.of(), Set.of(new CodeProcessor()));
+
+	@Test
+	void stripsUnapprovedDataAttributesAndPreservesSourcePositions() {
+		var renderer = new DefaultMarkdownService(null, Set.of(new SourcePositionTrackExtension()), Set.of());
+		var markdown = "Hello <span data-tippy-content='<b>tip</b>' data-tippy-allowhtml='true' "
+				+ "data-tippy-showoncreate='true' data-custom='value'>note</span>";
+		var html = Jsoup.parseBodyFragment(renderer.renderHtml(markdown, null, null, null));
+
+		var span = html.selectFirst("span");
+		assertEquals("note", span.text());
+		assertTrue(span.dataset().isEmpty());
+		var paragraph = html.selectFirst("p");
+		assertEquals("0", paragraph.attr("data-sourcestart"));
+		assertEquals(String.valueOf(markdown.length()), paragraph.attr("data-sourceend"));
+	}
 
 	@Test
 	void rendersFrontMatterAsATableWithoutAddingHeadings() {

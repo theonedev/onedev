@@ -4,7 +4,6 @@ import java.util.Collection;
 import java.util.regex.Matcher;
 
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Node;
@@ -29,26 +28,15 @@ public class HtmlUtils {
 			"longdesc", "maxlength", "media", "method", "multiple", "name", "nohref", "noshade", "nowrap", "prompt",
 			"readonly", "rel", "rev", "rows", "rowspan", "rules", "scope", "selected", "shape", "size", "span", "start",
 			"style", "summary", "tabindex", "target", "title", "type", "usemap", "valign", "value", "vspace", "width",
-			"itemprop", "class", "controls", "id"};
+			"itemprop", "class", "controls", "id", "data-sourcestart", "data-sourceend"};
 
 	private static final String[] SAFE_ANCHOR_SCHEMES = new String[] { "http", "https", "mailto", };
 
 	private static final Safelist whiteList;
 	
 	static {
-		whiteList = new Safelist() {
-
-			@Override
-			public boolean isSafeAttribute(String tagName, Element el, Attribute attr) {
-				if (attr.getKey().startsWith("data-"))
-					return true;
-				else
-					return super.isSafeAttribute(tagName, el, attr);
-			}
-
-		};
-
-		whiteList.addTags(SAFE_TAGS)
+		whiteList = new Safelist()
+				.addTags(SAFE_TAGS)
 				.addAttributes("a", "href", "title")
 				.addAttributes("img", "align", "alt", "height", "src", "title", "width")
 				.addAttributes("div", "itemscope", "itemtype")
