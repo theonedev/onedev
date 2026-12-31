@@ -91,9 +91,8 @@ test('WebSocket replacements subscribe newly rendered linked-issue badges', asyn
   await watchWebSocketUpdates(page);
 
   await api.json('get', '~api/tod/link-issues', { params: {
-    currentProject: project.name,
-    sourceReference: `#${issue.url.split('/').at(-1)}`,
-    targetReference: `#${linkedIssue.url.split('/').at(-1)}`,
+    sourceReference: issue.reference,
+    targetReference: linkedIssue.reference,
     linkName: 'Related',
   } });
   // The REST link endpoint stores the link without an issue-change event.

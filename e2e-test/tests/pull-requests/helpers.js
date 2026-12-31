@@ -67,11 +67,10 @@ export async function waitForPullRequestCommit(page, commitHash) {
   }, { timeout: reconciliationTimeout, message: `PR activities should include ${commitHash}` }).toBe(1);
 }
 
-export async function rebaseSourceBranch(page) {
+export async function rebaseSourceBranch(page, sourceBranch, targetBranch = 'main') {
   await page.reload();
-  await page.locator('.source-branch-outdated').getByRole('link', { name: 'update', exact: true }).click();
-  await page.getByRole('link', { name: 'Rebase', exact: true }).click();
-  await expect(page.getByText('You are rebasing source branch on top of target branch', { exact: true })).toBeVisible();
+  await page.locator('.source-branch-outdated').getByRole('link', { name: 'Rebase', exact: true }).click();
+  await expect(page.getByText(`Rebase ${sourceBranch} onto ${targetBranch}?`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await expect(page.getByText('Source branch updated successfully', { exact: true })).toBeVisible();
 }

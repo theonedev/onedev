@@ -47,7 +47,7 @@ test('branch-level approval resets for a new PR file and survives an unrelated r
     await approvePullRequest(reviewerPage, reviewer);
 
     const { commitHash: targetHead } = await api.putFile(project, 'release-notes.txt', 'New release notes\n');
-    await rebaseSourceBranch(page);
+    await rebaseSourceBranch(page, sourceBranch);
     const rebasedHead = await expectRebasedHead(api, project, sourceBranch, targetHead, 2);
     expect(rebasedHead).not.toBe(sourceHead);
     await waitForPullRequestCommit(page, rebasedHead);

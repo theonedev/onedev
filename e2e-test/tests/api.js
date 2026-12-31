@@ -71,8 +71,8 @@ export class FixturesApi {
         fields: { Type: 'Enhancement', Priority: 'Normal', ...fields } },
       ...(creator ? { headers: credentials(creator) } : {}),
     });
-    const issue = await this.json('get', `~api/issues/${id}`);
-    return { id, title, url: `${project.name}/~issues/${issue.number}` };
+    const { number } = await this.json('get', `~api/issues/${id}`);
+    return { id, title, reference: `${project.name}#${number}`, url: `${project.name}/~issues/${number}` };
   }
 
   async createIssueComment(issue, content) {

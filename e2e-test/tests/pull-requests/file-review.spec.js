@@ -42,7 +42,7 @@ test('required file approval survives an unrelated rebase and resets when a revi
 
   await waitForMergeButton(page);
   const { commitHash: targetHead } = await api.putFile(project, 'README.md', 'Updated project notes\n');
-  await rebaseSourceBranch(page);
+  await rebaseSourceBranch(page, sourceBranch);
   const rebasedHead = await expectRebasedHead(api, project, sourceBranch, targetHead, 2);
   expect(rebasedHead).not.toBe(originalSourceHead);
   await waitForPullRequestCommit(page, rebasedHead);
