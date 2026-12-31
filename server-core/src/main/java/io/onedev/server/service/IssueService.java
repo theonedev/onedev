@@ -107,8 +107,17 @@ public interface IssueService extends EntityService<Issue> {
 
 	List<Issue> query(User submitter, Date fromDate, Date toDate);
 
-	String suggestBranch(Issue issue);
-	
-	String ensureBranch(Subject subject, Issue issue);
+	String suggestBranchSuffix(Issue issue);
+
+	default String suggestBranch(Issue issue) {
+		return issue.getBranchName(suggestBranchSuffix(issue));
+	}
+
+	default String ensureBranch(Subject subject, Issue issue, @Nullable String baseRevision) {
+		return ensureBranch(subject, issue, baseRevision, null);
+	}
+
+	/** A null suffix requests a generated name. An empty suffix uses just the prefix and issue number. */
+	String ensureBranch(Subject subject, Issue issue, @Nullable String baseRevision, @Nullable String suffix);
 	
 }

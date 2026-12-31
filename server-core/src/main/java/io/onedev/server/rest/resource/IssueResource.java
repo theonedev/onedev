@@ -526,12 +526,14 @@ public class IssueResource {
 		return url;
     }
 
-	@Api(order=1575)
+	@Api(order=1575, description="Create the issue branch or return its name unchanged if it already exists.")
 	@Path("/{issueId}/branch")
 	@POST
-	public String createBranch(@PathParam("issueId") Long issueId) {
+	public String createBranch(@PathParam("issueId") Long issueId,
+			@QueryParam("from") @Api(example="develop", description="Branch, tag, or commit to start from. "
+					+ "If omitted, use the issue's commit or build when available, otherwise the project's default branch.") String from) {
 		Issue issue = issueService.load(issueId);
-		return issueService.ensureBranch(SecurityUtils.getSubject(), issue);
+		return issueService.ensureBranch(SecurityUtils.getSubject(), issue, from);
 	}
 	
 	@Api(order=1600)

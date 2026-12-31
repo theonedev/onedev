@@ -729,12 +729,9 @@ public class TodResource {
     @Path("/ensure-issue-branch") 
     @POST
     public String ensureIssueBranch(
-                @QueryParam("reference") @NotNull String issueReference) {
-        var subject = SecurityUtils.getSubject();
-
-        var issue = getIssue(issueReference);
-
-        return issueService.ensureBranch(subject, issue);
+                @QueryParam("reference") @NotNull String issueReference,
+                @QueryParam("baseRevision") @Nullable String baseRevision) {
+        return issueService.ensureBranch(SecurityUtils.getSubject(), getIssue(issueReference), baseRevision);
     }
 
     @Path("/link-issues")

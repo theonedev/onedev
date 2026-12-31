@@ -62,6 +62,7 @@ import jakarta.validation.ValidationException;
 
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -1483,6 +1484,29 @@ public class Issue extends ProjectBelonging implements AttachmentStorageSupport 
 				branchOptional = Optional.empty();
 		}
 		return branchOptional.orElse(null);
+	}
+
+	public void cacheBranch(String branch) {
+		branchOptional = Optional.of(branch);
+	}
+
+	public String getBranchName(@Nullable String suffix) {
+		var prefix = getProject().findIssueBranchPrefix();
+		var name = (prefix != null ? prefix + "/" : "") + "issue-" + getNumber();
+		return StringUtils.isNotEmpty(suffix) ? name + "-" + suffix : name;
+	}
+
+	public boolean isValidBranchSuffix(String suffix) {
+		return !suffix.contains("/") && Repository.isValidRefName(GitUtils.branch2ref(getBranchName(suffix)));
+	}
+
+	@Nullable
+	public String getBranchBaseRevision() {
+		var commitId = getFieldCommitId();
+		if (commitId != null && getProject().getRevCommit(commitId, false) != null)
+			return commitId.name();
+		var defaultBranch = getProject().getDefaultBranch();
+		return defaultBranch != null ? GitUtils.branch2ref(defaultBranch) : null;
 	}
 
 	@Nullable

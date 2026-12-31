@@ -4,8 +4,10 @@ import java.io.File;
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
+import io.onedev.server.model.support.build.JobSecret;
 import jakarta.validation.constraints.NotNull;
 
 import org.eclipse.jgit.lib.Repository;
@@ -20,8 +22,8 @@ import io.onedev.server.annotation.ChoiceProvider;
 import io.onedev.server.annotation.Editable;
 import io.onedev.server.annotation.Interpolative;
 import io.onedev.server.buildspec.BuildSpec;
+import io.onedev.server.buildspec.step.branchnameprovider.BranchNameFromTriggeringIssue;
 import io.onedev.server.buildspec.step.branchnameprovider.BranchNameProvider;
-import io.onedev.server.buildspec.step.branchnameprovider.GeneratedBranchName;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.git.service.RefFacade;
@@ -30,15 +32,17 @@ import io.onedev.server.persistence.SessionService;
 import io.onedev.server.service.BuildService;
 import io.onedev.server.web.util.SuggestionUtils;
 
+import static java.util.Objects.requireNonNull;
+
 @Editable(name="Create Branch", order=280)
 public class CreateBranchStep extends ServerSideStep {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
 	
-	private BranchNameProvider branchNameProvider = new GeneratedBranchName();
+	private BranchNameProvider branchNameProvider = new BranchNameFromTriggeringIssue();
 	
-	private String branchRevision;
+	private String createFrom;
 	
 	private String accessTokenSecret;
 	
@@ -55,12 +59,12 @@ public class CreateBranchStep extends ServerSideStep {
 	@Editable(order=1100, placeholder = "Build Commit", description="Optionally specify revision " +
 			"to create branch from. Leave empty to create from build commit")
 	@Interpolative(variableSuggester="suggestVariables", literalSuggester="suggestRevisions")
-	public String getBranchRevision() {
-		return branchRevision;
+	public String getCreateFrom() {
+		return createFrom;
 	}
 
-	public void setBranchRevision(String branchRevision) {
-		this.branchRevision = branchRevision;
+	public void setCreateFrom(String createFrom) {
+		this.createFrom = createFrom;
 	}
 
 	@SuppressWarnings("unused")
@@ -90,8 +94,8 @@ public class CreateBranchStep extends ServerSideStep {
 
 	@SuppressWarnings("unused")
 	private static List<String> getAccessTokenSecretChoices() {
-		return Project.get().getHierarchyJobSecrets()
-				.stream().map(it->it.getName()).collect(Collectors.toList());
+		return requireNonNull(Project.get()).getHierarchyJobSecrets()
+				.stream().map(JobSecret::getName).collect(Collectors.toList());
 	}
 
 	@Override
@@ -111,10 +115,10 @@ public class CreateBranchStep extends ServerSideStep {
 				if (branchRef != null) {
 					logger.warning("Branch '" + branchName + "' already exists");
 				} else {
-					String branchRevision = getBranchRevision();
-					if (branchRevision == null)
-						branchRevision = build.getCommitHash();
-					OneDev.getInstance(GitService.class).createBranch(project, branchName, branchRevision);
+					String revision = getCreateFrom();
+					if (revision == null)
+						revision = build.getCommitHash();
+					OneDev.getInstance(GitService.class).createBranch(project, branchName, revision);
 				}
 			} else {
 				logger.error("This build is not authorized to create branch '" + branchName + "'");

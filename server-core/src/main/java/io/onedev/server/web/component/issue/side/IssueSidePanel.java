@@ -46,13 +46,13 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.PropertyModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.eclipse.jgit.lib.ObjectId;
 
 import com.google.common.collect.Lists;
 
-import io.onedev.commons.utils.ExplicitException;
-import io.onedev.server.OneDev;
 import io.onedev.server.buildspecmodel.inputspec.Input;
 import io.onedev.server.entityreference.EntityReference;
+import io.onedev.server.git.GitUtils;
 import io.onedev.server.model.AbstractEntity;
 import io.onedev.server.model.Issue;
 import io.onedev.server.model.IssueVote;
@@ -84,14 +84,16 @@ import io.onedev.server.web.component.branch.BranchLink;
 import io.onedev.server.web.component.entity.reference.EntityReferencePanel;
 import io.onedev.server.web.component.entity.watches.EntityWatchesPanel;
 import io.onedev.server.web.component.floating.FloatingPanel;
+import io.onedev.server.web.component.issue.branch.CreateIssueBranchPanel;
 import io.onedev.server.web.component.issue.fieldvalues.FieldValuesPanel;
 import io.onedev.server.web.component.issue.statestats.StateStatsBar;
-import io.onedev.server.web.component.issue.workspaces.IssueWorkspacesLink;
 import io.onedev.server.web.component.iteration.IterationStatusLabel;
 import io.onedev.server.web.component.iteration.choice.AbstractIterationChoiceProvider;
 import io.onedev.server.web.component.iteration.choice.IterationChoiceResourceReference;
 import io.onedev.server.web.component.link.DropdownLink;
 import io.onedev.server.web.component.link.ViewStateAwarePageLink;
+import io.onedev.server.web.component.modal.ModalLink;
+import io.onedev.server.web.component.modal.ModalPanel;
 import io.onedev.server.web.component.modal.confirm.ConfirmModalPanel;
 import io.onedev.server.web.component.project.selector.ProjectSelector;
 import io.onedev.server.web.component.select2.Response;
@@ -100,6 +102,7 @@ import io.onedev.server.web.component.select2.SelectToActChoice;
 import io.onedev.server.web.component.user.ident.Mode;
 import io.onedev.server.web.component.user.ident.UserIdentPanel;
 import io.onedev.server.web.component.user.list.SimpleUserListLink;
+import io.onedev.server.web.component.workspace.speclist.WorkspaceSpecListPanel;
 import io.onedev.server.web.page.base.BasePage;
 import io.onedev.server.web.page.project.issues.detail.IssueActivitiesPage;
 import io.onedev.server.web.page.project.issues.iteration.IterationIssuesPage;
@@ -111,6 +114,21 @@ public abstract class IssueSidePanel extends Panel {
 	
 	@Inject
 	private IssueService issueService;
+
+	@Inject
+	private IssueWatchService watchService;
+
+	@Inject
+	private IssueChangeService changeService;
+
+	@Inject
+	private IssueVoteService voteService;
+
+	@Inject
+	private TransactionService transactionService;
+
+	@Inject
+	private ProjectService projectService;
 
 	private boolean confidential;
 	
@@ -129,11 +147,45 @@ public abstract class IssueSidePanel extends Panel {
 		addOrReplace(newBranchContainer());
 		addOrReplace(newVotesContainer());
 		addOrReplace(new Label("workspaceCount", getIssue().getWorkspaces().size()));
-		addOrReplace(new IssueWorkspacesLink("workspaces") {
+		addOrReplace(new DropdownLink("workspaces") {
 
 			@Override
-			protected Issue getIssue() {
-				return IssueSidePanel.this.getIssue();
+			protected Component newContent(String id, FloatingPanel dropdown) {
+				return new WorkspaceSpecListPanel(id) {
+
+					@Override
+					protected Project getProject() {
+						return IssueSidePanel.this.getProject();
+					}
+
+					@Override
+					protected Issue getIssue() {
+						return IssueSidePanel.this.getIssue();
+					}
+
+					@Override
+					protected String getBranch() {
+						return getIssue().getBranch();
+					}
+
+					@Override
+					protected ObjectId getCommitId() {
+						return getProject().getObjectId(GitUtils.branch2ref(getBranch()), true);
+					}
+
+					@Override
+					protected boolean isOnInfoVisible() {
+						return false;
+					}
+
+				};
+			}
+
+			@Override
+			protected void onConfigure() {
+				super.onConfigure();
+				setVisible(!getProject().getHierarchyWorkspaceSpecs().isEmpty()
+						&& getProject().canCreateWorkspace(SecurityUtils.getSubject()));
 			}
 
 		});
@@ -147,12 +199,12 @@ public abstract class IssueSidePanel extends Panel {
 
 			@Override
 			protected void onSaveWatch(EntityWatch watch) {
-				OneDev.getInstance(IssueWatchService.class).createOrUpdate((IssueWatch) watch);
+				watchService.createOrUpdate((IssueWatch) watch);
 			}
 
 			@Override
 			protected void onDeleteWatch(EntityWatch watch) {
-				OneDev.getInstance(IssueWatchService.class).delete((IssueWatch) watch);
+				watchService.delete((IssueWatch) watch);
 			}
 
 			@Override
@@ -286,7 +338,7 @@ public abstract class IssueSidePanel extends Panel {
 			@Override
 			protected void onUpdate(AjaxRequestTarget target) {
 				var user = SecurityUtils.getUser();
-				OneDev.getInstance(IssueChangeService.class).changeConfidential(user, getIssue(), confidential);
+				changeService.changeConfidential(user, getIssue(), confidential);
 				setResponsePage(getPage());
 			}
 			
@@ -367,7 +419,7 @@ public abstract class IssueSidePanel extends Panel {
 					@Override
 					public void onClick(AjaxRequestTarget target) {
 						var user = SecurityUtils.getUser();
-						getIssueChangeService().removeSchedule(user, getIssue(), item.getModelObject());
+						changeService.removeSchedule(user, getIssue(), item.getModelObject());
 						notifyIssueChange(target, getIssue());
 					}
 
@@ -426,7 +478,7 @@ public abstract class IssueSidePanel extends Panel {
 
 			@Override
 			protected void onSelect(AjaxRequestTarget target, Iteration iteration) {
-				getIssueChangeService().addSchedule(SecurityUtils.getUser(), getIssue(), iteration);
+				changeService.addSchedule(SecurityUtils.getUser(), getIssue(), iteration);
 				notifyIssueChange(target, getIssue());
 			}
 
@@ -437,7 +489,7 @@ public abstract class IssueSidePanel extends Panel {
 
 	private Component newBranchContainer() {
 		String branch = getIssue().getBranch();
-		boolean canCreate = branch == null && canCreateAssociatedBranch();
+		boolean canCreate = branch == null && CreateIssueBranchPanel.canCreateBranch(getIssue());
 		WebMarkupContainer container = new WebMarkupContainer("branch") {
 
 			@Override
@@ -454,42 +506,26 @@ public abstract class IssueSidePanel extends Panel {
 			container.add(new WebMarkupContainer("link").setVisible(false));
 		}
 
-		AjaxLink<Void> createLink = new AjaxLink<Void>("create") {
+		container.add(new ModalLink("create") {
 
 			@Override
-			protected void updateAjaxAttributes(AjaxRequestAttributes attributes) {
-				super.updateAjaxAttributes(attributes);
-				attributes.getAjaxCallListeners().add(new AttachAjaxIndicatorListener(false));
+			protected Component newContent(String id, ModalPanel modal) {
+				return new CreateIssueBranchPanel(id, modal, LoadableDetachableModel.of(IssueSidePanel.this::getIssue),
+						_T("Create Issue Branch")) {
+
+					@Override
+					protected void onBranchCreated(AjaxRequestTarget target, String branch) {
+						getSession().success(MessageFormat.format(_T("Branch \"{0}\" created"), branch));
+						target.add(IssueSidePanel.this);
+						IssueSidePanel.this.onBranchCreated(target);
+					}
+
+				};
 			}
 
-			@Override
-			protected void onConfigure() {
-				super.onConfigure();
-				setVisible(canCreate);
-			}
-
-			@Override
-			public void onClick(AjaxRequestTarget target) {
-				try {
-					var branch = issueService.ensureBranch(SecurityUtils.getSubject(), getIssue());
-					getSession().success(MessageFormat.format(_T("Branch \"{0}\" created"), branch));
-				} catch (ExplicitException e) {
-					getSession().error(e.getMessage());
-				}
-				target.add(IssueSidePanel.this);
-				onBranchCreated(target);
-			}
-
-		};
-		container.add(createLink);
+		}.setVisible(canCreate));
 
 		return container;
-	}
-
-	private boolean canCreateAssociatedBranch() {
-		String prefix = getProject().findIssueBranchPrefix();
-		String branchName = (prefix != null ? prefix + "/" : "") + "issue-" + getIssue().getNumber();
-		return SecurityUtils.canCreateBranch(getProject(), branchName);
 	}
 
 	private List<IssueVote> getSortedVotes() {
@@ -589,12 +625,12 @@ public abstract class IssueSidePanel extends Panel {
 						vote.setIssue(getIssue());
 						vote.setUser(SecurityUtils.getAuthUser());
 						vote.setDate(new Date());
-						OneDev.getInstance(IssueVoteService.class).create(vote);
+						voteService.create(vote);
 						getIssue().getVotes().add(vote);
 						target.add(watchesContainer);
 					} else {
 						getIssue().getVotes().remove(vote);
-						OneDev.getInstance(IssueVoteService.class).delete(vote);
+						voteService.delete(vote);
 					}
 					target.add(container);
 				} else {
@@ -669,7 +705,7 @@ public abstract class IssueSidePanel extends Panel {
 					
 					@Override
 					public void onClick(AjaxRequestTarget target) {
-						OneDev.getInstance(TransactionService.class).run(() -> {
+						transactionService.run(() -> {
 							getIssue().getExternalParticipants().remove(item.getModelObject());
 						});		
 						target.add(container);
@@ -685,11 +721,7 @@ public abstract class IssueSidePanel extends Panel {
 	private Project getProject() {
 		return getIssue().getProject();
 	}
-	
-	private IssueChangeService getIssueChangeService() {
-		return OneDev.getInstance(IssueChangeService.class);
-	}
-	
+
 	@Override
 	public void renderHead(IHeaderResponse response) {
 		super.renderHead(response);
@@ -706,7 +738,7 @@ public abstract class IssueSidePanel extends Panel {
 					@Override
 					protected List<Project> load() {
 						Collection<Project> collection = SecurityUtils.getAuthorizedProjects(new AccessProject());
-						ProjectCache cache = OneDev.getInstance(ProjectService.class).cloneCache();
+						ProjectCache cache = projectService.cloneCache();
 
 						CollectionUtils.filter(collection, new Predicate<Project>() {
 
@@ -734,7 +766,7 @@ public abstract class IssueSidePanel extends Panel {
 						new ConfirmModalPanel(target) {
 
 							private Project getTargetProject() {
-								return OneDev.getInstance(ProjectService.class).load(projectId);
+								return projectService.load(projectId);
 							}
 
 							@Override

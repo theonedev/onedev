@@ -239,6 +239,11 @@ public abstract class RevisionSelector extends Panel {
 	protected String getRevisionUrl(String revision) {
 		return null;
 	}
+
+	@Nullable
+	protected String getSuggestedCommit() {
+		return null;
+	}
 	
 	private List<String> getItemValues(String revInput, int count) {
 		List<String> itemValues = new ArrayList<>();
@@ -279,10 +284,10 @@ public abstract class RevisionSelector extends Panel {
 				}
 			}
 		} else {
-			if (refs.size() > count)
-				itemValues.addAll(refs.subList(0, count));
-			else
-				itemValues.addAll(refs);
+			var suggestedCommit = getSuggestedCommit();
+			if (branchesActive && suggestedCommit != null)
+				itemValues.add(COMMIT_FLAG + suggestedCommit);
+			itemValues.addAll(refs.subList(0, Math.min(refs.size(), count - itemValues.size())));
 		}
 		return itemValues;
 	}
@@ -360,8 +365,8 @@ public abstract class RevisionSelector extends Panel {
 		
 		String icon;
 		if (itemValue.startsWith(COMMIT_FLAG)) {
-			link.add(new Label("label", ref));
-			icon = "commit";
+			link.add(new Label("label", ref.equals(getSuggestedCommit()) ? GitUtils.abbreviateSHA(ref) : ref));
+			icon = ref.equals(revision) ? "tick" : "commit";
 		} else if (itemValue.startsWith(ADD_FLAG)) {
 			String label;
 			if (branchesActive) {

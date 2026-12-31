@@ -37,7 +37,6 @@ import org.apache.shiro.authz.UnauthorizedException;
 import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
-import org.eclipse.jgit.revwalk.RevCommit;
 import io.onedev.server.persistence.dao.Order;
 import io.onedev.server.persistence.dao.Restrictions;
 import org.hibernate.query.Query;
@@ -1398,9 +1397,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 
 	@Sessional
 	@Override
-	public String suggestBranch(Issue issue) {
-		String prefix = issue.getProject().findIssueBranchPrefix();
-		String prefixWithSlash = prefix != null ? prefix + "/" : "";
+	public String suggestBranchSuffix(Issue issue) {
 		var chatModel = settingService.getAiSetting().getLiteModel();
 		if (chatModel != null) {
 			var systemMessage = new SystemMessage("""
@@ -1412,8 +1409,8 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 					var userMessage = new UserMessage(issue.getTitle());
 					var response = chatModel.chat(systemMessage, userMessage).aiMessage().text();
 					response = StringUtils.trimToNull(response);
-					if (response != null && Repository.isValidRefName(GitUtils.branch2ref(response)))
-						return prefixWithSlash + "issue-" + issue.getNumber() + "-" + response;
+					if (response != null && !response.contains("/") && Repository.isValidRefName(GitUtils.branch2ref(response)))
+						return response;
 				} catch (Exception e) {
 					logger.warn("Error calling AI model to get normalized title for branch: {}", e);
 					break;
@@ -1422,45 +1419,48 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 		}
 
 		var normalizedTitle = GitUtils.normalizeForBranch(issue.getTitle());
-		if (normalizedTitle != null) {
-			normalizedTitle = StringUtils.stripEnd(StringUtils.abbreviate(normalizedTitle, "", MAX_BRANCH_TITLE_LENGTH), "-");
-			return prefixWithSlash + "issue-" + issue.getNumber() + "-" + normalizedTitle;
-		} else {
-			return prefixWithSlash + "issue-" + issue.getNumber();
-		}
+		if (normalizedTitle != null)
+			return StringUtils.stripEnd(StringUtils.abbreviate(normalizedTitle, "", MAX_BRANCH_TITLE_LENGTH), "-");
+		else
+			return "";
 	}
 
 	@Sessional
 	@Override
-	public String ensureBranch(Subject subject, Issue issue) {
+	public String ensureBranch(Subject subject, Issue issue, @Nullable String baseRevision, @Nullable String suffix) {
 		if (issue.getBranch() != null)
 			return issue.getBranch();
 
 		Project project = issue.getProject();
-		String suggestedBranch = suggestBranch(issue);
+		if (suffix == null)
+			suffix = suggestBranchSuffix(issue);
+		if (!issue.isValidBranchSuffix(suffix))
+			throw new NotAcceptableException("Invalid issue branch name");
 
-		if (!SecurityUtils.canCreateBranch(subject, project, suggestedBranch))
-			throw new UnauthorizedException("No permission to create branch: " + suggestedBranch);
+		var branchName = issue.getBranchName(suffix);
+		if (!SecurityUtils.canCreateBranch(subject, project, branchName))
+			throw new UnauthorizedException("No permission to create branch: " + branchName);
 
-		if (project.getBranchRef(suggestedBranch) != null) {
-			throw new NotAcceptableException(MessageFormat.format("Branch \"{0}\" already exists", suggestedBranch));
-		} else {
-			RevCommit commit = null;
-			if (issue.getFieldCommitId() != null)
-				commit = project.getRevCommit(issue.getFieldCommitId(), false);
-			if (commit == null) {
-				String defaultBranch = project.getDefaultBranch();
-				if (defaultBranch == null) 
-					throw new NotAcceptableException("Default branch is not available");
-				else 
-					commit = project.getRevCommit(defaultBranch, true);	
-			}		
-			if (!project.isCommitSignatureRequirementSatisfied(SecurityUtils.getUser(subject), suggestedBranch, commit)) {
-				throw new NotAcceptableException("Valid signature required for head commit of this branch per branch protection rule");
-			} else {
-				gitService.createBranch(project, suggestedBranch, commit.name());
-				return suggestedBranch;
-			}
+		var conflict = gitService.findBranchConflict(project, branchName);
+		if (conflict != null) {
+			if (conflict.equals(branchName))
+				throw new NotAcceptableException(MessageFormat.format("Branch \"{0}\" already exists", branchName));
+			if (branchName.startsWith(conflict + "/"))
+				throw new NotAcceptableException(MessageFormat.format(
+						"Existing branch \"{0}\" conflicts with the issue branch prefix. "
+								+ "Choose a different prefix in Project Settings / Issue / Branch Prefix.", conflict));
+			throw new NotAcceptableException(MessageFormat.format(
+					"Branch \"{0}\" conflicts with existing branch \"{1}\". Choose a different suffix.", branchName, conflict));
 		}
+		if (baseRevision == null)
+			baseRevision = issue.getBranchBaseRevision();
+		if (baseRevision == null)
+			throw new NotAcceptableException("Default branch is not available");
+		var commit = project.getRevCommit(baseRevision, true);
+		if (!project.isCommitSignatureRequirementSatisfied(SecurityUtils.getUser(subject), branchName, commit))
+			throw new NotAcceptableException("Valid signature required for head commit of this branch per branch protection rule");
+		gitService.createBranch(project, branchName, commit.name());
+		issue.cacheBranch(branchName);
+		return branchName;
 	}
 }

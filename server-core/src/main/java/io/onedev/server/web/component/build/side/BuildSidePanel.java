@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.inject.Inject;
 import org.apache.wicket.Component;
 import org.apache.wicket.behavior.AttributeAppender;
 import org.apache.wicket.core.request.handler.IPartialPageRequestHandler;
@@ -30,7 +31,6 @@ import org.eclipse.jgit.lib.FileMode;
 
 import com.google.common.collect.Sets;
 
-import io.onedev.server.OneDev;
 import io.onedev.server.buildspec.BuildSpec;
 import io.onedev.server.buildspec.job.Job;
 import io.onedev.server.buildspecmodel.inputspec.Input;
@@ -66,6 +66,9 @@ import io.onedev.server.web.page.project.pullrequests.detail.activities.PullRequ
 import io.onedev.server.web.util.editbean.LabelsBean;
 
 public abstract class BuildSidePanel extends Panel {
+
+	@Inject
+	private BuildLabelService labelService;
 
 	public BuildSidePanel(String id) {
 		super(id);
@@ -365,7 +368,7 @@ public abstract class BuildSidePanel extends Panel {
 				@Override
 				protected void onUpdated(IPartialPageRequestHandler handler, Serializable bean, String propertyName) {
 					LabelsBean labelsBean = (LabelsBean) bean;
-					OneDev.getInstance(BuildLabelService.class).sync(getBuild(), labelsBean.getLabels());
+					labelService.sync(getBuild(), labelsBean.getLabels());
 					handler.add(labelsContainer);
 				}
 				

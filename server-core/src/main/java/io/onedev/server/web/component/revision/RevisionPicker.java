@@ -46,6 +46,11 @@ public abstract class RevisionPicker extends DropdownLink {
 	protected Component newContent(String id, FloatingPanel dropdown) {
 		if (projectModel.getObject() != null) {
 			return new RevisionSelector(id, projectModel, revision, canCreateRef) {
+
+				@Override
+				protected String getSuggestedCommit() {
+					return RevisionPicker.this.getSuggestedCommit();
+				}
 	
 				@Override
 				protected void onSelect(AjaxRequestTarget target, String revision) {
@@ -131,6 +136,11 @@ public abstract class RevisionPicker extends DropdownLink {
 	}
 
 	protected abstract void onSelect(AjaxRequestTarget target, String revision);
+
+	@Nullable
+	protected String getSuggestedCommit() {
+		return null;
+	}
 	
 	@Nullable
 	protected String getRevisionUrl(String revision) {

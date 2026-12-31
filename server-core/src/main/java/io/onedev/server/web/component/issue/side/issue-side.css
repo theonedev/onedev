@@ -64,6 +64,15 @@
 .issue-side>.branch>.body>a.text-truncate {
 	min-width: 0;
 }
+.issue-branch-name .input-group-prepend {
+	max-width: 55%;
+}
+.issue-branch-name .input-group-text {
+	min-width: 0;
+}
+.issue-branch-name:has(input:not(:placeholder-shown)) .input-group-text::after {
+	content: "-";
+}
 
 .issue-side>.links .state {
 	border-bottom: 2px dotted transparent;

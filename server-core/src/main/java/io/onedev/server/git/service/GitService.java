@@ -41,6 +41,10 @@ public interface GitService {
 	List<RevCommit> getCommits(Project project, List<ObjectId> revIds);
 	
 	int getMode(Project project, ObjectId revId, String path);
+
+	/** Returns an existing branch with the same name, a parent path, or a child path. */
+	@Nullable
+	String findBranchConflict(Project project, String branchName);
 	
 	ObjectId createBranch(Project project, String branchName, String branchRevision);
 	

@@ -250,6 +250,20 @@ public class DefaultGitService implements GitService, Serializable {
 		});
 	}
 
+	@Override
+	public String findBranchConflict(Project project, String branchName) {
+		var projectId = project.getId();
+		return runOnProjectServer(projectId, () -> {
+			var refs = getRepository(projectId).getRefDatabase();
+			var refName = GitUtils.branch2ref(branchName);
+			if (refs.exactRef(refName) != null)
+				return branchName;
+			if (refs.isNameConflicting(refName))
+				return refs.getConflictingNames(refName).stream().findFirst().map(GitUtils::ref2branch).orElse(null);
+			return null;
+		});
+	}
+
 	@Sessional
 	@Override
 	public ObjectId createBranch(Project project, String branchName, String branchRevision) {

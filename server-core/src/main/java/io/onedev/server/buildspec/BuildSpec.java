@@ -3026,4 +3026,25 @@ public class BuildSpec implements Serializable, Validatable {
 		});
 	}
 
+	@SuppressWarnings("unused")
+	private void migrate61(VersionedYamlDoc doc, Stack<Integer> versions) {
+		migrateSteps(doc, versions, stepsNode -> {
+			for (var stepNodeItem : stepsNode.getValue()) {
+				var stepNode = (MappingNode) stepNodeItem;
+				if ("CreateBranchStep".equals(getStepType(stepNode))) {
+					for (var tuple : stepNode.getValue()) {
+						var keyNode = (ScalarNode) tuple.getKeyNode();
+						if (keyNode.getValue().equals("branchRevision")) {
+							keyNode.setValue("createFrom");
+						} else if (keyNode.getValue().equals("branchNameProvider")) {
+							var typeNode = getScalarProperty((MappingNode) tuple.getValueNode(), "type");
+							if (typeNode.getValue().equals("GeneratedBranchName"))
+								typeNode.setValue("BranchNameFromTriggeringIssue");
+						}
+					}
+				}
+			}
+		});
+	}
+
 }

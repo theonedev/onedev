@@ -1,0 +1,29 @@
+<wicket:panel>
+	<form wicket:id="form">
+		<div class="modal-header">
+			<h5 wicket:id="title" class="modal-title"></h5>
+			<button wicket:id="close" type="button" class="close"><wicket:svg href="times" class="icon"/></button>
+		</div>
+		<div class="modal-body">
+			<div wicket:id="feedback"></div>
+			<div class="form-group">
+				<label wicket:for="suffix" class="control-label"><wicket:t>Branch Name</wicket:t></label>
+				<div class="input-group issue-branch-name">
+					<div class="input-group-prepend">
+						<span class="input-group-text"><span wicket:id="prefix" class="text-truncate"></span></span>
+					</div>
+					<input wicket:id="suffix" type="text" class="form-control" autocomplete="off" spellcheck="false">
+				</div>
+				<div wicket:id="suffixFeedback"></div>
+			</div>
+			<div class="form-group mb-0">
+				<label class="control-label d-block"><wicket:t>Create From</wicket:t> <span class="text-danger">*</span></label>
+				<a wicket:id="revision" class="btn btn-outline-secondary mw-100 text-truncate"></a>
+			</div>
+		</div>
+		<div class="modal-footer">
+			<button wicket:id="create" type="submit" class="btn btn-primary"><wicket:t>Create</wicket:t></button>
+			<button wicket:id="cancel" type="button" class="btn btn-secondary"><wicket:t>Cancel</wicket:t></button>
+		</div>
+	</form>
+</wicket:panel>
