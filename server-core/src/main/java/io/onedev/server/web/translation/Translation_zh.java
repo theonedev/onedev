@@ -83,6 +83,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("6 Months", "6 个月");
 		m.put("6-digits passcode", "6 位数代码");
 		m.put("7 days", "7 天");
+		m.put("<a href=\"/~administration/settings/decision-model\" target=\"_blank\">Set up a decision model</a> to mark the most likely definition", 
+			"<a href=\"/~administration/settings/decision-model\" target=\"_blank\">设置决策模型</a>以标记最可能的定义");
 		m.put("<a href=\"/~administration/settings/lite-ai-model\" target=\"_blank\">Set up AI</a> to mark the most likely", 
 			"<a href=\"/~administration/settings/lite-ai-model\" target=\"_blank\">设置 AI</a> 来标记最可能的");
 		m.put("<a href=\"https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/User.java\">user</a> to reset password for", 
@@ -166,19 +168,19 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("<span class='text-nowrap'><span class='keycap'>Enter</span> to go</span>", "<span class='text-nowrap'><span class='keycap'>Enter</span> 进入</span>");
 		m.put("<span class='text-nowrap'><span class='keycap'>Tab</span> to search</span>", "<span class='text-nowrap'><span class='keycap'>Tab</span> 搜索</span>");
 		m.put("<span wicket:id=\"activityCount\"></span> activities", "<span wicket:id=\"activityCount\"></span> 个活动");
-		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Define job secrets to be used in build spec. Secrets with <b>same name</b> can be defined. For a particular name, the first authorized secret with that name will be used (search in current project first, then search in parent projects). Note that secret value containing line breaks or less than <b>%d</b> characters will not be masked in build log", 
-			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> 定义要在构建规范中使用的任务密钥。可以定义具有<b>相同名称</b>的密钥。对于特定名称，将使用具有该名称的第一个授权密钥（首先在当前项目中搜索，然后在父项目中搜索）。注意，包含换行符或少于<b>%d</b>个字符的密钥值在构建日志中不会被屏蔽");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java pattern</a> is expected here", 
 			"这里需要一个 <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java 正则表达式</a>");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java regular expression</a> to validate commit message footer", 
 			"用于验证提交信息页脚的<a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java正则表达式</a>");
 		m.put("A JSON version of this API help is available for AI agents at", "此 API 帮助的 JSON 版本可供 AI 代理使用");
 		m.put("A child project with name \"{0}\" already exists under \"{1}\"", "在 \"{1}\" 下已存在名为 \"{0}\" 的子项目");
+		m.put("A commit could not be replayed. Rebase the source branch manually.", "提交无法重放。请手动变基源分支。");
 		m.put("A file exists where you’re trying to create a subdirectory. Choose a new path and try again..", 
 			"您尝试创建子目录的地方已存在一个文件。请选择一个新路径并重试。");
 		m.put("A page with this name already exists.", "一个具有此名称的页面已存在。");
 		m.put("A path with same name already exists.Please choose a different name and try again.", 
 			"具有相同名称的路径已存在。请选择一个不同的名称并重试。");
+		m.put("A pull request in the saved merge plan was deleted.", "保存的合并计划中的合并请求已被删除。");
 		m.put("A pull request is open for this change", "一个合并请求正在审查此更改");
 		m.put("A root project with name \"{0}\" already exists", "已存在名为 \"{0}\" 的根项目");
 		m.put("A {0} used as body of address verification email", "用作邮箱验证邮件正文的 {0}");
@@ -196,7 +198,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("A {0} used as body of user invitation email", "用作用户邀请邮件正文的 {0}");
 		m.put("A {0} used as body of various issue notification emails", "用作各种工单通知邮件正文的 {0}");
 		m.put("A {0} used as body of various pull request notification emails", "用作各种合并请求通知邮件正文的 {0}");
-		m.put("A {0} used as body of workspace notification email", "用作工作区通知电子邮件正文的 {0}");
 		m.put("ACTIVE", "有效");
 		m.put("AI", "AI");
 		m.put("AI Model Settings", "AI 模型设置");
@@ -237,7 +238,6 @@ public class Translation_zh extends TranslationResourceBundle {
 			"访问令牌用于 API 访问和仓库拉取/推送。它不能用于登录 Web 界面");
 		m.put("Access token is intended for api access or repository pull/push. It cannot be used to sign in to web ui", 
 			"访问令牌用于 API 访问或仓库拉取/推送。它不能用于登录 Web 界面");
-		m.put("Access token regenerated, make sure to update the token at agent side", "访问令牌已重新生成，请确保在代理端更新令牌");
 		m.put("Accessible Sites", "可访问站点");
 		m.put("Account Email", "账户邮箱");
 		m.put("Account Name", "账户名称");
@@ -332,6 +332,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Administration", "管理");
 		m.put("Administrative permission over a project", "项目的管理权限");
 		m.put("Advanced Search", "高级搜索");
+		m.put("Affected files ({0})", "受影响的文件 ({0})");
+		m.put("Affected files ({0}): {1}", "受影响的文件 ({0})：{1}");
 		m.put("After modification", "修改后");
 		m.put("Agent", "代理");
 		m.put("Agent Attribute", "代理属性");
@@ -529,8 +531,11 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Auto update check is performed by requesting an image in your browser from onedev.io indicating new version availability, with color indicating severity of the update. It works the same way as how gravatar requests avatar images. If disabled, you are highly recommended to check update manually from time to time (can be done via help menu on left bottom of the screen) to see if there are any security/critical fixes", 
 			"自动更新检查通过从 onedev.io 请求一个图像来完成，该图像会指示新版本的可用性，颜色表示更新的严重程度。其工作方式与 gravatar 请求头像图片相同。如果禁用，强烈建议你定期手动检查更新（可通过屏幕左下角的帮助菜单执行），以确保获得安全/关键修复");
 		m.put("Auto-discovered executor", "自动发现的执行器");
+		m.put("Auto-merge was disabled. Your message was not saved.", "自动合并已被禁用。您的消息未被保存。");
 		m.put("Auto-update and auto-scroll steps and logs", "自动更新和自动滚动步骤和日志");
 		m.put("Automatic updates and scrolling are paused. Click to resume.", "自动更新和滚动已暂停。点击以恢复。");
+		m.put("Automatically merge this pull request and any required ancestors when reviews and builds pass.", 
+			"当审查和构建通过时，自动合并此合并请求及任何所需的祖先。");
 		m.put("Available Agent Tokens", "可用的代理令牌");
 		m.put("Available Choices", "可选项");
 		m.put("Avatar", "头像");
@@ -553,6 +558,9 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Base URL", "基本 URL");
 		m.put("Base URL of <b class='text-info'>OpenAI compatible</b> API endpoint.\n<b class='text-danger'>NOTE:</b> Make sure base URL specified here supports HTTP/2 connection. HTTP/1.1 is not\nsupported and will get a connection timeout error", 
 			"<b class='text-info'>OpenAI compatible</b> API 端点的基本 URL。\n<b class='text-danger'>注意：</b>请确保此处指定的基本 URL 支持 HTTP/2 连接。HTTP/1.1 不\n支持，并会导致连接超时错误。");
+		m.put("Base URL of a System One compatible API, such as https://api.typesafe.ai/v1 or https://ollama.com/v1. The /systemone endpoint is appended automatically", 
+			"System One 兼容 API 的基本 URL，例如 https://api.typesafe.ai/v1 或 https://ollama.com/v1。/systemone 端点会自动附加");
+		m.put("Base conflict", "基础冲突");
 		m.put("Base64 encoded PEM format, starting with -----BEGIN CERTIFICATE----- and ending with -----END CERTIFICATE-----", 
 			"Base64 编码的 PEM 格式，以 -----BEGIN CERTIFICATE----- 开头，以 -----END CERTIFICATE----- 结尾");
 		m.put("Basic Info", "基本信息");
@@ -588,6 +596,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Blob unknown", "未知Blob");
 		m.put("Blob upload invalid", "Blob上传无效");
 		m.put("Blob upload unknown", "Blob上传未知错误");
+		m.put("Blocked by <a wicket:id=\"blocker\">pull request <span wicket:id=\"number\"></span></a>", 
+			"被 <a wicket:id=\"blocker\">合并请求 <span wicket:id=\"number\"></span></a> 阻止");
 		m.put("Board", "看板");
 		m.put("Board Columns", "看板列");
 		m.put("Board Spec", "看板规范");
@@ -604,6 +614,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Branch \"{0}\" already exists, please choose a different name", "分支 \"{0}\" 已存在，请选择不同的名称");
 		m.put("Branch \"{0}\" created", "分支 \"{0}\" 已创建");
 		m.put("Branch \"{0}\" deleted", "分支 \"{0}\" 已删除");
+		m.put("Branch \"{0}\" no longer exists", "分支 \"{0}\" 不再存在");
 		m.put("Branch <a wicket:id=\"targetBranch\"></a> is up to date with all commits from <a wicket:id=\"sourceBranch\"></a>. Try <a wicket:id=\"swapBranches\">swap source and target</a> for the comparison.", 
 			"分支 <a wicket:id=\"targetBranch\"></a> 与 <a wicket:id=\"sourceBranch\"></a> 的所有提交一致。尝试 <a wicket:id=\"swapBranches\">交换源和目标</a> 进行比较。");
 		m.put("Branch Choice Bean", "分支选择Bean");
@@ -664,7 +675,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Build number", "构建编号");
 		m.put("Build preserve rules saved", "构建保留规则已保存");
 		m.put("Build required for deletion. Submit pull request instead", "需要构建才能删除。请提交合并请求");
-		m.put("Build required for this change. Please submit pull request instead", "此更改需要构建。请提交拉取请求。");
 		m.put("Build required for this change. Submit pull request instead", "需要构建才能更改。请提交合并请求");
 		m.put("Build spec not defined", "构建规范未定义");
 		m.put("Build spec not defined (import project: {0}, import revision: {1})", "构建规范未定义（导入项目：{0}，导入版本：{1}）");
@@ -688,8 +698,6 @@ public class Translation_zh extends TranslationResourceBundle {
 			"默认情况下，代码通过自动生成的凭据克隆，该凭据仅对当前项目具有读取权限。如果任务需要 <a href='${docsite}/tutorials/cicd/commit-and-push' target='_blank'>推送代码到服务器</a>，您需要在此处提供具有适当权限的自定义凭据");
 		m.put("By default issues of parent and child projects will also be listed. Use query <code>&quot;Project&quot; is current</code> to show issues only belong to this project", 
 			"默认情况下，父项目和子项目的工单也会被列出。使用查询 <code>&quot;Project&quot; is current</code> 来只显示属于此项目的工单");
-		m.put("By default, AI user only responds when assigned tasks or mentioned in issue/PR context.\nEnable this to have it respond as long as the comment is relevant even if not mentioned.\nThis provides a better interaction experience, especially in case of service desks,\nbut may consume more tokens", 
-			"默认情况下，AI 用户仅在被分配任务或在 工单/合并请求 上下文中被提及时响应。\n启用此功能后，只要评论相关，即使未被提及也会响应。\n这提供了更好的交互体验，特别是在服务台的情况下，\n但可能会消耗更多的令牌");
 		m.put("By default, users are only allowed to edit fields specified above for issues submitted by themselves.\nEnable this option to allow to edit fields for issues submitted by others.", 
 			"默认情况下，用户只能编辑自己提交的工单中指定的字段。\n启用此选项以允许编辑他人提交的工单中的字段。");
 		m.put("By default, users can access artifacts from all jobs. To assign additional privileges to specific jobs, specify them here.", 
@@ -808,7 +816,10 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Check Workflow Integrity", "检查工作流完整性");
 		m.put("Check if the application can securely store a secret. Leave unchecked for desktop, mobile, and browser applications. S256 PKCE is required for all applications.", 
 			"检查应用程序是否可以安全存储密钥。对于桌面、移动和浏览器应用程序，请不要勾选。所有应用程序都需要 S256 PKCE。");
+		m.put("Check out to Local Directory", "检出到本地目录");
 		m.put("Check out to local directory", "检出到本地目录");
+		m.put("Check the target branch. If it is correct, create a branch from that target, cherry-pick the intended commits onto it, and open a pull request from the new branch.", 
+			"检查目标分支。如果正确，从该目标创建一个分支，将所需的提交拣选到该分支上，并从新分支打开一个合并请求。");
 		m.put("Check this to compare right side with common ancestor of left and right", "勾选此项以将右侧与左右两侧的共同祖先进行比较");
 		m.put("Check this to enforce two-factor authentication for all users in the system", "勾选此项以强制系统中所有用户启用两阶段身份验证");
 		m.put("Check this to enforce two-factor authentication for all users in this group", "勾选此项以强制本组所有用户启用两阶段身份验证");
@@ -847,6 +858,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Choose YouTrack project to import issues from", "选择要导入工单的 YouTrack 项目");
 		m.put("Choose a fast, cost-effective model for lightweight tasks such as interpreting natural language queries, generating branch names from issue titles, and suggesting titles and descriptions for pull requests that contain multiple commits.", 
 			"为轻量级任务选择一个快速且具有成本效益的模型，例如解释自然语言查询、从工单标题生成分支名称，以及为包含多个提交的合并请求建议标题和描述。");
+		m.put("Choose a merge or squash strategy, or rebuild the source branch on the target using single-parent commits. Check that the rewritten branch includes the intended changes from the multi-parent merge before pushing.", 
+			"选择合并或压缩策略，或使用单父提交将源分支重建到目标上。在推送之前检查重写的分支是否包含多父合并中的预期更改。");
 		m.put("Choose a project...", "选择项目...");
 		m.put("Choose a user...", "选择用户...");
 		m.put("Choose branch...", "选择分支...");
@@ -991,6 +1004,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Committer", "提交者");
 		m.put("Compare", "比较");
 		m.put("Compare and set", "比较并设置");
+		m.put("Compare the affected files after the manual rebase with the intended changes from both branches. Restore missing merge resolutions and correct unintended changes before pushing the source branch.", 
+			"在手动变基后比较受影响的文件与两个分支的预期更改。在推送源分支之前恢复缺失的合并解决方案并纠正意外更改。");
 		m.put("Compare with base revision", "与基线版本比较");
 		m.put("Compare with this parent", "与此父节点比较");
 		m.put("Concurrency", "并发");
@@ -1012,7 +1027,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Confirm Request For Changes", "确认请求修改");
 		m.put("Confirm Restore Source Branch", "确认恢复源分支");
 		m.put("Confirm password here", "在此确认密码");
-		m.put("Confirm your action", "确认你的操作");
 		m.put("Conflict", "冲突");
 		m.put("Conflicts found when trying to merge", "尝试合并时发现冲突");
 		m.put("Connect New Agent", "连接新代理");
@@ -1166,6 +1180,10 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Days Per Week", "每周工作天数");
 		m.put("Deactivate Subscription", "停用订阅");
 		m.put("Deactivate Trial Subscription", "停用试用订阅");
+		m.put("Decision Model", "决策模型");
+		m.put("Decision Model Setting", "决策模型设置");
+		m.put("Decision Model Value", "决策模型值");
+		m.put("Decision model settings have been saved", "决策模型设置已保存");
 		m.put("Default", "默认");
 		m.put("Default Assignees", "默认负责人");
 		m.put("Default Boards", "默认看板");
@@ -1353,7 +1371,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Do you really want to delete this access token?", "您确定要删除此访问令牌吗？");
 		m.put("Do you really want to delete this board?", "您确定要删除此看板吗？");
 		m.put("Do you really want to delete this build?", "您确定要删除此构建吗？");
-		m.put("Do you really want to delete this code comment and all its replies?", "您真的要删除此代码评论及其所有回复吗？");
 		m.put("Do you really want to delete this code comment?", "您真的要删除此代码评论吗？");
 		m.put("Do you really want to delete this directory?", "您确定要删除此目录吗？");
 		m.put("Do you really want to delete this email address?", "您真的要删除这个电子邮件地址吗？");
@@ -1423,6 +1440,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Duration", "持续时间");
 		m.put("Durations", "持续时间");
 		m.put("ESLint Report", "ESLint 报告");
+		m.put("Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.", 
+			"每次变基停止时，解决冲突的文件，将其暂存，并运行 <code>git rebase --continue</code>。测试结果并推送变基后的源分支。");
 		m.put("Each token has its own permissions and expiration. Revoking a token also revokes its refresh token. Revoke all to remove this application's access to your account.", 
 			"每个令牌都有其自己的权限和过期时间。撤销一个令牌也会撤销其刷新令牌。撤销所有令牌以移除此应用程序对您账户的访问权限。");
 		m.put("Edit", "编辑");
@@ -1538,6 +1557,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Enforce password policy for new users", "对新用户强制执行密码策略");
 		m.put("Enter New Password", "输入新密码");
 		m.put("Enter description here", "输入描述");
+		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "输入提供方的决策模型 ID，例如 jev-latest 或 clef");
 		m.put("Enter your details to create your account", "输入您的详细信息以创建您的账户");
 		m.put("Enter your user name or email to reset password", "输入您的用户名或邮箱以重置密码");
 		m.put("Entitle to All Users and Projects", "授权给所有用户和项目");
@@ -1567,6 +1587,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Environment variable <code>serverUrl</code> in above command is taken from OneDev server url specified in <i>Administration / System Setting</i>. Change it if necessary", 
 			"上面的命令中的环境变量 <code>serverUrl</code> 取自 <i>管理 / 系统设置</i> 中指定的 OneDev 服务器 URL。如果需要，请更改它");
 		m.put("Equal", "等于");
+		m.put("Error", "错误");
 		m.put("Error authenticating user", "用户认证错误");
 		m.put("Error calculating commits: check log for details", "计算提交时出错：请检查日志");
 		m.put("Error cherry-picking to {0}: Merge conflicts detected", "cherry-pick 到 {0} 时出错：合并冲突检测到");
@@ -1583,7 +1604,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Error validating auto merge commit message: {0}", "验证自动合并提交信息时出错：{0}");
 		m.put("Error validating build spec (location: {0}, error message: {1})", "验证构建规范时发生错误（位置：{0}，错误消息：{1}）");
 		m.put("Error validating build spec: {0}", "验证构建规范时发生错误：{0}");
-		m.put("Error validating commit message of \"{0}\": {1}", "验证提交信息 \"{0}\" 时出错：{1}");
 		m.put("Error validating commit message of <a href=\"{0}\" class='text-monospace font-size-sm'>{1}</a>: {2}", 
 			"验证提交信息 <a href=\"{0}\" class='text-monospace font-size-sm'>{1}</a> 时出错：{2}");
 		m.put("Error verifying GPG signature", "验证 GPG 签名时出错");
@@ -1660,6 +1680,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Failed", "失败");
 		m.put("Failed to validate build spec import. Check server log for details", "无法验证构建规范导入。请检查服务器日志");
 		m.put("Failed to verify your email address", "未能验证您的邮箱地址");
+		m.put("Fast forwarded", "快速前进");
 		m.put("Field Bean", "字段 Bean");
 		m.put("Field Instance", "字段实例");
 		m.put("Field Name", "字段名称");
@@ -1906,6 +1927,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("HTTP(S) Clone URL", "HTTP(S) 克隆 URL");
 		m.put("Has Owner Permissions", "有所有者权限");
 		m.put("Has Running Builds", "有运行中的构建");
+		m.put("Head", "头部");
 		m.put("Header Name", "头名称");
 		m.put("Header Value", "头值");
 		m.put("Heap Memory Usage", "堆内存使用情况");
@@ -1945,8 +1967,6 @@ public class Translation_zh extends TranslationResourceBundle {
 			"如果启用，只有项目经理和具有维护权限的用户可以处理此项目");
 		m.put("If enabled, scheduled backup will run on lead server which is <span wicket:id=\"leadServer\"></span> currently", 
 			"如果启用，计划备份将在当前为 <span wicket:id=\"leadServer\"></span> 的主服务器上运行");
-		m.put("If enabled, source branch will be deleted automatically after merge the pull request if user has permission to do that", 
-			"如果启用，在用户有权限的情况下，源分支将在合并合并请求后自动删除");
 		m.put("If enabled, the original JSON report (.osv-scanner-vulners.json) generated by Osv scanner will be published as artifact", 
 			"如果启用，Osv 扫描器生成的原始 JSON 报告 (.osv-scanner-vulners.json) 将作为制品发布");
 		m.put("If enabled, the original JSON report in .trivy-outputs generated by Trivy will be published as artifact", 
@@ -2030,6 +2050,8 @@ public class Translation_zh extends TranslationResourceBundle {
 			"如果您使用外部工单跟踪器，您可以定义转换器，将外部工单引用转换为外部工单链接，例如在提交消息和合并请求描述中");
 		m.put("In rare cases, your issues might be out of sync with workflow settings (undefined state/field etc.). Run integrity check below to find problems and get them fixed.", 
 			"在极少数情况下，您的工单可能与工作流设置不同步（未定义状态/字段等）。运行完整性检查以查找问题并修复它们");
+		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and rebase it onto the target.", 
+			"在您的 <em wicket:id=\"srcRepoName\"></em> 克隆中，从最新的源分支开始并将其变基到目标上。");
 		m.put("Inactive", "无效");
 		m.put("Inbox Poll Setting", "Inbox 轮询设置");
 		m.put("Include Child Projects", "包含子项目");
@@ -2043,11 +2065,10 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Increment", "递增");
 		m.put("Indicator", "指示器");
 		m.put("Inferring the most likely...", "推断最有可能的...");
+		m.put("Info", "信息");
 		m.put("Inherit from parent", "从父级继承");
 		m.put("Inherited", "继承");
 		m.put("Initialization", "初始化");
-		m.put("Inline comments and thread updates don't email watchers. To notify them, post a comment on the pull request, approve it, or request changes", 
-			"内联评论和线程更新不会通过电子邮件通知观察者。要通知他们，请在合并请求上发表评论、批准或请求更改");
 		m.put("Input Spec", "输入规范");
 		m.put("Input URL", "输入 URL");
 		m.put("Input allowed CORS origin, hit ENTER to add", "输入允许的 CORS 来源，按回车键添加");
@@ -2061,6 +2082,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Insert Link", "插入链接");
 		m.put("Insert link to this file", "插入链接到此文件");
 		m.put("Insert this image", "插入此图片");
+		m.put("Inspect the original merge and reapply its manual resolutions while rebasing onto the target. Verify those edits before pushing the rebased source branch.", 
+			"检查原始合并并在变基到目标时重新应用其手动解决方案。在推送变基后的源分支之前验证这些编辑。");
 		m.put("Install Subscription Key", "安装订阅密钥");
 		m.put("Integer", "整数");
 		m.put("Integration and supported scopes", "集成和支持的范围");
@@ -2070,6 +2093,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Interpreter", "解释器");
 		m.put("Invalid GPG signature", "无效的 GPG 签名");
 		m.put("Invalid PCRE syntax", "无效的 PCRE 语法");
+		m.put("Invalid Pull Request Stack", "无效的合并请求堆栈");
 		m.put("Invalid access token", "无效的访问令牌");
 		m.put("Invalid build number: {0}", "无效的构建编号: {0}");
 		m.put("Invalid credentials", "无效的凭据");
@@ -2292,7 +2316,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Least branch coverage", "最小的分支覆盖率");
 		m.put("Least line coverage", "最小的行覆盖率");
 		m.put("Leave a comment", "留下评论");
-		m.put("Leave a note", "留下备注");
+		m.put("Leave empty if the provider allows anonymous access", "如果提供方允许匿名访问，请留空");
 		m.put("Leave empty to inherit from the parent project.", "留空以继承父项目的设置。");
 		m.put("Left", "左");
 		m.put("Less", "更少");
@@ -2329,6 +2353,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Literal value", "字面量值");
 		m.put("Loading emojis...", "加载表情符号...");
 		m.put("Loading...", "加载...");
+		m.put("Locking pull request #{0} ({1} of {2})...", "正在锁定合并请求 #{0} ({1} of {2})...");
+		m.put("Locking pull request #{0}...", "正在锁定合并请求 #{0}...");
 		m.put("Log", "日志");
 		m.put("Log Work", "记录工作");
 		m.put("Log not available for offline agent", "离线代理的日志不可用");
@@ -2407,6 +2433,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Mark a secret archived if it is no longer used by current build spec, but still need to exist to reproduce old builds. Archived secrets will not be shown by default", 
 			"如果当前构建规范不再使用该密钥，但仍需要存在以重现旧构建，则将该密钥标记为已存档。已存档的密钥将不会默认显示");
 		m.put("Mark as resolved to confirm the deletion, or restore the file in terminal.", "标记为已解决以确认删除，或在终端中恢复文件。");
+		m.put("Mark as trunk", "标记为主干");
 		m.put("Markdown", "Markdown");
 		m.put("Markdown Report", "Markdown 报告");
 		m.put("Markdown from file", "Markdown（基于文件）");
@@ -2438,14 +2465,22 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Mention Someone", "提及某人");
 		m.put("Mention someone", "提及某人");
 		m.put("Merge", "合并");
+		m.put("Merge Preview", "合并预览");
 		m.put("Merge Strategy", "合并策略");
 		m.put("Merge aborted", "合并中止");
-		m.put("Merge branch \"{0}\" into branch \"{1}\"", "将分支 \"{0}\" 合并到分支 \"{1}\"");
-		m.put("Merge branch \"{0}\" of project \"{1}\" into branch \"{2}\"", "将项目 \"{1}\" 的分支 \"{0}\" 合并到分支 \"{2}\"");
+		m.put("Merge conflict", "合并冲突");
 		m.put("Merge if acceptable", "如果可接受则合并");
 		m.put("Merge preview not calculated yet", "合并预览尚未计算完成");
+		m.put("Merge pull request", "合并合并请求");
+		m.put("Merge the target into a temporary copy of the source branch and resolve any conflicts. Use that result to check and correct the manually rebased source branch before pushing it.", 
+			"将目标合并到源分支的临时副本中并解决任何冲突。使用该结果检查并纠正手动变基的源分支，然后推送。");
+		m.put("Merge {0} has more than two parents. Rebase the source branch manually.", "合并 {0} 有超过两个父级。请手动变基源分支。");
+		m.put("Merge {0} into {1} and rebase affected branches.", "将 {0} 合并到 {1} 并变基受影响的分支。");
+		m.put("Merge {0} into {1}.", "将 {0} 合并到 {1}。");
 		m.put("Merged", "合并");
+		m.put("Merged outside", "在外部合并");
 		m.put("Merged pull request \"{0}\" ({1})", "合并合并请求 \"{0}\"（{1}）");
+		m.put("Merging pull request #{0}...", "正在合并合并请求 #{0}...");
 		m.put("Message is too long. Max {0} characters", "消息太长。最大 {0} 个字符");
 		m.put("Meta", "元");
 		m.put("Meta Info", "元数据");
@@ -2741,6 +2776,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("OCI Layout Directory", "OCI 布局目录");
 		m.put("OFF", "关闭");
 		m.put("OIDC error: Inconsistent sub in ID token and userinfo", "ID 令牌中的 sub 与用户信息中的 sub 不一致");
+		m.put("OK", "确定");
 		m.put("ON", "开启");
 		m.put("OOPS! There Is An Error", "哎呀！发生错误");
 		m.put("OPEN", "打开");
@@ -2818,7 +2854,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Optionally filter builds", "可选择过滤构建");
 		m.put("Optionally filter issues", "可选择过滤工单");
 		m.put("Optionally filter pull requests", "可选择过滤合并请求");
-		m.put("Optionally leave a note", "可选择留一个备注");
 		m.put("Optionally mount directories or files under job working directory into container", "可选择将任务工作区下的目录或文件挂载到容器中");
 		m.put("Optionally restrict above job to a branch or tag", "可选地将上述任务限制为某个分支或标签");
 		m.put("Optionally select fields to prompt when this button is pressed", "可选择在点击此按钮时提示字段");
@@ -2850,8 +2885,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Optionally specify Dockerfile relative to <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>. Leave empty to use file <tt>Dockerfile</tt> under build path specified above", 
 			"可选地指定相对于 <a href='${docsite}/concepts#job-workdir' target='_blank'>任务工作目录</a> 的 Dockerfile 路径。留空以使用上述构建路径下的文件 <tt>Dockerfile</tt>");
 		m.put("Optionally specify JavaScript config to be used by Renovate CLI", "可选择指定用于 Renovate CLI 的 JavaScript 配置");
-		m.put("Optionally specify SSH root URL, which will be used to construct project clone url via SSH protocol. Leave empty to derive from server url", 
-			"可选择指定 SSH 根 URL，用于通过 SSH 协议构造项目克隆 URL。留空则从服务器 URL 推导");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported projects. Leave empty to import as root projects", 
 			"可选地指定一个 ${productName} 项目作为导入项目的父项目。留空以作为根项目导入");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported repositories. Leave empty to import as root projects", 
@@ -3118,6 +3151,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Ordinary", "普通");
 		m.put("Ordinary: Normal account<br>Service: Service account does not have password and email addresses, and will not generate notifications for its activities<br>AI: AI account to answer questions about the code base, edit CI/CD spec, investigate job failure, or review pull request", 
 			"普通：普通账户<br>服务：服务账户没有密码和电子邮件地址，并且不会为其活动生成通知<br>AI：AI 账户用于回答关于代码库的问题，编辑 CI/CD 规范，调查任务失败或审查合并请求");
+		m.put("Original merge conflict", "原始合并冲突");
 		m.put("Osv Source Scanner", "Osv 源扫描器");
 		m.put("Other", "其他");
 		m.put("Outline", "大纲");
@@ -3174,6 +3208,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Partially covered", "部分覆盖");
 		m.put("Partially covered by some tests", "部分被测试覆盖");
 		m.put("Passcode", "Passcode");
+		m.put("Passcode verification failed", "密码验证失败");
 		m.put("Passed", "通过");
 		m.put("Password", "密码");
 		m.put("Password Authenticator", "密码认证器");
@@ -3458,6 +3493,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Pull Request Notification Unsubscribed", "合并请求通知退订");
 		m.put("Pull Request Notification Unsubscribed Template", "合并请求通知取消订阅模板");
 		m.put("Pull Request Settings", "合并请求设置");
+		m.put("Pull Request Stack", "合并请求堆栈");
 		m.put("Pull Request Statistics", "合并请求统计");
 		m.put("Pull Request Summary Prompt", "合并请求摘要提示");
 		m.put("Pull Request Title", "合并请求标题");
@@ -3494,6 +3530,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Pull request is work in progress", "拉取请求正在进行中");
 		m.put("Pull request list", "合并请求列表");
 		m.put("Pull request merge", "合并请求合并");
+		m.put("Pull request merged", "合并请求已合并");
+		m.put("Pull request merged with rebase warnings", "合并请求已合并，但有变基警告");
 		m.put("Pull request not exist or access denied", "合并请求不存在或访问被拒绝");
 		m.put("Pull request not merged", "合并请求未合并");
 		m.put("Pull request number", "合并请求编号");
@@ -3501,11 +3539,16 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Pull request query watch only affects new pull requests. To manage watch status of existing pull requests in batch, filter pull requests by watch status in pull requests page, and then take appropriate action", 
 			"合并请求查询订阅仅影响新合并请求。要批量管理现有合并请求的订阅状态，请在合并请求页面中按订阅状态过滤合并请求，然后采取适当行动");
 		m.put("Pull request settings updated", "合并请求设置已更新");
+		m.put("Pull request stacks land on trunk branches", "合并请求堆栈落在主干分支上");
 		m.put("Pull request statistics is an enterprise feature. <a href='${website}/pricing' target='_blank'>Try free</a> for 30 days", 
 			"合并请求统计是企业功能。<a href='${website}/pricing' target='_blank'>免费试用</a> 30 天");
 		m.put("Pull request synchronization submitted", "合并请求同步已提交");
+		m.put("Pull request will be merged automatically when ready. Auto-merge is disabled if the merge plan changes.", 
+			"合并请求将在准备好时自动合并。如果合并计划更改，自动合并将被禁用。");
 		m.put("Pull request will be merged automatically when ready. This option will be disabled upon adding new commits, changing merge strategy, or switching target branch", 
 			"合并请求将在准备好时自动合并。此选项将在添加新提交、更改合并策略或切换目标分支时禁用");
+		m.put("Pull request will be merged automatically with a preset <a wicket:id=\"commitMessage\">commit message</a> when ready. Auto-merge is disabled if the merge plan changes.", 
+			"合并请求将在准备好时使用预设的 <a wicket:id=\"commitMessage\">提交消息</a> 自动合并。如果合并计划更改，自动合并将被禁用。");
 		m.put("Pull request will be merged automatically with a preset <a wicket:id=\"commitMessage\">commit message</a> when ready. This option will be disabled upon adding new commits, changing merge strategy, or switching target branch", 
 			"合并请求将在准备好时自动合并，并使用预设的<a wicket:id=\"commitMessage\">提交消息</a>。此选项将在添加新提交、更改合并策略或切换目标分支时禁用");
 		m.put("Pull request {0} deleted", "合并请求 {0} 已删除");
@@ -3554,11 +3597,17 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Rebase Source Branch Commits", "重置源分支提交");
 		m.put("Rebase all commits from source branch onto target branch", "将源分支的所有提交 Rebase 到目标分支");
 		m.put("Rebase source branch commits", "Rebase 源分支上的提交");
+		m.put("Rebased", "已变基");
+		m.put("Rebasing pull request #{0} ({1} onto {2})...", "正在变基合并请求 #{0} ({1} 到 {2})...");
 		m.put("Rebuild manually", "手动重建");
+		m.put("Rebuild the source branch from the current target, reapplying the intended changes as new commits. Review the diff against the target, then push the rebuilt source branch with --force-with-lease.", 
+			"从当前目标重建源分支，将预期更改重新应用为新提交。检查与目标的差异，然后使用 --force-with-lease 推送重建的源分支。");
 		m.put("Receive Posted Email", "接收已发布邮件");
 		m.put("Received test mail", "已收到测试邮件");
 		m.put("Receivers", "接收者");
+		m.put("Reconstructing merge {0} caused conflicts. Rebase the source branch manually.", "重建合并 {0} 导致冲突。请手动变基源分支。");
 		m.put("Recovery code", "恢复代码");
+		m.put("Recovery code verification failed", "恢复代码验证失败");
 		m.put("Recursive", "递归");
 		m.put("Redirect URI", "重定向 URI");
 		m.put("Redirect URIs", "重定向 URIs");
@@ -3577,6 +3626,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Reference this {0} in markdown or commit message via below string.", "在 markdown 或提交信息中可通过以下字符串来引用该{0}。");
 		m.put("Refresh", "刷新");
 		m.put("Refresh Token", "刷新令牌");
+		m.put("Refresh the pull request status if it looks out of date with the repository", "如果合并请求状态看起来与存储库不同步，请刷新");
 		m.put("Refs", "引用");
 		m.put("Regenerate", "重新生成");
 		m.put("Regenerate Private Key", "重新生成私钥");
@@ -3629,6 +3679,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Reopen this iteration", "重新打开此迭代");
 		m.put("Reopened pull request \"{0}\" ({1})", "重新打开合并请求 \"{0}\"（{1}）");
 		m.put("Replace With", "替换为");
+		m.put("Replay conflict", "重放冲突");
 		m.put("Replica Count", "副本数量");
 		m.put("Replied to comment on file \"{0}\" in project \"{1}\"", "在项目 \"{1}\" 的文件 \"{0}\" 上回复评论");
 		m.put("Reply", "回复");
@@ -3665,7 +3716,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Resolution", "解决");
 		m.put("Resolve merge conflicts", "解决合并冲突");
 		m.put("Resolved", "已解决");
-		m.put("Resolved comment on file \"{0}\" in project \"{1}\"", "将项目 \"{1}\" 的文件 \"{0}\" 上的评论标记为已解决");
 		m.put("Resource", "资源");
 		m.put("Resource Settings", "资源设置");
 		m.put("Resources", "资源");
@@ -3696,7 +3746,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Revert to Default", "恢复为默认");
 		m.put("Reverted successfully", "revert 成功");
 		m.put("Review required for deletion. Submit pull request instead", "需要审查才能删除。请提交合并请求");
-		m.put("Review required for this change. Please submit pull request instead", "此更改需要审核。请提交拉取请求。");
 		m.put("Review required for this change. Submit pull request instead", "需要审查才能更改。请提交合并请求");
 		m.put("Reviewed", "已审阅");
 		m.put("Reviewers", "审查者");
@@ -3725,8 +3774,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("RubyGems(s)", "RubyGems");
 		m.put("Ruff Report", "Ruff 报告");
 		m.put("Rule will apply if user operating the tag matches criteria specified here", "规则将在用户操作标签时应用此处指定的条件");
-		m.put("Rule will apply only if the user changing the branch matches criteria specified here", 
-			"规则仅在用户更改分支时应用此处指定的条件");
 		m.put("Run As", "作为");
 		m.put("Run Buildx Image Tools", "运行 Buildx 镜像工具");
 		m.put("Run Docker Container", "运行 Docker 容器");
@@ -3910,6 +3957,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Set Up Renovate Cache", "设置 Renovate 缓存");
 		m.put("Set Up Trivy Cache", "设置 Trivy 缓存");
 		m.put("Set Up Your Account", "设置您的账户");
+		m.put("Set default", "设置默认值");
 		m.put("Set description", "设置描述");
 		m.put("Set reviewed", "设置为已审阅");
 		m.put("Set unreviewed", "设置为未审阅");
@@ -3985,7 +4033,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Sign Up Bean", "注册 Bean");
 		m.put("Sign Up!", "注册！");
 		m.put("Sign in", "登录");
-		m.put("Signature required for this change, but no signing key is specified", "此更改需要签名，但未指定签名密钥");
 		m.put("Signature required for this change, please generate system GPG signing key first", "需要签名才能更改。请先生成系统 GPG 签名密钥");
 		m.put("Signature verified successfully with ${productName} GPG key", "使用 ${productName} GPG 密钥成功验证签名");
 		m.put("Signature verified successfully with committer's GPG key", "使用提交者的 GPG 密钥成功验证签名");
@@ -4017,6 +4064,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Some builds are {0}", "某些构建是 {0}");
 		m.put("Some local changes would be overwritten by merge", "一些本地更改将被合并覆盖");
 		m.put("Some one changed the content you are editing. Reload the page and try again.", "有人修改了您正在编辑的内容。重新加载页面并重试。");
+		m.put("Some other open pull requests use this source branch", "一些其他打开的合并请求使用了此源分支");
 		m.put("Some other pull requests are opening to this branch", "其他合并请求正在打开此分支");
 		m.put("Some projects might be hidden due to permission policy", "由于权限策略，某些项目可能被隐藏");
 		m.put("Some related commits of the code comment is missing", "与代码评论相关的提交缺失");
@@ -4033,6 +4081,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Source branch already exists", "源分支已存在");
 		m.put("Source branch already merged into target branch", "源分支已合并到目标分支");
 		m.put("Source branch commits will be rebased onto target branch", "源分支提交将 rebase 到目标分支");
+		m.put("Source branch is a trunk branch", "源分支是主干分支");
 		m.put("Source branch is default branch", "源分支是默认分支");
 		m.put("Source branch is outdated", "源分支已过时");
 		m.put("Source branch no longer exists", "源分支不再存在");
@@ -4063,6 +4112,8 @@ public class Translation_zh extends TranslationResourceBundle {
 			"指定谁可以访问此 AI 服务。AI 服务可以通过以下方式访问：");
 		m.put("Specify .net TRX test result file relative to <a href='${docsite}/concepts#job-workdir'>job working directory</a>, for instance <tt>TestResults/*.trx</tt>. Use * or ? for pattern match", 
 			"指定 .net TRX 测试结果文件相对于 <a href='${docsite}/concepts#job-workdir'>任务工作目录</a> 的路径，例如 <tt>TestResults/*.trx</tt>。使用 * 或 ? 进行模式匹配");
+		m.put("Specify <a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>job secret</a> whose value is access token with code write permission over above projects. To enable auto-merge, the token must also have permission to modify the pull request. Commits, issues, and pull requests will also be created under name of the access token owner", 
+			"指定 <a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>任务密钥</a>，其值是具有代码写入权限的访问令牌，用于上述项目。要启用自动合并，令牌还必须具有修改合并请求的权限。提交、工单和合并请求也将在访问令牌所有者的名义下创建");
 		m.put("Specify <a href='https://github.com/rust-lang/rust-clippy'>rust clippy</a> json output file relative to <a href='${docsite}/concepts#job-workdir'>job working directory</a>. This file can be generated with clippy json output option, for instance <code>cargo clippy --message-format json>check-result.json</code>. Use * or ? for pattern match", 
 			"指定 <a href='https://github.com/rust-lang/rust-clippy'>rust clippy</a> json 输出文件相对于 <a href='${docsite}/concepts#job-workdir'>任务工作目录</a> 的路径。此文件可以通过 clippy json 输出选项生成，例如 <code>cargo clippy --message-format json>check-result.json</code>。使用 * 或 ? 进行模式匹配");
 		m.put("Specify Build Options", "指定构建选项");
@@ -4461,9 +4512,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Specify user name to access remote repository", "指定用户名以访问远程存储库");
 		m.put("Specify user name to authenticate with", "指定用于身份验证的用户名");
 		m.put("Specify value of the environment variable", "指定环境变量的值");
-		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open. Existing sessions will not be affected after changing this value.", 
-			"指定 Web UI 会话超时时间（分钟）。留空表示在浏览器打开时永不过期。更改此值后，现有会话将不受影响。");
-		m.put("Specify webhook url to post events", "指定发布事件的 Webhook URL");
 		m.put("Specify whether to create a work in progress pull request", "指定是否创建一个进行中的合并请求");
 		m.put("Specify whether to provision the workspace in a sandbox, Docker container, or directly on the host (barebone)", 
 			"指定是否在沙箱、Docker 容器或直接在主机（裸机）上配置工作区");
@@ -4492,12 +4540,15 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Squash Source Branch Commits", "压缩源分支提交");
 		m.put("Squash all commits from source branch into a single commit in target branch", "将源分支的所有提交压缩成一个提交，并添加到目标分支");
 		m.put("Squash source branch commits", "Squash 源分支上的提交");
+		m.put("Squashed", "已压缩");
 		m.put("Ssh", "SSH");
 		m.put("Ssh Key", "SSH 密钥");
 		m.put("Ssh Setting", "SSH 设置");
 		m.put("Ssl Setting", "SSL 设置");
 		m.put("Sso Connector", "SSO 连接器");
 		m.put("Sso Provider Bean", "Sso 提供方 Bean");
+		m.put("Stack", "堆栈");
+		m.put("Stack branches rebased", "堆栈分支已变基");
 		m.put("Stage", "暂存");
 		m.put("Stage All", "全部暂存");
 		m.put("Start At", "开始于");
@@ -4635,6 +4686,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Task Automation", "任务自动化");
 		m.put("Task List", "任务列表");
 		m.put("Task list", "任务列表");
+		m.put("Task result is no longer available", "任务结果不再可用");
 		m.put("Teardown Commands", "拆解命令");
 		m.put("Tell user to reset password", "告诉用户重置密码");
 		m.put("Template", "模板");
@@ -4658,6 +4710,10 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("The branch changed. Copy your edits and reload before saving.", "分支已更改。复制您的编辑并重新加载后再保存。");
 		m.put("The branch changed. Reload before uploading files.", "分支已更改。重新加载后再上传文件。");
 		m.put("The change contains disallowed file type(s): {0}", "更改包含不允许的文件类型：{0}");
+		m.put("The comparison base has conflicts.", "比较基准存在冲突。");
+		m.put("The default branch is always a trunk branch", "默认分支始终是主干分支");
+		m.put("The expected rebase tree could not be merged cleanly. Rebase the source branch manually.", 
+			"预期的变基树无法干净地合并。请手动变基源分支。");
 		m.put("The first board will be the default board", "第一个看板将成为默认看板");
 		m.put("The first timesheet will be the default timesheet", "第一个时间表将成为默认时间表");
 		m.put("The object you are deleting/disabling is still being used", "您正在删除/禁用的对象仍在使用中");
@@ -4668,8 +4724,9 @@ public class Translation_zh extends TranslationResourceBundle {
 			"手动运行任务的权限。这也隐含访问构建日志、构建流水线和所有已发布报告的权限");
 		m.put("The primary email address is used to receive notifications and show your gravatar (if enabled). It is also used for web-based Git operations unless email addresses are kept private.", 
 			"主邮箱地址用于接收通知并显示您的 gravatar（如果启用）。除非邮箱地址保持私密，否则它也用于基于 Web 的 Git 操作。");
+		m.put("The rebased tree differs from the expected tree. Rebase the source branch manually.", 
+			"变基后的树与预期的树不同。请手动变基源分支。");
 		m.put("The selection crosses hidden lines.", "选择范围跨越了隐藏的行。");
-		m.put("The selection includes expanded lines.", "选择范围包含已展开的行。");
 		m.put("The selection starts and ends in different revisions.", "选择范围的起点和终点位于不同的修订版本中。");
 		m.put("The service desk feature enables user to create issues by sending emails to ${productName}. Issues can be discussed over email completely, without the need of logging to ${productName}.", 
 			"服务台功能允许用户通过发送邮件到 ${productName} 来创建工单。工单可以完全通过邮件讨论，无需登录 ${productName}。");
@@ -4677,6 +4734,7 @@ public class Translation_zh extends TranslationResourceBundle {
 			"服务台功能使用户能够通过向 OneDev 发送邮件来创建工单。工单可以完全通过邮件进行讨论，无需登录 OneDev。");
 		m.put("The shared secret used to verify webhook POST requests from ${productName}. X-OneDev-Signature contains the lowercase hexadecimal HMAC-SHA256 of the raw request body, using the UTF-8 encoded secret as the key. Verify it with a constant-time comparison before parsing the body. The secret itself is not sent. Use HTTPS to protect the webhook payload", 
 			"用于验证来自 ${productName} 的 webhook POST 请求的共享密钥。X-OneDev-Signature 包含使用 UTF-8 编码密钥作为密钥的原始请求体的 HMAC-SHA256 小写十六进制值。在解析请求体之前，使用恒定时间比较进行验证。密钥本身不会被发送。使用 HTTPS 保护 webhook 负载");
+		m.put("The source and target histories have no common ancestor.", "源和目标历史没有共同的祖先。");
 		m.put("Then add the package", "然后添加该包");
 		m.put("Then enter the passcode shown in the TOTP authenticator to verify", "然后输入 TOTP 认证器中显示的验证码进行验证");
 		m.put("Then publish package from project directory like below", "然后从项目目录中发布包，如下所示");
@@ -4691,7 +4749,11 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("There are incompatibilities since your upgraded version", "由于您的版本升级，存在不兼容性");
 		m.put("There are merge conflicts", "存在合并冲突");
 		m.put("There are merge conflicts.", "有合并冲突。");
+		m.put("There are no stack branches to rebase", "没有堆栈分支可变基");
+		m.put("There are unresolved comments", "存在未解决的评论");
+		m.put("There are unresolved comments with unviewed activity", "存在未解决的评论和未查看的活动");
 		m.put("There are unsaved changes, discard and continue?", "有未保存的更改，是否丢弃并继续？");
+		m.put("There are unviewed code comment activity", "存在未查看的代码评论活动");
 		m.put("These authenticators normally run on your mobile phone, some examples are Google Authenticator, Microsoft Authenticator, Authy, 1Password etc.", 
 			"这些认证器通常在您的手机上运行，例如 Google Authenticator、Microsoft Authenticator、Authy、1Password 等");
 		m.put("These settings are only used when running Docker containers inside the sandbox VM.", 
@@ -4701,6 +4763,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("This Month", "本月");
 		m.put("This Week", "本周");
 		m.put("This account is disabled", "此账户已禁用");
+		m.put("This account requires two-factor authentication", "此账户需要两阶段验证");
 		m.put("This address should be <code>verified sender</code> in SendGrid and will be used as sender address of various email notifications. One can also reply to this address to post issue or pull request comments if <code>Receive Posted Email</code> option is enabled below", 
 			"此地址应在 SendGrid 中为 <code>已验证的发送者</code>，将用作各种电子邮件通知的发送者地址。如果下面启用了 <code>接收已发布电子邮件</code> 选项，用户也可以回复此地址以发布工单或合并请求评论");
 		m.put("This address will be used as sender address of various email notifications. User can also reply to this address to post issue or pull request comments via email if <code>Check Incoming Email</code> option is enabled below", 
@@ -4797,6 +4860,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("This provisioner creates workspaces inside Docker containers on remote machine via\n<a href='/~administration/agents' target='_blank'>agents</a>.", 
 			"此配置器通过\n<a href='/~administration/agents' target='_blank'>代理</a>在远程机器上的 Docker 容器内创建工作区。");
 		m.put("This pull request has been discarded", "此合并请求已丢弃");
+		m.put("This pull request is no longer part of a stack", "此合并请求不再是堆栈的一部分");
 		m.put("This report will be displayed in pull request overview page if build is triggered by pull request", 
 			"如果构建由合并请求触发，此报告将显示在合并请求概览页面中");
 		m.put("This server is currently accessed via http protocol, please configure your docker daemon or buildx builder to <a href=\"${docsite}/tutorials/cicd/insecure-docker-registry\" target=\"_blank\">work with insecure registry</a>", 
@@ -4925,6 +4989,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Two-factor Authentication", "两阶段验证");
 		m.put("Two-factor authentication already set up. <a wicket:id=\"requestToSetupAgain\"><wicket:t>Request to set up again", 
 			"两阶段验证已设置。<a wicket:id=\"requestToSetupAgain\"><wicket:t>请求重新设置");
+		m.put("Two-factor authentication has changed. Please sign in again.", "两阶段验证已更改。请重新登录。");
 		m.put("Two-factor authentication is enabled. Please input passcode displayed on your TOTP authenticator. If you encounter problems, make sure time of ${productName} server and your device running TOTP authenticator is in sync", 
 			"已启用两阶段验证。请输入显示在您的 TOTP 验证器上的验证码。如果遇到问题，请确保 ${productName} 服务器和运行 TOTP 验证器的设备时间同步");
 		m.put("Two-factor authentication is enforced for your account to enhance security. Please follow below procedure to set it up", 
@@ -4980,6 +5045,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Unable To Delete/Disable Right Now", "目前无法删除/禁用");
 		m.put("Unable to apply change as otherwise you will not be able to manage this project", "无法应用更改，否则您将无法管理此项目");
 		m.put("Unable to change password as you are authenticating via external system", "无法更改密码，因为您正在通过外部系统进行认证");
+		m.put("Unable to comment on synthetic commit", "无法对合成提交发表评论");
 		m.put("Unable to connect to server", "无法连接到服务器");
 		m.put("Unable to create protected branch", "无法创建受保护的分支");
 		m.put("Unable to create protected tag", "无法创建受保护的标签");
@@ -5021,11 +5087,12 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Unknown", "未知");
 		m.put("Unlimited", "无限制");
 		m.put("Unlink this issue", "取消链接此工单");
+		m.put("Unmark trunk", "取消标记主干");
 		m.put("Unordered List", "无序列表");
 		m.put("Unordered list", "无序列表");
 		m.put("Unpin this issue", "取消置顶此工单");
+		m.put("Unrelated", "无关");
 		m.put("Unresolved", "未解决");
-		m.put("Unresolved comment on file \"{0}\" in project \"{1}\"", "将项目 \"{1}\" 的文件 \"{0}\" 上的评论标记为未解决");
 		m.put("Unscheduled", "未计划");
 		m.put("Unscheduled Issues", "未计划工单");
 		m.put("Unsolicited OIDC authentication response", "未主动请求的 OIDC 认证响应");
@@ -5035,6 +5102,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Unstage", "取消暂存");
 		m.put("Unstage All", "全部取消暂存");
 		m.put("Unsupported", "不支持");
+		m.put("Unsupported merge", "不支持的合并");
 		m.put("Unsupported ssh signature algorithm: ", "不支持的 ssh 签名算法：");
 		m.put("Unsupported ssh signature version: ", "不支持的 ssh 签名版本：");
 		m.put("Unverified", "未验证");
@@ -5073,6 +5141,8 @@ public class Translation_zh extends TranslationResourceBundle {
 			"使用 '**'、'*' 或 '?' 进行<a href='${docsite}/appendix/path-wildcard' target='_blank'>路径通配符匹配</a>");
 		m.put("Use '\\' to escape brackets", "使用 '\\' 转义括号");
 		m.put("Use '\\' to escape quotes", "使用 '\\' 转义引号");
+		m.put("Use <a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> or another System One decision model to mark the most likely symbol definition and suggest field values when creating an issue.", 
+			"使用 <a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> 或其他 System One 决策模型，在创建工单时标记最可能的符号定义并建议字段值。");
 		m.put("Use @@ to reference scope in job commands to avoid being interpreted as variable", "使用 @@ 引用任务命令中的范围以避免被解释为变量");
 		m.put("Use Avatar Service", "使用头像服务");
 		m.put("Use Default", "使用默认");
@@ -5082,6 +5152,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Use Specified Git", "使用指定的 Git");
 		m.put("Use Specified curl", "使用指定的 curl");
 		m.put("Use Step Template", "使用步骤模板");
+		m.put("Use an access token if your account requires two-factor authentication.", "如果您的账户需要两阶段验证，请使用访问令牌。");
 		m.put("Use curl in System Path", "使用系统路径中的 curl");
 		m.put("Use default", "使用默认");
 		m.put("Use default sidebar?", "使用默认侧边栏？");
@@ -5150,7 +5221,9 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Values Provider", "值提供者");
 		m.put("Variable", "变量");
 		m.put("Verification Code", "验证码");
+		m.put("Verification conflict", "验证冲突");
 		m.put("Verification email sent, please check it", "验证电子邮件已发送，请检查");
+		m.put("Verification mismatch", "验证不匹配");
 		m.put("Verified backup email addresses can be used for password recovery and to identify your commits.", 
 			"已验证的备份邮箱地址可用于密码恢复和识别您的提交。");
 		m.put("Verify", "验证");
@@ -5158,6 +5231,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Via issue/PR assignee and reviewer", "通过工单/合并请求的分配者和审阅者");
 		m.put("Via mention in issue or pull request comments", "通过在工单或合并请求评论中提到");
 		m.put("View", "查看");
+		m.put("View pull request", "查看合并请求");
 		m.put("View source", "查看源代码");
 		m.put("View statistics", "查看统计信息");
 		m.put("Viewer", "查看者");
@@ -5168,8 +5242,10 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("WAITING", "等待");
 		m.put("WARNING:", "警告：");
 		m.put("Waiting", "等待");
+		m.put("Waiting for a successful merge preview of pull request #{0}.", "等待合并请求 #{0} 的成功合并预览。");
 		m.put("Waiting for approvals", "等待审批");
 		m.put("Waiting for test mail to come back...", "等待测试邮件返回...");
+		m.put("Warning", "警告");
 		m.put("Watch", "观察");
 		m.put("Watch Status", "订阅状态");
 		m.put("Watch if involved", "若参与则观察");
@@ -5320,8 +5396,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Workspace", "工作区");
 		m.put("Workspace Data", "工作区数据");
 		m.put("Workspace Management", "工作区管理");
-		m.put("Workspace Notification", "工作区通知");
-		m.put("Workspace Notification Template", "工作区通知模板");
 		m.put("Workspace Provisioner", "工作区配置器");
 		m.put("Workspace Provisioner Bean", "工作区配置器 Bean");
 		m.put("Workspace Provisioners", "工作区配置器");
@@ -5351,19 +5425,19 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("YAML", "YAML");
 		m.put("Yes", "是");
 		m.put("You are not member of discord server", "您不是 discord 服务器的成员");
-		m.put("You are rebasing source branch on top of target branch", "您正在将源分支 rebase 到目标分支之上");
 		m.put("You are viewing a subset of all changes. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
 			"您正在查看部分更改。<a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">显示所有更改</a>");
 		m.put("You can also achieve this by adding a build docker image step to your CI/CD job and configuring the built-in registry login with an access token secret that has package write permissions", 
 			"您还可以通过添加一个构建 docker 镜像步骤到您的 CI/CD 任务，并配置内置注册表登录，使用具有包写权限的访问令牌密钥来实现");
+		m.put("You can open this pull request. Merging is blocked until the reviewer requirement is met.", 
+			"您可以打开此合并请求。在满足审阅者要求之前，合并被阻止。");
+		m.put("You can still create the pull request.", "您仍然可以创建合并请求。");
 		m.put("You have unverified <a wicket:id=\"hasUnverifiedLink\">email addresses</a>", "您有未验证的 <a wicket:id=\"hasUnverifiedLink\">电子邮件地址</a>");
 		m.put("You may also drop file/image to the input box, or paste image from clipboard", "您也可以将文件/图像拖到输入框中，或从剪贴板粘贴图像");
 		m.put("You may initialize the project by <a wicket:id=\"addFiles\" class=\"link-primary\">adding files</a>, <a wicket:id=\"setupBuildSpec\" class=\"link-primary\">setting up CI/CD</a>, or <a wicket:id=\"pushInstructions\" class=\"link-primary\">pushing an existing repository</a>", 
 			"您可以通过 <a wicket:id=\"addFiles\" class=\"link-primary\">添加文件</a>，<a wicket:id=\"setupBuildSpec\" class=\"link-primary\">设置 CI/CD</a>，或 <a wicket:id=\"pushInstructions\" class=\"link-primary\">推送现有的代码库</a> 来初始化项目");
 		m.put("You selected to delete branch \"{0}\"", "您选择删除分支 \"{0}\"");
 		m.put("You will be notified of any activities", "您将收到任何活动的通知");
-		m.put("You will need to update token at agent side after regeneration. Do you really want to continue?", 
-			"重新生成后，您需要在代理端更新令牌。您确定要继续吗？");
 		m.put("You will return to:", "您将返回到：");
 		m.put("You've been logged out", "您已登出");
 		m.put("YouTrack API URL", "YouTrack API URL");
@@ -5397,7 +5471,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("assign to me", "分配给我");
 		m.put("authored by", "作者是");
 		m.put("backlog ", "待办");
-		m.put("base", "基准");
 		m.put("before specified date", "在指定日期之前");
 		m.put("bits", "位");
 		m.put("branch \"{0}\" is created", "分支 \"{0}\" 已创建");
@@ -5458,7 +5531,6 @@ public class Translation_zh extends TranslationResourceBundle {
 			"用于 Git 操作。从 Web UI 执行的所有 Git 操作也将使用此地址。");
 		m.put("forked from <a wicket:id=\"forkedFrom\"></a>", "从 <a wicket:id=\"forkedFrom\"></a> 分叉");
 		m.put("has any value of", "具有下列任何值");
-		m.put("head", "头部");
 		m.put("in", "在");
 		m.put("in current commit", "在当前提交中");
 		m.put("ineffective", "无效");
@@ -5533,8 +5605,6 @@ public class Translation_zh extends TranslationResourceBundle {
 			"表示要通知的 <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/Pack.java' target='_blank'>包</a> 对象");
 		m.put("represents the <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/PullRequest.java' target='_blank'>pull request</a> object to be notified", 
 			"表示要通知的 <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/PullRequest.java' target='_blank'>合并请求</a> 对象");
-		m.put("represents the <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/Workspace.java' target='_blank'>workspace</a> object to be notified", 
-			"表示要通知的 <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/Workspace.java' target='_blank'>工作区</a> 对象");
 		m.put("represents the <a href='https://javadoc.io/static/org.eclipse.jgit/org.eclipse.jgit/5.13.0.202109080827-r/org/eclipse/jgit/revwalk/RevCommit.html' target='_blank'>commit</a> object to be notified", 
 			"表示要通知的 <a href='https://javadoc.io/static/org.eclipse.jgit/org.eclipse.jgit/5.13.0.202109080827-r/org/eclipse/jgit/revwalk/RevCommit.html' target='_blank'>提交</a> 对象");
 		m.put("represents the exception encountered when open issue via service desk", "表示通过服务台打开工单时遇到的异常");
@@ -5572,6 +5642,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("transit manually by any user of roles \"{0}\"", "由具有角色 \"{0}\" 的任何用户手动转换");
 		m.put("true", "真");
 		m.put("true for html version, false for text version", "HTML 版本时为真，文本版本时为假");
+		m.put("trunk", "trunk");
 		m.put("type", "类型");
 		m.put("up to date replica", "最新副本");
 		m.put("url following which to verify email address", "验证邮箱地址的 URL");
@@ -5614,6 +5685,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("{0} inaccessible activities", "{0} 个无权查看的活动");
 		m.put("{0} minute", "{0} 分钟");
 		m.put("{0} minutes", "{0} 分钟");
+		m.put("{0} onto {1}", "{0} 到 {1}");
 		m.put("{0} reviewed", "{0} 已审查");
 		m.put("{0} second", "{0} 秒");
 		m.put("{0} seconds", "{0} 秒");
@@ -5629,131 +5701,122 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("<a href=\"/~administration/settings/decision-model\" target=\"_blank\">Set up a decision model</a> to mark the most likely definition", 
-			"<a href=\"/~administration/settings/decision-model\" target=\"_blank\">设置决策模型</a>以标记最可能的定义");
-		m.put("A commit could not be replayed. Rebase the source branch manually.", "提交无法重放。请手动变基源分支。");
-		m.put("A pull request in the saved merge plan was deleted.", "保存的合并计划中的合并请求已被删除。");
-		m.put("Affected files ({0})", "受影响的文件 ({0})");
-		m.put("Affected files ({0}): {1}", "受影响的文件 ({0})：{1}");
-		m.put("Auto-merge was disabled. Your message was not saved.", "自动合并已被禁用。您的消息未被保存。");
-		m.put("Automatically merge this pull request and any required ancestors when reviews and builds pass.", 
-			"当审查和构建通过时，自动合并此合并请求及任何所需的祖先。");
-		m.put("Base URL of a System One compatible API, such as https://api.typesafe.ai/v1 or https://ollama.com/v1. The /systemone endpoint is appended automatically", 
-			"System One 兼容 API 的基本 URL，例如 https://api.typesafe.ai/v1 或 https://ollama.com/v1。/systemone 端点会自动附加");
-		m.put("Base conflict", "基础冲突");
-		m.put("Blocked by <a wicket:id=\"blocker\">pull request <span wicket:id=\"number\"></span></a>", 
-			"被 <a wicket:id=\"blocker\">合并请求 <span wicket:id=\"number\"></span></a> 阻止");
-		m.put("Branch \"{0}\" no longer exists", "分支 \"{0}\" 不再存在");
-		m.put("Check out to Local Directory", "检出到本地目录");
-		m.put("Check the target branch. If it is correct, create a branch from that target, cherry-pick the intended commits onto it, and open a pull request from the new branch.", 
-			"检查目标分支。如果正确，从该目标创建一个分支，将所需的提交拣选到该分支上，并从新分支打开一个合并请求。");
-		m.put("Choose a merge or squash strategy, or rebuild the source branch on the target using single-parent commits. Check that the rewritten branch includes the intended changes from the multi-parent merge before pushing.", 
-			"选择合并或压缩策略，或使用单父提交将源分支重建到目标上。在推送之前检查重写的分支是否包含多父合并中的预期更改。");
-		m.put("Compare the affected files after the manual rebase with the intended changes from both branches. Restore missing merge resolutions and correct unintended changes before pushing the source branch.", 
-			"在手动变基后比较受影响的文件与两个分支的预期更改。在推送源分支之前恢复缺失的合并解决方案并纠正意外更改。");
-		m.put("Decision Model", "决策模型");
-		m.put("Decision Model Setting", "决策模型设置");
-		m.put("Decision Model Value", "决策模型值");
-		m.put("Decision model settings have been saved", "决策模型设置已保存");
-		m.put("Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.", 
-			"每次变基停止时，解决冲突的文件，将其暂存，并运行 <code>git rebase --continue</code>。测试结果并推送变基后的源分支。");
-		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "输入提供方的决策模型 ID，例如 jev-latest 或 clef");
-		m.put("Error", "错误");
-		m.put("Fast forwarded", "快速前进");
-		m.put("Head", "头部");
-		m.put("If the merge stops, resolve the conflicting files, stage them, and run <code>git merge --continue</code>. Test the result and push the source branch.", 
-			"如果合并停止，解决冲突的文件，将其暂存，并运行 <code>git merge --continue</code>。测试结果并推送源分支。");
-		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and merge the target into it.", 
-			"在您的 <em wicket:id=\"srcRepoName\"></em> 克隆中，从最新的源分支开始并将目标合并到其中。");
-		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and rebase it onto the target.", 
-			"在您的 <em wicket:id=\"srcRepoName\"></em> 克隆中，从最新的源分支开始并将其变基到目标上。");
-		m.put("Info", "信息");
-		m.put("Inspect the original merge and reapply its manual resolutions while rebasing onto the target. Verify those edits before pushing the rebased source branch.", 
-			"检查原始合并并在变基到目标时重新应用其手动解决方案。在推送变基后的源分支之前验证这些编辑。");
-		m.put("Invalid Pull Request Stack", "无效的合并请求堆栈");
-		m.put("Leave empty if the provider allows anonymous access", "如果提供方允许匿名访问，请留空");
-		m.put("Locking pull request #{0} ({1} of {2})...", "正在锁定合并请求 #{0} ({1} of {2})...");
-		m.put("Locking pull request #{0}...", "正在锁定合并请求 #{0}...");
-		m.put("Mark as trunk", "标记为主干");
-		m.put("Merge Preview", "合并预览");
-		m.put("Merge conflict", "合并冲突");
-		m.put("Merge pull request", "合并合并请求");
-		m.put("Merge the target into a temporary copy of the source branch and resolve any conflicts. Use that result to check and correct the manually rebased source branch before pushing it.", 
-			"将目标合并到源分支的临时副本中并解决任何冲突。使用该结果检查并纠正手动变基的源分支，然后推送。");
-		m.put("Merge {0} has more than two parents. Rebase the source branch manually.", "合并 {0} 有超过两个父级。请手动变基源分支。");
-		m.put("Merge {0} into {1} and rebase affected branches.", "将 {0} 合并到 {1} 并变基受影响的分支。");
-		m.put("Merge {0} into {1}.", "将 {0} 合并到 {1}。");
-		m.put("Merged outside", "在外部合并");
-		m.put("Merging pull request #{0}...", "正在合并合并请求 #{0}...");
-		m.put("OK", "确定");
-		m.put("Original merge conflict", "原始合并冲突");
-		m.put("Passcode verification failed", "密码验证失败");
-		m.put("Preview source update", "预览源更新");
-		m.put("Pull Request Stack", "合并请求堆栈");
-		m.put("Pull request merged", "合并请求已合并");
-		m.put("Pull request merged with rebase warnings", "合并请求已合并，但有变基警告");
-		m.put("Pull request stacks land on trunk branches", "合并请求堆栈落在主干分支上");
-		m.put("Pull request will be merged automatically when ready. Auto-merge is disabled if the merge plan changes.", 
-			"合并请求将在准备好时自动合并。如果合并计划更改，自动合并将被禁用。");
-		m.put("Pull request will be merged automatically with a preset <a wicket:id=\"commitMessage\">commit message</a> when ready. Auto-merge is disabled if the merge plan changes.", 
-			"合并请求将在准备好时使用预设的 <a wicket:id=\"commitMessage\">提交消息</a> 自动合并。如果合并计划更改，自动合并将被禁用。");
-		m.put("Rebase stack", "变基堆栈");
-		m.put("Rebase these branches in order?", "按顺序变基这些分支？");
-		m.put("Rebased", "已变基");
-		m.put("Rebasing pull request #{0} ({1} onto {2})...", "正在变基合并请求 #{0} ({1} 到 {2})...");
-		m.put("Rebuild the source branch from the current target, reapplying the intended changes as new commits. Review the diff against the target, then push the rebuilt source branch with --force-with-lease.", 
-			"从当前目标重建源分支，将预期更改重新应用为新提交。检查与目标的差异，然后使用 --force-with-lease 推送重建的源分支。");
-		m.put("Reconstructing merge {0} caused conflicts. Rebase the source branch manually.", "重建合并 {0} 导致冲突。请手动变基源分支。");
-		m.put("Recovery code verification failed", "恢复代码验证失败");
-		m.put("Refresh the pull request status if it looks out of date with the repository", "如果合并请求状态看起来与存储库不同步，请刷新");
-		m.put("Replay conflict", "重放冲突");
-		m.put("Resolve Conflicts via Merge", "通过合并解决冲突");
-		m.put("Resolve Conflicts via Rebase", "通过变基解决冲突");
-		m.put("Set default", "设置默认值");
-		m.put("Show Git commands to resolve conflicts", "显示解决冲突的 Git 命令");
-		m.put("Some other open pull requests use this source branch", "一些其他打开的合并请求使用了此源分支");
-		m.put("Some stack branches could not be rebased", "某些堆栈分支无法变基");
-		m.put("Source branch is a trunk branch", "源分支是主干分支");
-		m.put("Source update", "源更新");
-		m.put("Specify <a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>job secret</a> whose value is access token with code write permission over above projects. To enable auto-merge, the token must also have permission to modify the pull request. Commits, issues, and pull requests will also be created under name of the access token owner", 
-			"指定 <a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>任务密钥</a>，其值是具有代码写入权限的访问令牌，用于上述项目。要启用自动合并，令牌还必须具有修改合并请求的权限。提交、工单和合并请求也将在访问令牌所有者的名义下创建");
-		m.put("Squashed", "已压缩");
-		m.put("Stack", "堆栈");
-		m.put("Stack branches rebased", "堆栈分支已变基");
-		m.put("Stack merge, stack rebase, and auto-merge are disabled.", "堆栈合并、堆栈变基和自动合并已被禁用。");
-		m.put("Target changes", "目标更改");
-		m.put("Task result is no longer available", "任务结果不再可用");
-		m.put("The comparison base has conflicts.", "比较基准存在冲突。");
-		m.put("The default branch is always a trunk branch", "默认分支始终是主干分支");
-		m.put("The expected rebase tree could not be merged cleanly. Rebase the source branch manually.", 
-			"预期的变基树无法干净地合并。请手动变基源分支。");
-		m.put("The rebased tree differs from the expected tree. Rebase the source branch manually.", 
-			"变基后的树与预期的树不同。请手动变基源分支。");
-		m.put("The source and target histories have no common ancestor.", "源和目标历史没有共同的祖先。");
-		m.put("There are no stack branches to rebase", "没有堆栈分支可变基");
-		m.put("There are unresolved comments", "存在未解决的评论");
-		m.put("There are unresolved comments with unviewed activity", "存在未解决的评论和未查看的活动");
-		m.put("There are unviewed code comment activity", "存在未查看的代码评论活动");
-		m.put("This account requires two-factor authentication", "此账户需要两阶段验证");
-		m.put("This pull request is no longer part of a stack", "此合并请求不再是堆栈的一部分");
-		m.put("Two-factor authentication has changed. Please sign in again.", "两阶段验证已更改。请重新登录。");
-		m.put("Unable to comment on synthetic commit", "无法对合成提交发表评论");
-		m.put("Unmark trunk", "取消标记主干");
-		m.put("Unrelated", "无关");
-		m.put("Unsupported merge", "不支持的合并");
-		m.put("Use <a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> or another System One decision model to mark the most likely symbol definition and suggest field values when creating an issue.", 
-			"使用 <a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> 或其他 System One 决策模型，在创建工单时标记最可能的符号定义并建议字段值。");
-		m.put("Use an access token if your account requires two-factor authentication.", "如果您的账户需要两阶段验证，请使用访问令牌。");
-		m.put("Verification conflict", "验证冲突");
-		m.put("Verification mismatch", "验证不匹配");
-		m.put("View pull request", "查看合并请求");
-		m.put("Waiting for a successful merge preview of pull request #{0}.", "等待合并请求 #{0} 的成功合并预览。");
-		m.put("Warning", "警告");
-		m.put("You can open this pull request. Merging is blocked until the reviewer requirement is met.", 
-			"您可以打开此合并请求。在满足审阅者要求之前，合并被阻止。");
-		m.put("You can still create the pull request.", "您仍然可以创建合并请求。");
-		m.put("trunk", "trunk");
-		m.put("{0} onto {1}", "{0} 到 {1}");
+		m.put("1 draft", "1 个草稿");
+		m.put("1 draft code comment or reply to publish", "1 个草稿代码评论或回复以发布");
+		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs search the current project, then its parents, then global job secrets. The first authorized secret with the requested name is used. Build logs mask single-line secret values of at least <b>%d</b> characters.", 
+			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> 任务搜索当前项目，然后是其父项目，再然后是全局任务密钥。使用第一个被授权的具有请求名称的密钥。构建日志会屏蔽至少 <b>%d</b> 个字符的单行密钥值。");
+		m.put("After pushing the resolved branches, retry the same stack rebase to update any skipped branches.", 
+			"推送已解决的分支后，重试相同的堆栈变基以更新任何被跳过的分支。");
+		m.put("Agent Tokens", "代理令牌");
+		m.put("Allow Insecure Registry", "允许不安全的注册表");
+		m.put("Applicable Packages", "适用的包");
+		m.put("Browse files", "浏览文件");
+		m.put("By default, the AI user considers mentions and comments on issues and pull requests where it has a role. Enable this to also consider comments on all issues and pull requests it watches. This may increase token usage. This setting does not affect standalone code comments.", 
+			"默认情况下，AI 用户会考虑其在工单和合并请求中的提及和评论。启用此选项后，还会考虑其关注的所有工单和合并请求中的评论。这可能会增加令牌使用量。此设置不会影响独立的代码评论。");
+		m.put("Comment on {0}", "评论于 {0}");
+		m.put("Comment only", "仅评论");
+		m.put("Conflicts prevented a clean comparison. This diff may include changes from the target branch.", 
+			"冲突阻止了干净的比较。此差异可能包含来自目标分支的更改。");
+		m.put("Copy agent token", "复制代理令牌");
+		m.put("Copy this token now and set <tt>agentToken</tt> on the agent. The token will not be shown again.", 
+			"立即复制此令牌并在代理上设置 <tt>agentToken</tt>。此令牌将不再显示。");
+		m.put("Create pull request to merge \"{0}\" into \"{1}\"", "创建合并请求以将 \"{0}\" 合并到 \"{1}\"");
+		m.put("Delete Unused", "删除未使用的");
+		m.put("Delete the drafts shown here and discard the note? This cannot be undone.", "删除此处显示的草稿并丢弃备注？此操作无法撤销。");
+		m.put("Delete the source branch after merging only if it belongs to the target project and the user has permission to delete it.", 
+			"仅在源分支属于目标项目且用户有权限删除时，在合并后删除源分支。");
+		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. The <code>agentToken</code> property in <code>conf/agent.properties</code> already contains a new token.", 
+			"下载 <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> 或 <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>。<code>conf/agent.properties</code> 中的 <code>agentToken</code> 属性已包含一个新令牌。");
+		m.put("Draft", "草稿");
+		m.put("Drafts ({0})", "草稿 ({0})");
+		m.put("Each agent requires a unique token. The token is marked as used when the agent first connects.", 
+			"每个代理需要一个唯一的令牌。当代理首次连接时，令牌将被标记为已使用。");
+		m.put("Each click generates a new token for the <code>agentToken</code> environment variable in the Docker command.", 
+			"每次点击都会为 Docker 命令中的 <code>agentToken</code> 环境变量生成一个新令牌。");
+		m.put("Each time the rebase pauses, resolve the conflicts in the listed files, save your edits, and continue.", 
+			"每次变基暂停时，解决列出的文件中的冲突，保存您的编辑并继续。");
+		m.put("Entire stack", "整个堆栈");
+		m.put("Entire subtree", "整个子树");
+		m.put("Everyone in this channel can see source snippets in pull request and code comment notifications.", 
+			"此频道中的每个人都可以在合并请求和代码评论通知中看到源代码片段。");
+		m.put("For pull requests, this rule applies to the pull request submitter. For direct changes, it applies to the user changing the branch.", 
+			"对于合并请求，此规则适用于合并请求提交者。对于直接更改，它适用于更改分支的用户。");
+		m.put("Full width", "全宽");
+		m.put("Generate Token", "生成令牌");
+		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "生成的令牌仅显示一次。关闭此面板前请保存令牌。");
+		m.put("In a clean working tree of <em wicket:id=\"srcRepoName\"></em>, use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to retry the same stack rebase. OneDev updates each branch as it succeeds. Cancelling keeps completed updates.", 
+			"在 <em wicket:id=\"srcRepoName\"></em> 的干净工作树中，使用 <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> 重试相同的堆栈变基。OneDev 在每个分支成功后更新它们。取消操作会保留已完成的更新。");
+		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with a clean working tree. Use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to rebase the published commits. OneDev updates the source branch as soon as the rebase succeeds.", 
+			"在您的 <em wicket:id=\"srcRepoName\"></em> 克隆中，从干净的工作树开始。使用 <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> 变基已发布的提交。OneDev 在变基成功后立即更新源分支。");
+		m.put("Invalid source branch name", "无效的源分支名称");
+		m.put("Invalid target branch name", "无效的目标分支名称");
+		m.put("Job secrets", "任务密钥");
+		m.put("Last resolved by {0}", "最后由 {0} 解决");
+		m.put("Last unresolved by {0}", "最后由 {0} 未解决");
+		m.put("Leave an optional note", "留下一个可选备注");
+		m.put("Next update", "下一次更新");
+		m.put("Notify Package Events", "通知包事件");
+		m.put("Optionally specify SSH root URL, which will be used to construct project clone url\nvia SSH protocol. Leave empty to derive from server url", 
+			"可选指定 SSH 根 URL，用于通过 SSH 协议构建项目克隆 URL\n。留空以从服务器 URL 推导");
+		m.put("PR #{0} ({1} onto {2})", "PR #{0} ({1} 合并到 {2})");
+		m.put("Preview changes from the target branch", "预览来自目标分支的更改");
+		m.put("Previous update", "上一次更新");
+		m.put("Publish Drafts", "发布草稿");
+		m.put("Publish drafts", "发布草稿");
+		m.put("Rebase Source Branch", "变基源分支");
+		m.put("Rebase all", "变基所有");
+		m.put("Rebase entire stack", "变基整个堆栈");
+		m.put("Rebase {0}", "变基 {0}");
+		m.put("Rebase {0} and its descendants", "变基 {0} 及其后代");
+		m.put("Rebase {0} and its parents", "变基 {0} 及其父代");
+		m.put("Rebase {0} only", "仅变基 {0}");
+		m.put("Rebase {0} onto {1}?", "将 {0} 变基到 {1}？");
+		m.put("Rebasing {0} onto {1}...", "正在将 {0} 变基到 {1}...");
+		m.put("Regenerate Agent Token", "重新生成代理令牌");
+		m.put("Regenerating the token will disconnect this agent. You will need to update the token on the agent. Continue?", 
+			"重新生成令牌将断开此代理的连接。您需要在代理上更新令牌。继续？");
+		m.put("Reply on {0}", "回复于 {0}");
+		m.put("Request changes", "请求更改");
+		m.put("Resolve Conflicts", "解决冲突");
+		m.put("Review decision", "审查决定");
+		m.put("Save as Draft", "保存为草稿");
+		m.put("Select range", "选择范围");
+		m.put("Select the first update", "选择第一次更新");
+		m.put("Select the last update", "选择最后一次更新");
+		m.put("Set <tt>registry.insecure=true</tt> for all tags pushed by this step. Use only on trusted networks, as this allows HTTP or unverified HTTPS. You may still need to configure the builder to pull base images and the client to trust the registry's token provider.", 
+			"为此步骤推送的所有标签设置 <tt>registry.insecure=true</tt>。仅在受信任的网络上使用，因为这允许 HTTP 或未验证的 HTTPS。您可能仍需要配置构建器以拉取基础镜像，并配置客户端以信任注册表的令牌提供方。");
+		m.put("Show commands to resolve conflicts", "显示解决冲突的命令");
+		m.put("Single", "单个");
+		m.put("Skipping {0} because {1} could not be rebased", "跳过 {0}，因为 {1} 无法变基");
+		m.put("Some stack branches could not be rebased. Completed updates were kept.", "某些堆栈分支无法变基。已完成的更新已保留。");
+		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open.\nExisting sessions will not be affected after changing this value.", 
+			"以分钟为单位指定 Web UI 会话超时。留空表示浏览器打开时永不过期。\n更改此值后，现有会话不会受到影响。");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
+			"将一个大的更改拆分为多个相互依赖的合并请求。分别审查每个请求并按顺序合并它们。");
+		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
+			"堆栈合并和堆栈变基已禁用。您可以将每个合并请求合并或自动合并到其自己的目标分支。");
+		m.put("Stacked Pull Requests", "堆叠的合并请求");
+		m.put("Stacked pull requests", "堆叠的合并请求");
+		m.put("Subtree", "子树");
+		m.put("The merge plan changed. Review the changes before merging.", "合并计划已更改。在合并之前审查更改。");
+		m.put("This PR only", "仅此 PR");
+		m.put("This change is squashed/rebased onto \"{0}\" via a pull request", "此更改通过合并请求被压缩/变基到 \"{0}\"");
+		m.put("To discard your edits and cancel the rebase, run <code>tod pr rebase --abort</code>.", 
+			"要放弃您的编辑并取消变基，请运行 <code>tod pr rebase --abort</code>。");
+		m.put("Toggle full width", "切换全宽");
+		m.put("Unable to check branch protection", "无法检查分支保护");
+		m.put("Update #{0}", "更新 #{0}");
+		m.put("Updates #{0} – #{1}", "更新 #{0} – #{1}");
+		m.put("Use Git to resolve this branch locally.", "使用 Git 在本地解决此分支。");
+		m.put("With parents", "包含父代");
+		m.put("You are viewing selected updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
+			"您正在查看选定的更新。<a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">显示所有更改</a>");
+		m.put("You have <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.", 
+			"您有 <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>。");
+		m.put("delete all", "删除所有");
+		m.put("find by code comment id", "按代码评论 ID 查找");
+		m.put("{0} draft code comments or replies to publish", "{0} 个草稿代码评论或回复以发布");
+		m.put("{0} drafts", "{0} 个草稿");
 	}
 		
 	@Override

@@ -57,6 +57,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("6 Months", "6ヶ月");
 		m.put("6-digits passcode", "6桁のパスコード");
 		m.put("7 days", "7日間");
+		m.put("<a href=\"/~administration/settings/decision-model\" target=\"_blank\">Set up a decision model</a> to mark the most likely definition", 
+			"<a href=\"/~administration/settings/decision-model\" target=\"_blank\">意思決定モデルを設定</a>して最も可能性の高い定義をマークします");
 		m.put("<a href=\"/~administration/settings/lite-ai-model\" target=\"_blank\">Set up AI</a> to mark the most likely", 
 			"<a href=\"/~administration/settings/lite-ai-model\" target=\"_blank\">AIを設定</a>して最も可能性の高いものをマーク");
 		m.put("<a href=\"https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/User.java\">user</a> to reset password for", 
@@ -140,19 +142,19 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("<span class='text-nowrap'><span class='keycap'>Enter</span> to go</span>", "<span class='text-nowrap'><span class='keycap'>Enter</span> で進む</span>");
 		m.put("<span class='text-nowrap'><span class='keycap'>Tab</span> to search</span>", "<span class='text-nowrap'><span class='keycap'>Tab</span> で検索</span>");
 		m.put("<span wicket:id=\"activityCount\"></span> activities", "<span wicket:id=\"activityCount\"></span> アクティビティ");
-		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Define job secrets to be used in build spec. Secrets with <b>same name</b> can be defined. For a particular name, the first authorized secret with that name will be used (search in current project first, then search in parent projects). Note that secret value containing line breaks or less than <b>%d</b> characters will not be masked in build log", 
-			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> ビルド仕様で使用するジョブシークレットを定義します。同じ<b>名前</b>のシークレットを定義できます。特定の名前については、その名前で最初に認可されたシークレットが使用されます（まず現在のプロジェクトで検索し、次に親プロジェクトで検索します）。行の改行を含むか、<b>%d</b>文字未満のシークレット値はビルドログでマスクされませんので注意してください");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java pattern</a> is expected here", 
 			"ここには<a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Javaパターン</a>が必要です");
 		m.put("A <a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java regular expression</a> to validate commit message footer", 
 			"コミットメッセージのフッターを検証するための<a href='https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html'>Java正規表現</a>");
 		m.put("A JSON version of this API help is available for AI agents at", "このAPIヘルプのJSONバージョンは、AIエージェント向けに利用可能です");
 		m.put("A child project with name \"{0}\" already exists under \"{1}\"", "\"{1}\" の下に \"{0}\" という名前の子プロジェクトがすでに存在します");
+		m.put("A commit could not be replayed. Rebase the source branch manually.", "コミットを再適用できませんでした。ソースブランチを手動でリベースしてください。");
 		m.put("A file exists where you’re trying to create a subdirectory. Choose a new path and try again..", 
 			"サブディレクトリを作成しようとしている場所にファイルが存在します。新しいパスを選択して再試行してください。");
 		m.put("A page with this name already exists.", "この名前のページは既に存在します。");
 		m.put("A path with same name already exists.Please choose a different name and try again.", 
 			"同じ名前のパスが既に存在します。別の名前を選択して再試行してください。");
+		m.put("A pull request in the saved merge plan was deleted.", "保存されたマージプラン内のプルリクエストが削除されました。");
 		m.put("A pull request is open for this change", "この変更に対するプルリクエストが開かれています");
 		m.put("A root project with name \"{0}\" already exists", "\"{0}\" という名前のルートプロジェクトがすでに存在します");
 		m.put("A {0} used as body of address verification email", "アドレス確認メールの本文として使用される {0}");
@@ -170,7 +172,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("A {0} used as body of user invitation email", "ユーザー招待メールの本文として使用される {0}");
 		m.put("A {0} used as body of various issue notification emails", "さまざまな問題通知メールの本文として使用される {0}");
 		m.put("A {0} used as body of various pull request notification emails", "さまざまなプルリクエスト通知メールの本文として使用される {0}");
-		m.put("A {0} used as body of workspace notification email", "ワークスペース通知メールの本文として使用される{0}");
 		m.put("ACTIVE", "アクティブ");
 		m.put("AI", "AI");
 		m.put("AI Model Settings", "AIモデル設定");
@@ -211,7 +212,6 @@ public class Translation_ja extends TranslationResourceBundle {
 			"アクセストークンは API アクセスおよびリポジトリのプル/プッシュを目的としています。Web UI にサインインするためには使用できません");
 		m.put("Access token is intended for api access or repository pull/push. It cannot be used to sign in to web ui", 
 			"アクセストークンは API アクセスまたはリポジトリのプル/プッシュを目的としています。Web UI にサインインするためには使用できません");
-		m.put("Access token regenerated, make sure to update the token at agent side", "アクセストークンが再生成されました。エージェント側でトークンを更新することを確認してください");
 		m.put("Accessible Sites", "アクセス可能なサイト");
 		m.put("Account Email", "アカウントメール");
 		m.put("Account Name", "アカウント名");
@@ -306,6 +306,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Administration", "管理");
 		m.put("Administrative permission over a project", "プロジェクトに対する管理権限");
 		m.put("Advanced Search", "高度な検索");
+		m.put("Affected files ({0})", "影響を受けたファイル ({0})");
+		m.put("Affected files ({0}): {1}", "影響を受けたファイル ({0}): {1}");
 		m.put("After modification", "変更後");
 		m.put("Agent", "エージェント");
 		m.put("Agent Attribute", "エージェント属性");
@@ -503,8 +505,11 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Auto update check is performed by requesting an image in your browser from onedev.io indicating new version availability, with color indicating severity of the update. It works the same way as how gravatar requests avatar images. If disabled, you are highly recommended to check update manually from time to time (can be done via help menu on left bottom of the screen) to see if there are any security/critical fixes", 
 			"自動更新チェックは、ブラウザでonedev.ioから画像をリクエストすることで新しいバージョンの利用可能性を確認し、更新の重要度を色で示します。これは、Gravatarがアバター画像をリクエストする方法と同じです。無効にした場合は、セキュリティ/重要な修正があるかどうかを確認するために、定期的に手動で更新を確認することを強くお勧めします（画面左下のヘルプメニューから実行可能）。");
 		m.put("Auto-discovered executor", "自動検出されたエグゼキューター");
+		m.put("Auto-merge was disabled. Your message was not saved.", "自動マージが無効化されました。メッセージは保存されませんでした。");
 		m.put("Auto-update and auto-scroll steps and logs", "ステップとログの自動更新および自動スクロール");
 		m.put("Automatic updates and scrolling are paused. Click to resume.", "自動更新とスクロールが一時停止されています。クリックして再開してください。");
+		m.put("Automatically merge this pull request and any required ancestors when reviews and builds pass.", 
+			"レビューとビルドが通過した場合、このプルリクエストと必要な祖先を自動的にマージします。");
 		m.put("Available Agent Tokens", "利用可能なエージェントトークン");
 		m.put("Available Choices", "利用可能な選択肢");
 		m.put("Avatar", "アバター");
@@ -527,6 +532,9 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Base URL", "ベースURL");
 		m.put("Base URL of <b class='text-info'>OpenAI compatible</b> API endpoint.\n<b class='text-danger'>NOTE:</b> Make sure base URL specified here supports HTTP/2 connection. HTTP/1.1 is not\nsupported and will get a connection timeout error", 
 			"<b class='text-info'>OpenAI互換</b>APIエンドポイントのベースURL。\n<b class='text-danger'>注意:</b> ここで指定されたベースURLがHTTP/2接続をサポートしていることを確認してください。HTTP/1.1は\nサポートされておらず、接続タイムアウトエラーが発生します。");
+		m.put("Base URL of a System One compatible API, such as https://api.typesafe.ai/v1 or https://ollama.com/v1. The /systemone endpoint is appended automatically", 
+			"System One互換APIのベースURL（例: https://api.typesafe.ai/v1 または https://ollama.com/v1）。/systemone エンドポイントは自動的に追加されます");
+		m.put("Base conflict", "ベースの競合");
 		m.put("Base64 encoded PEM format, starting with -----BEGIN CERTIFICATE----- and ending with -----END CERTIFICATE-----", 
 			"Base64でエンコードされたPEM形式、-----BEGIN CERTIFICATE-----で始まり、-----END CERTIFICATE-----で終わる");
 		m.put("Basic Info", "基本情報");
@@ -562,6 +570,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Blob unknown", "Blob不明");
 		m.put("Blob upload invalid", "Blobアップロード無効");
 		m.put("Blob upload unknown", "Blobアップロード不明");
+		m.put("Blocked by <a wicket:id=\"blocker\">pull request <span wicket:id=\"number\"></span></a>", 
+			"<a wicket:id=\"blocker\">プルリクエスト <span wicket:id=\"number\"></span></a> によってブロックされています");
 		m.put("Board", "ボード");
 		m.put("Board Columns", "ボード列");
 		m.put("Board Spec", "ボード仕様");
@@ -578,6 +588,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Branch \"{0}\" already exists, please choose a different name", "ブランチ「{0}」はすでに存在します。別の名前を選んでください");
 		m.put("Branch \"{0}\" created", "ブランチ「{0}」が作成されました");
 		m.put("Branch \"{0}\" deleted", "ブランチ「{0}」が削除されました");
+		m.put("Branch \"{0}\" no longer exists", "ブランチ \"{0}\" は存在しなくなりました");
 		m.put("Branch <a wicket:id=\"targetBranch\"></a> is up to date with all commits from <a wicket:id=\"sourceBranch\"></a>. Try <a wicket:id=\"swapBranches\">swap source and target</a> for the comparison.", 
 			"ブランチ<a wicket:id=\"targetBranch\"></a>は<a wicket:id=\"sourceBranch\"></a>のすべてのコミットと一致しています。比較のために<a wicket:id=\"swapBranches\">ソースとターゲットを入れ替える</a>を試してください。");
 		m.put("Branch Choice Bean", "ブランチ選択Bean");
@@ -638,7 +649,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Build number", "ビルド番号");
 		m.put("Build preserve rules saved", "ビルド保持ルールが保存されました");
 		m.put("Build required for deletion. Submit pull request instead", "削除にはビルドが必要です。代わりにプルリクエストを送信してください");
-		m.put("Build required for this change. Please submit pull request instead", "この変更にはビルドが必要です。代わりにプルリクエストを提出してください。");
 		m.put("Build required for this change. Submit pull request instead", "この変更にはビルドが必要です。代わりにプルリクエストを送信してください");
 		m.put("Build spec not defined", "ビルド仕様が定義されていません");
 		m.put("Build spec not defined (import project: {0}, import revision: {1})", "ビルド仕様が定義されていません（インポートプロジェクト: {0}, インポートリビジョン: {1}）");
@@ -662,8 +672,6 @@ public class Translation_ja extends TranslationResourceBundle {
 			"デフォルトでは、コードは現在のプロジェクトに対して読み取り権限のみを持つ自動生成された資格情報を介してクローンされます。ジョブがサーバーに<a href='${docsite}/tutorials/cicd/commit-and-push' target='_blank'>コードをプッシュ</a>する必要がある場合は、ここで適切な権限を持つカスタム資格情報を提供する必要があります");
 		m.put("By default issues of parent and child projects will also be listed. Use query <code>&quot;Project&quot; is current</code> to show issues only belong to this project", 
 			"デフォルトでは親プロジェクトと子プロジェクトの課題もリストされます。クエリ<code>&quot;Project&quot; is current</code>を使用して、このプロジェクトにのみ属する課題を表示してください");
-		m.put("By default, AI user only responds when assigned tasks or mentioned in issue/PR context.\nEnable this to have it respond as long as the comment is relevant even if not mentioned.\nThis provides a better interaction experience, especially in case of service desks,\nbut may consume more tokens", 
-			"デフォルトでは、AIユーザーはタスクが割り当てられた場合や、課題/PRのコンテキストで言及された場合にのみ応答します。\nこれを有効にすると、言及されていなくてもコメントが関連している限り応答します。\n特にサービスデスクの場合により良い対話体験を提供しますが、トークンを多く消費する可能性があります");
 		m.put("By default, users are only allowed to edit fields specified above for issues submitted by themselves.\nEnable this option to allow to edit fields for issues submitted by others.", 
 			"デフォルトでは、ユーザーは自分が提出した課題に対して上記で指定されたフィールドのみ編集できます。\nこのオプションを有効にすると、他の人が提出した課題のフィールドも編集できるようになります。");
 		m.put("By default, users can access artifacts from all jobs. To assign additional privileges to specific jobs, specify them here.", 
@@ -782,7 +790,10 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Check Workflow Integrity", "ワークフローの整合性を確認");
 		m.put("Check if the application can securely store a secret. Leave unchecked for desktop, mobile, and browser applications. S256 PKCE is required for all applications.", 
 			"アプリケーションが秘密を安全に保存できるか確認してください。デスクトップ、モバイル、ブラウザアプリケーションの場合はチェックを外してください。すべてのアプリケーションにS256 PKCEが必要です。");
+		m.put("Check out to Local Directory", "ローカルディレクトリにチェックアウト");
 		m.put("Check out to local directory", "ローカルディレクトリにチェックアウト");
+		m.put("Check the target branch. If it is correct, create a branch from that target, cherry-pick the intended commits onto it, and open a pull request from the new branch.", 
+			"ターゲットブランチを確認してください。正しければ、そのターゲットからブランチを作成し、意図したコミットをチェリーピックして新しいブランチからプルリクエストを作成してください。");
 		m.put("Check this to compare right side with common ancestor of left and right", "左側と右側の共通祖先と比較するにはこれをチェックしてください");
 		m.put("Check this to enforce two-factor authentication for all users in the system", "システム内のすべてのユーザーに対して二要素認証を強制するにはこれをチェックしてください");
 		m.put("Check this to enforce two-factor authentication for all users in this group", "このグループ内のすべてのユーザーに対して二要素認証を強制するにはこれをチェックしてください");
@@ -821,6 +832,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Choose YouTrack project to import issues from", "YouTrackプロジェクトを選択して課題をインポート");
 		m.put("Choose a fast, cost-effective model for lightweight tasks such as interpreting natural language queries, generating branch names from issue titles, and suggesting titles and descriptions for pull requests that contain multiple commits.", 
 			"自然言語クエリの解釈、課題タイトルからのブランチ名生成、複数コミットを含むプルリクエストのタイトルと説明の提案など、軽量タスク向けの高速でコスト効率の高いモデルを選択してください。");
+		m.put("Choose a merge or squash strategy, or rebuild the source branch on the target using single-parent commits. Check that the rewritten branch includes the intended changes from the multi-parent merge before pushing.", 
+			"マージまたはスカッシュ戦略を選択するか、単一親コミットを使用してターゲット上でソースブランチを再構築します。プッシュする前に、書き換えられたブランチがマルチ親マージからの意図した変更を含んでいることを確認してください。");
 		m.put("Choose a project...", "プロジェクトを選択...");
 		m.put("Choose a user...", "ユーザーを選択...");
 		m.put("Choose branch...", "ブランチを選択...");
@@ -965,6 +978,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Committer", "コミッター");
 		m.put("Compare", "比較");
 		m.put("Compare and set", "比較して設定");
+		m.put("Compare the affected files after the manual rebase with the intended changes from both branches. Restore missing merge resolutions and correct unintended changes before pushing the source branch.", 
+			"手動リベース後に影響を受けたファイルを比較し、両方のブランチからの意図した変更を確認してください。プッシュする前に、欠落したマージ解決を復元し、意図しない変更を修正してください。");
 		m.put("Compare with base revision", "ベースリビジョンと比較");
 		m.put("Compare with this parent", "この親と比較");
 		m.put("Concurrency", "並行性");
@@ -986,7 +1001,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Confirm Request For Changes", "変更要求を確認");
 		m.put("Confirm Restore Source Branch", "ソースブランチの復元を確認");
 		m.put("Confirm password here", "ここでパスワードを確認");
-		m.put("Confirm your action", "アクションを確認");
 		m.put("Conflict", "コンフリクト");
 		m.put("Conflicts found when trying to merge", "マージを試みた際にコンフリクトが見つかりました");
 		m.put("Connect New Agent", "新しいエージェントを接続");
@@ -1140,6 +1154,10 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Days Per Week", "週あたりの日数");
 		m.put("Deactivate Subscription", "サブスクリプションを無効化");
 		m.put("Deactivate Trial Subscription", "トライアルサブスクリプションを無効化");
+		m.put("Decision Model", "意思決定モデル");
+		m.put("Decision Model Setting", "意思決定モデル設定");
+		m.put("Decision Model Value", "意思決定モデル値");
+		m.put("Decision model settings have been saved", "意思決定モデル設定が保存されました");
 		m.put("Default", "デフォルト");
 		m.put("Default Assignees", "デフォルトの担当者");
 		m.put("Default Boards", "デフォルトのボード");
@@ -1327,7 +1345,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Do you really want to delete this access token?", "このアクセストークンを本当に削除しますか？");
 		m.put("Do you really want to delete this board?", "このボードを本当に削除しますか？");
 		m.put("Do you really want to delete this build?", "このビルドを本当に削除しますか？");
-		m.put("Do you really want to delete this code comment and all its replies?", "このコードコメントとそのすべての返信を本当に削除しますか？");
 		m.put("Do you really want to delete this code comment?", "このコードコメントを本当に削除しますか？");
 		m.put("Do you really want to delete this directory?", "このディレクトリを本当に削除しますか？");
 		m.put("Do you really want to delete this email address?", "このメールアドレスを本当に削除しますか？");
@@ -1397,6 +1414,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Duration", "期間");
 		m.put("Durations", "期間");
 		m.put("ESLint Report", "ESLint レポート");
+		m.put("Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.", 
+			"リベースが停止するたびに、競合するファイルを解決し、それらをステージングして <code>git rebase --continue</code> を実行してください。結果をテストし、リベースされたソースブランチをプッシュしてください。");
 		m.put("Each token has its own permissions and expiration. Revoking a token also revokes its refresh token. Revoke all to remove this application's access to your account.", 
 			"各トークンには独自の権限と有効期限があります。トークンを取り消すと、そのリフレッシュトークンも取り消されます。すべてを取り消して、このアプリケーションのアカウントアクセスを削除します。");
 		m.put("Edit", "編集");
@@ -1512,6 +1531,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Enforce password policy for new users", "新しいユーザーに対してパスワードポリシーを強制");
 		m.put("Enter New Password", "新しいパスワードを入力");
 		m.put("Enter description here", "ここに説明を入力してください");
+		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "プロバイダーの意思決定モデルIDを入力してください（例: jev-latest または clef）");
 		m.put("Enter your details to create your account", "アカウントを作成するために詳細を入力してください");
 		m.put("Enter your user name or email to reset password", "パスワードをリセットするには、ユーザー名またはメールを入力してください");
 		m.put("Entitle to All Users and Projects", "すべてのユーザーとプロジェクトに権限を付与");
@@ -1541,6 +1561,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Environment variable <code>serverUrl</code> in above command is taken from OneDev server url specified in <i>Administration / System Setting</i>. Change it if necessary", 
 			"上記のコマンド内の環境変数<code>serverUrl</code>は、<i>管理 / システム設定</i>で指定されたOneDevサーバーURLから取得されます。必要に応じて変更してください");
 		m.put("Equal", "等しい");
+		m.put("Error", "エラー");
 		m.put("Error authenticating user", "ユーザー認証エラー");
 		m.put("Error calculating commits: check log for details", "コミットの計算中にエラーが発生しました: 詳細はログを確認してください");
 		m.put("Error cherry-picking to {0}: Merge conflicts detected", "{0}へのチェリーピック中にエラーが発生しました: マージコンフリクトが検出されました");
@@ -1557,7 +1578,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Error validating auto merge commit message: {0}", "自動マージコミットメッセージの検証中にエラーが発生しました: {0}");
 		m.put("Error validating build spec (location: {0}, error message: {1})", "ビルド仕様の検証中にエラーが発生しました (場所: {0}, エラーメッセージ: {1})");
 		m.put("Error validating build spec: {0}", "ビルド仕様の検証中にエラーが発生しました: {0}");
-		m.put("Error validating commit message of \"{0}\": {1}", "\"{0}\"のコミットメッセージの検証中にエラーが発生しました: {1}");
 		m.put("Error validating commit message of <a href=\"{0}\" class='text-monospace font-size-sm'>{1}</a>: {2}", 
 			"<a href=\"{0}\" class='text-monospace font-size-sm'>{1}</a>のコミットメッセージの検証中にエラーが発生しました: {2}");
 		m.put("Error verifying GPG signature", "GPG署名の検証エラー");
@@ -1634,6 +1654,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Failed", "失敗しました");
 		m.put("Failed to validate build spec import. Check server log for details", "ビルド仕様のインポートを検証できませんでした。詳細はサーバーログを確認してください");
 		m.put("Failed to verify your email address", "メールアドレスの確認に失敗しました");
+		m.put("Fast forwarded", "早送りされました");
 		m.put("Field Bean", "フィールドBean");
 		m.put("Field Instance", "フィールドインスタンス");
 		m.put("Field Name", "フィールド名");
@@ -1880,6 +1901,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("HTTP(S) Clone URL", "HTTP(S)クローンURL");
 		m.put("Has Owner Permissions", "所有者権限を持つ");
 		m.put("Has Running Builds", "実行中のビルドがあります");
+		m.put("Head", "ヘッド");
 		m.put("Header Name", "ヘッダー名");
 		m.put("Header Value", "ヘッダー値");
 		m.put("Heap Memory Usage", "ヒープメモリ使用量");
@@ -1919,8 +1941,6 @@ public class Translation_ja extends TranslationResourceBundle {
 			"有効にすると、プロジェクトマネージャーおよびメンテナンス権限を持つユーザーのみがこのプロジェクトで作業できます");
 		m.put("If enabled, scheduled backup will run on lead server which is <span wicket:id=\"leadServer\"></span> currently", 
 			"有効化されている場合、スケジュールされたバックアップは現在<span wicket:id=\"leadServer\"></span>のリードサーバーで実行されます");
-		m.put("If enabled, source branch will be deleted automatically after merge the pull request if user has permission to do that", 
-			"有効化されている場合、プルリクエストをマージした後、ユーザーが権限を持っている場合、ソースブランチは自動的に削除されます");
 		m.put("If enabled, the original JSON report (.osv-scanner-vulners.json) generated by Osv scanner will be published as artifact", 
 			"有効にすると、Osvスキャナーによって生成された元のJSONレポート(.osv-scanner-vulners.json)がアーティファクトとして公開されます");
 		m.put("If enabled, the original JSON report in .trivy-outputs generated by Trivy will be published as artifact", 
@@ -2004,6 +2024,8 @@ public class Translation_ja extends TranslationResourceBundle {
 			"外部課題トラッカーを使用している場合、外部課題参照をコミットメッセージやプルリクエストの説明などのさまざまな場所で外部課題リンクに変換するトランスフォーマーを定義できます");
 		m.put("In rare cases, your issues might be out of sync with workflow settings (undefined state/field etc.). Run integrity check below to find problems and get them fixed.", 
 			"まれに、課題がワークフロー設定（未定義の状態/フィールドなど）と同期していない場合があります。以下の整合性チェックを実行して問題を見つけ、修正してください。");
+		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and rebase it onto the target.", 
+			"<em wicket:id=\"srcRepoName\"></em> のクローンで、最新のソースブランチから始めてターゲットにリベースしてください。");
 		m.put("Inactive", "非アクティブ");
 		m.put("Inbox Poll Setting", "受信トレイポーリング設定");
 		m.put("Include Child Projects", "子プロジェクトを含む");
@@ -2017,11 +2039,10 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Increment", "インクリメント");
 		m.put("Indicator", "インジケーター");
 		m.put("Inferring the most likely...", "最も可能性の高いものを推測しています...");
+		m.put("Info", "情報");
 		m.put("Inherit from parent", "親から継承");
 		m.put("Inherited", "継承済み");
 		m.put("Initialization", "初期化");
-		m.put("Inline comments and thread updates don't email watchers. To notify them, post a comment on the pull request, approve it, or request changes", 
-			"インラインコメントやスレッドの更新はウォッチャーにメール通知されません。通知するには、プルリクエストにコメントを投稿するか、承認するか、変更をリクエストしてください");
 		m.put("Input Spec", "入力仕様");
 		m.put("Input URL", "入力URL");
 		m.put("Input allowed CORS origin, hit ENTER to add", "許可されたCORSオリジンを入力し、ENTERを押して追加");
@@ -2035,6 +2056,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Insert Link", "リンクを挿入");
 		m.put("Insert link to this file", "このファイルへのリンクを挿入");
 		m.put("Insert this image", "この画像を挿入");
+		m.put("Inspect the original merge and reapply its manual resolutions while rebasing onto the target. Verify those edits before pushing the rebased source branch.", 
+			"元のマージを確認し、ターゲットにリベースする際にその手動解決を再適用してください。それらの編集を確認してからリベースされたソースブランチをプッシュしてください。");
 		m.put("Install Subscription Key", "サブスクリプションキーをインストール");
 		m.put("Integer", "整数");
 		m.put("Integration and supported scopes", "統合とサポートされるスコープ");
@@ -2044,6 +2067,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Interpreter", "インタープリター");
 		m.put("Invalid GPG signature", "無効なGPG署名");
 		m.put("Invalid PCRE syntax", "無効なPCRE構文");
+		m.put("Invalid Pull Request Stack", "無効なプルリクエストスタック");
 		m.put("Invalid access token", "無効なアクセス トークン");
 		m.put("Invalid build number: {0}", "無効なビルド番号: {0}");
 		m.put("Invalid credentials", "無効な資格情報");
@@ -2266,7 +2290,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Least branch coverage", "最小ブランチカバレッジ");
 		m.put("Least line coverage", "最小ラインカバレッジ");
 		m.put("Leave a comment", "コメントを残す");
-		m.put("Leave a note", "メモを残す");
+		m.put("Leave empty if the provider allows anonymous access", "プロバイダーが匿名アクセスを許可する場合は空白のままにしてください");
 		m.put("Leave empty to inherit from the parent project.", "親プロジェクトから継承する場合は空のままにしてください。");
 		m.put("Left", "左");
 		m.put("Less", "少ない");
@@ -2303,6 +2327,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Literal value", "リテラル値");
 		m.put("Loading emojis...", "絵文字をロード中...");
 		m.put("Loading...", "ロード中...");
+		m.put("Locking pull request #{0} ({1} of {2})...", "プルリクエスト #{0} をロック中 ({1} / {2})...");
+		m.put("Locking pull request #{0}...", "プルリクエスト #{0} をロック中...");
 		m.put("Log", "ログ");
 		m.put("Log Work", "作業ログ");
 		m.put("Log not available for offline agent", "オフラインエージェントではログは利用できません");
@@ -2381,6 +2407,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Mark a secret archived if it is no longer used by current build spec, but still need to exist to reproduce old builds. Archived secrets will not be shown by default", 
 			"秘密が現在のビルド仕様で使用されなくなった場合でも、古いビルドを再現するために存在する必要がある場合は、秘密をアーカイブ済みとしてマークします。アーカイブ済み秘密はデフォルトでは表示されません");
 		m.put("Mark as resolved to confirm the deletion, or restore the file in terminal.", "削除を確認するために解決済みとしてマークするか、ターミナルでファイルを復元してください。");
+		m.put("Mark as trunk", "トランクとしてマーク");
 		m.put("Markdown", "Markdown");
 		m.put("Markdown Report", "Markdownレポート");
 		m.put("Markdown from file", "ファイルからのMarkdown");
@@ -2412,14 +2439,22 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Mention Someone", "誰かをメンションする");
 		m.put("Mention someone", "誰かをメンションする");
 		m.put("Merge", "マージ");
+		m.put("Merge Preview", "マージプレビュー");
 		m.put("Merge Strategy", "マージ戦略");
 		m.put("Merge aborted", "マージが中止されました");
-		m.put("Merge branch \"{0}\" into branch \"{1}\"", "ブランチ「{0}」をブランチ「{1}」にマージ");
-		m.put("Merge branch \"{0}\" of project \"{1}\" into branch \"{2}\"", "プロジェクト「{1}」のブランチ「{0}」をブランチ「{2}」にマージ");
+		m.put("Merge conflict", "マージ競合");
 		m.put("Merge if acceptable", "受け入れ可能であればマージ");
 		m.put("Merge preview not calculated yet", "マージプレビューはまだ計算されていません");
+		m.put("Merge pull request", "プルリクエストをマージ");
+		m.put("Merge the target into a temporary copy of the source branch and resolve any conflicts. Use that result to check and correct the manually rebased source branch before pushing it.", 
+			"ソースブランチの一時コピーにターゲットをマージし、競合を解決してください。その結果を使用して、手動でリベースされたソースブランチを確認および修正してからプッシュしてください。");
+		m.put("Merge {0} has more than two parents. Rebase the source branch manually.", "マージ {0} には2つ以上の親があります。ソースブランチを手動でリベースしてください。");
+		m.put("Merge {0} into {1} and rebase affected branches.", "{0} を {1} にマージし、影響を受けたブランチをリベースします。");
+		m.put("Merge {0} into {1}.", "{0} を {1} にマージします。");
 		m.put("Merged", "マージ済み");
+		m.put("Merged outside", "外部でマージされました");
 		m.put("Merged pull request \"{0}\" ({1})", "プルリクエスト「{0}」({1})がマージされました");
+		m.put("Merging pull request #{0}...", "プルリクエスト #{0} をマージ中...");
 		m.put("Message is too long. Max {0} characters", "メッセージが長すぎます。最大{0}文字");
 		m.put("Meta", "メタ");
 		m.put("Meta Info", "メタ情報");
@@ -2715,6 +2750,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("OCI Layout Directory", "OCIレイアウトディレクトリ");
 		m.put("OFF", "オフ");
 		m.put("OIDC error: Inconsistent sub in ID token and userinfo", "OIDCエラー: IDトークンとユーザー情報のサブが一致しません");
+		m.put("OK", "OK");
 		m.put("ON", "オン");
 		m.put("OOPS! There Is An Error", "おっと！エラーがあります");
 		m.put("OPEN", "オープン");
@@ -2792,7 +2828,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Optionally filter builds", "ビルドを任意でフィルタリング");
 		m.put("Optionally filter issues", "課題を任意でフィルタリング");
 		m.put("Optionally filter pull requests", "プルリクエストを任意でフィルタリング");
-		m.put("Optionally leave a note", "任意で注記を残す");
 		m.put("Optionally mount directories or files under job working directory into container", "ジョブワークスペース内のディレクトリやファイルをコンテナにマウントすることを任意で選択");
 		m.put("Optionally restrict above job to a branch or tag", "上記のジョブをブランチまたはタグに制限する場合はオプションで指定してください。");
 		m.put("Optionally select fields to prompt when this button is pressed", "このボタンが押されたときにプロンプトするフィールドを任意で選択");
@@ -2824,8 +2859,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Optionally specify Dockerfile relative to <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>. Leave empty to use file <tt>Dockerfile</tt> under build path specified above", 
 			"<a href='${docsite}/concepts#job-workdir' target='_blank'>ジョブ作業ディレクトリ</a>に対するDockerfileの相対パスをオプションで指定してください。空白のままにすると、上記で指定されたビルドパスの<tt>Dockerfile</tt>ファイルが使用されます。");
 		m.put("Optionally specify JavaScript config to be used by Renovate CLI", "オプションで、Renovate CLIで使用するJavaScript設定を指定してください。");
-		m.put("Optionally specify SSH root URL, which will be used to construct project clone url via SSH protocol. Leave empty to derive from server url", 
-			"オプションで、SSHルートURLを指定してください。これはSSHプロトコルを介してプロジェクトクローンURLを構築するために使用されます。サーバーURLから派生する場合は空のままにしてください。");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported projects. Leave empty to import as root projects", 
 			"インポートされたプロジェクトの親として使用する${productName}プロジェクトをオプションで指定してください。空白のままにすると、ルートプロジェクトとしてインポートされます。");
 		m.put("Optionally specify a ${productName} project to be used as parent of imported repositories. Leave empty to import as root projects", 
@@ -3092,6 +3125,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Ordinary", "通常");
 		m.put("Ordinary: Normal account<br>Service: Service account does not have password and email addresses, and will not generate notifications for its activities<br>AI: AI account to answer questions about the code base, edit CI/CD spec, investigate job failure, or review pull request", 
 			"通常: 通常のアカウント<br>サービス: サービスアカウントにはパスワードとメールアドレスがなく、その活動に対する通知は生成されません<br>AI: コードベースに関する質問に答えたり、CI/CD仕様を編集したり、ジョブの失敗を調査したり、プルリクエストをレビューするAIアカウント");
+		m.put("Original merge conflict", "元のマージ競合");
 		m.put("Osv Source Scanner", "Osvソーススキャナー");
 		m.put("Other", "その他");
 		m.put("Outline", "アウトライン");
@@ -3148,6 +3182,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Partially covered", "部分的にカバーされています");
 		m.put("Partially covered by some tests", "一部のテストで部分的にカバーされています");
 		m.put("Passcode", "パスコード");
+		m.put("Passcode verification failed", "パスコード検証に失敗しました");
 		m.put("Passed", "合格");
 		m.put("Password", "パスワード");
 		m.put("Password Authenticator", "パスワード認証");
@@ -3432,6 +3467,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Pull Request Notification Unsubscribed", "プルリクエスト通知の購読解除");
 		m.put("Pull Request Notification Unsubscribed Template", "プルリクエスト通知購読解除テンプレート");
 		m.put("Pull Request Settings", "プルリクエスト設定");
+		m.put("Pull Request Stack", "プルリクエストスタック");
 		m.put("Pull Request Statistics", "プルリクエスト統計");
 		m.put("Pull Request Summary Prompt", "プルリクエスト概要プロンプト");
 		m.put("Pull Request Title", "プルリクエストタイトル");
@@ -3468,6 +3504,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Pull request is work in progress", "プルリクエストは作業中です");
 		m.put("Pull request list", "プルリクエスト一覧");
 		m.put("Pull request merge", "プルリクエストのマージ");
+		m.put("Pull request merged", "プルリクエストがマージされました");
+		m.put("Pull request merged with rebase warnings", "リベース警告付きでプルリクエストがマージされました");
 		m.put("Pull request not exist or access denied", "プルリクエストが存在しないか、アクセスが拒否されました");
 		m.put("Pull request not merged", "プルリクエストがマージされていません");
 		m.put("Pull request number", "プルリクエスト番号");
@@ -3475,11 +3513,16 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Pull request query watch only affects new pull requests. To manage watch status of existing pull requests in batch, filter pull requests by watch status in pull requests page, and then take appropriate action", 
 			"プルリクエストクエリウォッチは新しいプルリクエストにのみ影響します。既存のプルリクエストのウォッチステータスを一括管理するには、プルリクエストページでウォッチステータスでフィルタリングし、適切なアクションを実行してください");
 		m.put("Pull request settings updated", "プルリクエスト設定が更新されました");
+		m.put("Pull request stacks land on trunk branches", "プルリクエストスタックはトランクブランチに着地します");
 		m.put("Pull request statistics is an enterprise feature. <a href='${website}/pricing' target='_blank'>Try free</a> for 30 days", 
 			"プルリクエスト統計はエンタープライズ機能です。<a href='${website}/pricing' target='_blank'>30日間無料でお試しください</a>");
 		m.put("Pull request synchronization submitted", "プルリクエスト同期が送信されました");
+		m.put("Pull request will be merged automatically when ready. Auto-merge is disabled if the merge plan changes.", 
+			"準備が整うとプルリクエストが自動的にマージされます。マージプランが変更されると自動マージは無効になります。");
 		m.put("Pull request will be merged automatically when ready. This option will be disabled upon adding new commits, changing merge strategy, or switching target branch", 
 			"プルリクエストは準備が整ったら自動的にマージされます。このオプションは、新しいコミットの追加、マージ戦略の変更、またはターゲットブランチの切り替え時に無効になります");
+		m.put("Pull request will be merged automatically with a preset <a wicket:id=\"commitMessage\">commit message</a> when ready. Auto-merge is disabled if the merge plan changes.", 
+			"準備が整うと、プリセットされた <a wicket:id=\"commitMessage\">コミットメッセージ</a> でプルリクエストが自動的にマージされます。マージプランが変更されると自動マージは無効になります。");
 		m.put("Pull request will be merged automatically with a preset <a wicket:id=\"commitMessage\">commit message</a> when ready. This option will be disabled upon adding new commits, changing merge strategy, or switching target branch", 
 			"プルリクエストは準備が整ったらプリセットされた<a wicket:id=\"commitMessage\">コミットメッセージ</a>で自動的にマージされます。このオプションは、新しいコミットの追加、マージ戦略の変更、またはターゲットブランチの切り替え時に無効になります");
 		m.put("Pull request {0} deleted", "プルリクエスト {0} が削除されました");
@@ -3528,11 +3571,17 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Rebase Source Branch Commits", "ソースブランチのコミットをリベース");
 		m.put("Rebase all commits from source branch onto target branch", "ソースブランチのすべてのコミットをターゲットブランチにリベース");
 		m.put("Rebase source branch commits", "ソースブランチのコミットをリベース");
+		m.put("Rebased", "リベース済み");
+		m.put("Rebasing pull request #{0} ({1} onto {2})...", "プルリクエスト #{0} をリベース中 ({1} を {2} に)...");
 		m.put("Rebuild manually", "手動で再構築");
+		m.put("Rebuild the source branch from the current target, reapplying the intended changes as new commits. Review the diff against the target, then push the rebuilt source branch with --force-with-lease.", 
+			"現在のターゲットからソースブランチを再構築し、意図した変更を新しいコミットとして再適用します。ターゲットとの差分を確認し、--force-with-lease を使用して再構築されたソースブランチをプッシュしてください。");
 		m.put("Receive Posted Email", "投稿されたメールを受信");
 		m.put("Received test mail", "テストメールを受信");
 		m.put("Receivers", "受信者");
+		m.put("Reconstructing merge {0} caused conflicts. Rebase the source branch manually.", "マージ {0} の再構築で競合が発生しました。ソースブランチを手動でリベースしてください。");
 		m.put("Recovery code", "リカバリーコード");
+		m.put("Recovery code verification failed", "リカバリーコード検証に失敗しました");
 		m.put("Recursive", "再帰的");
 		m.put("Redirect URI", "リダイレクトURI");
 		m.put("Redirect URIs", "リダイレクトURIs");
@@ -3551,6 +3600,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Reference this {0} in markdown or commit message via below string.", "以下の文字列を使用してMarkdownまたはコミットメッセージでこの{0}を参照してください。");
 		m.put("Refresh", "更新");
 		m.put("Refresh Token", "更新トークン");
+		m.put("Refresh the pull request status if it looks out of date with the repository", "リポジトリと一致しない場合、プルリクエストのステータスを更新してください");
 		m.put("Refs", "参照");
 		m.put("Regenerate", "再生成");
 		m.put("Regenerate Private Key", "秘密鍵を再生成");
@@ -3603,6 +3653,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Reopen this iteration", "このイテレーションを再オープン");
 		m.put("Reopened pull request \"{0}\" ({1})", "プルリクエスト\"{0}\"({1})を再オープンしました");
 		m.put("Replace With", "置き換え");
+		m.put("Replay conflict", "再適用競合");
 		m.put("Replica Count", "レプリカ数");
 		m.put("Replied to comment on file \"{0}\" in project \"{1}\"", "プロジェクト\"{1}\"のファイル\"{0}\"に対するコメントに返信しました");
 		m.put("Reply", "返信");
@@ -3639,7 +3690,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Resolution", "解決");
 		m.put("Resolve merge conflicts", "マージコンフリクトを解決");
 		m.put("Resolved", "解決済み");
-		m.put("Resolved comment on file \"{0}\" in project \"{1}\"", "プロジェクト\"{1}\"のファイル\"{0}\"に対するコメントを解決しました");
 		m.put("Resource", "リソース");
 		m.put("Resource Settings", "リソース設定");
 		m.put("Resources", "リソース");
@@ -3670,7 +3720,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Revert to Default", "デフォルトに戻す");
 		m.put("Reverted successfully", "正常に元に戻しました");
 		m.put("Review required for deletion. Submit pull request instead", "削除にはレビューが必要です。代わりにプルリクエストを送信してください");
-		m.put("Review required for this change. Please submit pull request instead", "この変更にはレビューが必要です。代わりにプルリクエストを提出してください。");
 		m.put("Review required for this change. Submit pull request instead", "この変更にはレビューが必要です。代わりにプルリクエストを送信してください");
 		m.put("Reviewed", "レビュー済み");
 		m.put("Reviewers", "レビュアー");
@@ -3699,8 +3748,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("RubyGems(s)", "RubyGems(s)");
 		m.put("Ruff Report", "Ruff レポート");
 		m.put("Rule will apply if user operating the tag matches criteria specified here", "タグを操作するユーザーがここで指定された条件に一致する場合にルールが適用されます");
-		m.put("Rule will apply only if the user changing the branch matches criteria specified here", 
-			"ブランチを変更するユーザーがここで指定された条件に一致する場合にのみルールが適用されます");
 		m.put("Run As", "として実行");
 		m.put("Run Buildx Image Tools", "Buildx イメージツールを実行");
 		m.put("Run Docker Container", "Docker コンテナを実行");
@@ -3884,6 +3931,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Set Up Renovate Cache", "Renovateキャッシュを設定");
 		m.put("Set Up Trivy Cache", "Trivyキャッシュを設定");
 		m.put("Set Up Your Account", "アカウントを設定する");
+		m.put("Set default", "デフォルトを設定");
 		m.put("Set description", "説明を設定");
 		m.put("Set reviewed", "レビュー済みとして設定");
 		m.put("Set unreviewed", "未レビューとして設定");
@@ -3959,7 +4007,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Sign Up Bean", "サインアップBean");
 		m.put("Sign Up!", "サインアップ！");
 		m.put("Sign in", "サインイン");
-		m.put("Signature required for this change, but no signing key is specified", "この変更には署名が必要ですが、署名キーが指定されていません。");
 		m.put("Signature required for this change, please generate system GPG signing key first", "この変更には署名が必要です。まずシステムGPG署名キーを生成してください。");
 		m.put("Signature verified successfully with ${productName} GPG key", "${productName}のGPGキーで署名が正常に検証されました");
 		m.put("Signature verified successfully with committer's GPG key", "コミッターのGPGキーで署名が正常に検証されました");
@@ -3991,6 +4038,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Some builds are {0}", "一部のビルドは{0}です");
 		m.put("Some local changes would be overwritten by merge", "マージによっていくつかのローカル変更が上書きされます");
 		m.put("Some one changed the content you are editing. Reload the page and try again.", "編集している内容が誰かによって変更されました。ページをリロードして再試行してください。");
+		m.put("Some other open pull requests use this source branch", "他のオープンなプルリクエストがこのソースブランチを使用しています");
 		m.put("Some other pull requests are opening to this branch", "このブランチに対して他のプルリクエストが開かれています");
 		m.put("Some projects might be hidden due to permission policy", "許可ポリシーにより一部のプロジェクトが非表示になっている可能性があります");
 		m.put("Some related commits of the code comment is missing", "コードコメントに関連する一部のコミットが欠落しています");
@@ -4007,6 +4055,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Source branch already exists", "ソースブランチはすでに存在します");
 		m.put("Source branch already merged into target branch", "ソースブランチはターゲットブランチにすでにマージされています");
 		m.put("Source branch commits will be rebased onto target branch", "ソースブランチのコミットはターゲットブランチにリベースされます");
+		m.put("Source branch is a trunk branch", "ソースブランチはトランクブランチです");
 		m.put("Source branch is default branch", "ソースブランチはデフォルトブランチです");
 		m.put("Source branch is outdated", "ソースブランチは古くなっています");
 		m.put("Source branch no longer exists", "ソースブランチはもう存在しません");
@@ -4037,6 +4086,8 @@ public class Translation_ja extends TranslationResourceBundle {
 			"このAIサービスにアクセスできる人を指定します。AIサービスには以下の方法でアクセスできます：");
 		m.put("Specify .net TRX test result file relative to <a href='${docsite}/concepts#job-workdir'>job working directory</a>, for instance <tt>TestResults/*.trx</tt>. Use * or ? for pattern match", 
 			".net TRXテスト結果ファイルを<a href='${docsite}/concepts#job-workdir'>ジョブ作業ディレクトリ</a>に対して相対的に指定します。例: <tt>TestResults/*.trx</tt>。パターンマッチには * または ? を使用します");
+		m.put("Specify <a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>job secret</a> whose value is access token with code write permission over above projects. To enable auto-merge, the token must also have permission to modify the pull request. Commits, issues, and pull requests will also be created under name of the access token owner", 
+			"<a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>ジョブシークレット</a> を指定してください。その値は、上記プロジェクトに対するコード書き込み権限を持つアクセストークンです。自動マージを有効にするには、トークンにプルリクエストを変更する権限も必要です。コミット、課題、プルリクエストはすべてアクセストークン所有者の名前で作成されます");
 		m.put("Specify <a href='https://github.com/rust-lang/rust-clippy'>rust clippy</a> json output file relative to <a href='${docsite}/concepts#job-workdir'>job working directory</a>. This file can be generated with clippy json output option, for instance <code>cargo clippy --message-format json>check-result.json</code>. Use * or ? for pattern match", 
 			"<a href='https://github.com/rust-lang/rust-clippy'>rust clippy</a>のJSON出力ファイルを<a href='${docsite}/concepts#job-workdir'>ジョブ作業ディレクトリ</a>に対して相対的に指定します。このファイルはclippyのJSON出力オプションを使用して生成できます。例: <code>cargo clippy --message-format json>check-result.json</code>。パターンマッチには * または ? を使用します");
 		m.put("Specify Build Options", "ビルドオプションを指定します");
@@ -4435,9 +4486,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Specify user name to access remote repository", "リモートリポジトリにアクセスするためのユーザー名を指定");
 		m.put("Specify user name to authenticate with", "認証に使用するユーザー名を指定してください。");
 		m.put("Specify value of the environment variable", "環境変数の値を指定してください。");
-		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open. Existing sessions will not be affected after changing this value.", 
-			"Web UIセッションのタイムアウトを分単位で指定してください。ブラウザが開いている場合は期限切れにならないように空欄にしてください。この値を変更しても既存のセッションには影響しません。");
-		m.put("Specify webhook url to post events", "イベントを投稿するためのWebhook URLを指定してください。");
 		m.put("Specify whether to create a work in progress pull request", "作業中のプルリクエストを作成するかどうかを指定");
 		m.put("Specify whether to provision the workspace in a sandbox, Docker container, or directly on the host (barebone)", 
 			"ワークスペースをサンドボックス、Dockerコンテナ、またはホスト（ベアボーン）上でプロビジョンするかどうかを指定します");
@@ -4466,12 +4514,15 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Squash Source Branch Commits", "ソースブランチのコミットをスカッシュ");
 		m.put("Squash all commits from source branch into a single commit in target branch", "ソースブランチのすべてのコミットをターゲットブランチの単一のコミットにまとめます。");
 		m.put("Squash source branch commits", "ソースブランチのコミットをスカッシュ");
+		m.put("Squashed", "スカッシュ済み");
 		m.put("Ssh", "Ssh");
 		m.put("Ssh Key", "Sshキー");
 		m.put("Ssh Setting", "Ssh設定");
 		m.put("Ssl Setting", "Ssl設定");
 		m.put("Sso Connector", "Ssoコネクタ");
 		m.put("Sso Provider Bean", "Ssoプロバイダービーン");
+		m.put("Stack", "スタック");
+		m.put("Stack branches rebased", "スタックブランチがリベースされました");
 		m.put("Stage", "ステージ");
 		m.put("Stage All", "すべてステージ");
 		m.put("Start At", "開始時刻");
@@ -4609,6 +4660,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Task Automation", "タスク自動化");
 		m.put("Task List", "タスクリスト");
 		m.put("Task list", "タスクリスト");
+		m.put("Task result is no longer available", "タスク結果は利用できなくなりました");
 		m.put("Teardown Commands", "終了コマンド");
 		m.put("Tell user to reset password", "ユーザーにパスワードリセットを指示する");
 		m.put("Template", "テンプレート");
@@ -4632,6 +4684,10 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("The branch changed. Copy your edits and reload before saving.", "ブランチが変更されました。編集内容をコピーして、保存する前に再読み込みしてください。");
 		m.put("The branch changed. Reload before uploading files.", "ブランチが変更されました。ファイルをアップロードする前に再読み込みしてください。");
 		m.put("The change contains disallowed file type(s): {0}", "変更には許可されていないファイルタイプが含まれています: {0}");
+		m.put("The comparison base has conflicts.", "比較ベースに競合があります。");
+		m.put("The default branch is always a trunk branch", "デフォルトブランチは常にトランクブランチです");
+		m.put("The expected rebase tree could not be merged cleanly. Rebase the source branch manually.", 
+			"期待されるリベースツリーをクリーンにマージできませんでした。ソースブランチを手動でリベースしてください。");
 		m.put("The first board will be the default board", "最初のボードがデフォルトボードになります");
 		m.put("The first timesheet will be the default timesheet", "最初のタイムシートがデフォルトタイムシートになります");
 		m.put("The object you are deleting/disabling is still being used", "削除/無効化しようとしているオブジェクトはまだ使用されています");
@@ -4642,8 +4698,9 @@ public class Translation_ja extends TranslationResourceBundle {
 			"ジョブを手動で実行する権限。それはまた、ビルドログ、ビルドパイプライン、およびすべての公開されたレポートにアクセスする権限を含みます");
 		m.put("The primary email address is used to receive notifications and show your gravatar (if enabled). It is also used for web-based Git operations unless email addresses are kept private.", 
 			"プライマリメールアドレスは通知を受け取るためや、Gravatar（有効化されている場合）を表示するために使用されます。また、メールアドレスが非公開でない限り、WebベースのGit操作にも使用されます。");
+		m.put("The rebased tree differs from the expected tree. Rebase the source branch manually.", 
+			"リベースされたツリーが期待されるツリーと異なります。ソースブランチを手動でリベースしてください。");
 		m.put("The selection crosses hidden lines.", "選択範囲が非表示の行をまたいでいます。");
-		m.put("The selection includes expanded lines.", "選択範囲に展開された行が含まれています。");
 		m.put("The selection starts and ends in different revisions.", "選択範囲が異なるリビジョンで開始および終了しています。");
 		m.put("The service desk feature enables user to create issues by sending emails to ${productName}. Issues can be discussed over email completely, without the need of logging to ${productName}.", 
 			"サービスデスク機能により、ユーザーは${productName}にメールを送信することで課題を作成できます。課題は完全にメールで議論でき、${productName}にログインする必要はありません。");
@@ -4651,6 +4708,7 @@ public class Translation_ja extends TranslationResourceBundle {
 			"サービスデスク機能により、ユーザーはOneDevにメールを送信して課題を作成できます。課題は完全にメールで議論することができ、OneDevにログインする必要はありません。");
 		m.put("The shared secret used to verify webhook POST requests from ${productName}. X-OneDev-Signature contains the lowercase hexadecimal HMAC-SHA256 of the raw request body, using the UTF-8 encoded secret as the key. Verify it with a constant-time comparison before parsing the body. The secret itself is not sent. Use HTTPS to protect the webhook payload", 
 			"${productName}からのWebhook POSTリクエストを検証するために使用される共有シークレットです。X-OneDev-Signatureには、UTF-8エンコードされたシークレットをキーとして使用し、生のリクエストボディのHMAC-SHA256（小文字の16進数）が含まれます。ボディを解析する前に、一定時間比較で検証してください。シークレット自体は送信されません。Webhookペイロードを保護するためにHTTPSを使用してください");
+		m.put("The source and target histories have no common ancestor.", "ソースとターゲットの履歴に共通の祖先がありません。");
 		m.put("Then add the package", "次にパッケージを追加します");
 		m.put("Then enter the passcode shown in the TOTP authenticator to verify", "TOTP認証アプリに表示されるパスコードを入力して確認してください");
 		m.put("Then publish package from project directory like below", "以下のようにプロジェクトディレクトリからパッケージを公開してください");
@@ -4665,7 +4723,11 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("There are incompatibilities since your upgraded version", "アップグレードされたバージョンには互換性の問題があります");
 		m.put("There are merge conflicts", "マージコンフリクトがあります");
 		m.put("There are merge conflicts.", "マージコンフリクトがあります。");
+		m.put("There are no stack branches to rebase", "リベースするスタックブランチがありません");
+		m.put("There are unresolved comments", "未解決のコメントがあります");
+		m.put("There are unresolved comments with unviewed activity", "未解決のコメントに未閲覧のアクティビティがあります");
 		m.put("There are unsaved changes, discard and continue?", "保存されていない変更があります。破棄して続行しますか？");
+		m.put("There are unviewed code comment activity", "未閲覧のコードコメントアクティビティがあります");
 		m.put("These authenticators normally run on your mobile phone, some examples are Google Authenticator, Microsoft Authenticator, Authy, 1Password etc.", 
 			"これらの認証アプリは通常、携帯電話で動作します。例としてはGoogle Authenticator、Microsoft Authenticator、Authy、1Passwordなどがあります。");
 		m.put("These settings are only used when running Docker containers inside the sandbox VM.", 
@@ -4675,6 +4737,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("This Month", "今月");
 		m.put("This Week", "今週");
 		m.put("This account is disabled", "このアカウントは無効です");
+		m.put("This account requires two-factor authentication", "このアカウントには二要素認証が必要です");
 		m.put("This address should be <code>verified sender</code> in SendGrid and will be used as sender address of various email notifications. One can also reply to this address to post issue or pull request comments if <code>Receive Posted Email</code> option is enabled below", 
 			"このアドレスはSendGridで<code>送信者として確認済み</code>である必要があり、さまざまなメール通知の送信者アドレスとして使用されます。<code>投稿されたメールを受信</code>オプションが以下で有効になっている場合、このアドレスに返信して課題やプルリクエストのコメントを投稿することもできます");
 		m.put("This address will be used as sender address of various email notifications. User can also reply to this address to post issue or pull request comments via email if <code>Check Incoming Email</code> option is enabled below", 
@@ -4771,6 +4834,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("This provisioner creates workspaces inside Docker containers on remote machine via\n<a href='/~administration/agents' target='_blank'>agents</a>.", 
 			"このプロビジョナーはリモートマシン上のDockerコンテナ内にワークスペースを作成します\n<a href='/~administration/agents' target='_blank'>エージェント</a>を介して。");
 		m.put("This pull request has been discarded", "このプルリクエストは破棄されました");
+		m.put("This pull request is no longer part of a stack", "このプルリクエストはスタックの一部ではなくなりました");
 		m.put("This report will be displayed in pull request overview page if build is triggered by pull request", 
 			"このレポートは、プルリクエストによってビルドがトリガーされた場合、プルリクエスト概要ページに表示されます");
 		m.put("This server is currently accessed via http protocol, please configure your docker daemon or buildx builder to <a href=\"${docsite}/tutorials/cicd/insecure-docker-registry\" target=\"_blank\">work with insecure registry</a>", 
@@ -4899,6 +4963,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Two-factor Authentication", "二要素認証");
 		m.put("Two-factor authentication already set up. <a wicket:id=\"requestToSetupAgain\"><wicket:t>Request to set up again", 
 			"二要素認証はすでに設定されています。<a wicket:id=\"requestToSetupAgain\"><wicket:t>再設定をリクエスト");
+		m.put("Two-factor authentication has changed. Please sign in again.", "二要素認証が変更されました。再度サインインしてください。");
 		m.put("Two-factor authentication is enabled. Please input passcode displayed on your TOTP authenticator. If you encounter problems, make sure time of ${productName} server and your device running TOTP authenticator is in sync", 
 			"二要素認証が有効です。TOTP認証アプリに表示されるパスコードを入力してください。問題が発生した場合は、${productName}サーバーとTOTP認証アプリを実行しているデバイスの時刻が同期していることを確認してください");
 		m.put("Two-factor authentication is enforced for your account to enhance security. Please follow below procedure to set it up", 
@@ -4954,6 +5019,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Unable To Delete/Disable Right Now", "今すぐ削除/無効化できません");
 		m.put("Unable to apply change as otherwise you will not be able to manage this project", "このプロジェクトを管理できなくなるため、変更を適用できません");
 		m.put("Unable to change password as you are authenticating via external system", "外部システムを介して認証しているため、パスワードを変更できません");
+		m.put("Unable to comment on synthetic commit", "合成コミットにコメントできません");
 		m.put("Unable to connect to server", "サーバーに接続できません");
 		m.put("Unable to create protected branch", "保護されたブランチを作成できません");
 		m.put("Unable to create protected tag", "保護されたタグを作成できません");
@@ -4995,11 +5061,12 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Unknown", "不明");
 		m.put("Unlimited", "無制限");
 		m.put("Unlink this issue", "この課題のリンクを解除");
+		m.put("Unmark trunk", "トランクのマークを解除");
 		m.put("Unordered List", "順序なしリスト");
 		m.put("Unordered list", "順序なしリスト");
 		m.put("Unpin this issue", "この課題のピンを解除");
+		m.put("Unrelated", "無関係");
 		m.put("Unresolved", "未解決");
-		m.put("Unresolved comment on file \"{0}\" in project \"{1}\"", "プロジェクト \"{1}\" のファイル \"{0}\" に未解決のコメント");
 		m.put("Unscheduled", "未スケジュール");
 		m.put("Unscheduled Issues", "未スケジュールの課題");
 		m.put("Unsolicited OIDC authentication response", "未承諾のOIDC認証応答");
@@ -5009,6 +5076,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Unstage", "アンステージ");
 		m.put("Unstage All", "すべてアンステージ");
 		m.put("Unsupported", "非対応");
+		m.put("Unsupported merge", "サポートされていないマージ");
 		m.put("Unsupported ssh signature algorithm: ", "サポートされていないssh署名アルゴリズム:");
 		m.put("Unsupported ssh signature version: ", "サポートされていないssh署名バージョン:");
 		m.put("Unverified", "未確認");
@@ -5047,6 +5115,8 @@ public class Translation_ja extends TranslationResourceBundle {
 			"<a href='${docsite}/appendix/path-wildcard' target='_blank'>パスワイルドカードマッチ</a>には '**', '*', '?' を使用します");
 		m.put("Use '\\' to escape brackets", "括弧をエスケープするには'\\'を使用");
 		m.put("Use '\\' to escape quotes", "引用符をエスケープするには'\\'を使用");
+		m.put("Use <a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> or another System One decision model to mark the most likely symbol definition and suggest field values when creating an issue.", 
+			"<a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> または他の System One 意思決定モデルを使用して、最も可能性の高いシンボル定義をマークし、課題作成時にフィールド値を提案します。");
 		m.put("Use @@ to reference scope in job commands to avoid being interpreted as variable", "変数として解釈されるのを避けるためにジョブコマンドでスコープを参照するには@@を使用");
 		m.put("Use Avatar Service", "アバターサービスを使用");
 		m.put("Use Default", "デフォルトを使用");
@@ -5056,6 +5126,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Use Specified Git", "指定されたGitを使用");
 		m.put("Use Specified curl", "指定されたcurlを使用");
 		m.put("Use Step Template", "ステップテンプレートを使用");
+		m.put("Use an access token if your account requires two-factor authentication.", "アカウントに二要素認証が必要な場合はアクセストークンを使用してください。");
 		m.put("Use curl in System Path", "システムパス内のcurlを使用");
 		m.put("Use default", "デフォルトを使用");
 		m.put("Use default sidebar?", "デフォルトのサイドバーを使用しますか？");
@@ -5124,7 +5195,9 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Values Provider", "値プロバイダー");
 		m.put("Variable", "変数");
 		m.put("Verification Code", "確認コード");
+		m.put("Verification conflict", "検証競合");
 		m.put("Verification email sent, please check it", "確認メールが送信されました。確認してください");
+		m.put("Verification mismatch", "検証不一致");
 		m.put("Verified backup email addresses can be used for password recovery and to identify your commits.", 
 			"確認済みのバックアップメールアドレスは、パスワードの回復やコミットの識別に使用できます。");
 		m.put("Verify", "確認する");
@@ -5132,6 +5205,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Via issue/PR assignee and reviewer", "問題/PRの担当者およびレビュアー経由");
 		m.put("Via mention in issue or pull request comments", "問題やプルリクエストのコメントでの言及を通じて");
 		m.put("View", "表示");
+		m.put("View pull request", "プルリクエストを表示");
 		m.put("View source", "ソースを表示");
 		m.put("View statistics", "統計を表示");
 		m.put("Viewer", "ビューアー");
@@ -5142,8 +5216,10 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("WAITING", "待機中");
 		m.put("WARNING:", "警告:");
 		m.put("Waiting", "待機中");
+		m.put("Waiting for a successful merge preview of pull request #{0}.", "プルリクエスト #{0} の成功したマージプレビューを待機中。");
 		m.put("Waiting for approvals", "承認待ち");
 		m.put("Waiting for test mail to come back...", "テストメールの返信を待っています...");
+		m.put("Warning", "警告");
 		m.put("Watch", "ウォッチ");
 		m.put("Watch Status", "ウォッチステータス");
 		m.put("Watch if involved", "関与している場合ウォッチ");
@@ -5294,8 +5370,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Workspace", "ワークスペース");
 		m.put("Workspace Data", "ワークスペースデータ");
 		m.put("Workspace Management", "ワークスペース管理");
-		m.put("Workspace Notification", "ワークスペース通知");
-		m.put("Workspace Notification Template", "ワークスペース通知テンプレート");
 		m.put("Workspace Provisioner", "ワークスペースプロビジョナー");
 		m.put("Workspace Provisioner Bean", "ワークスペースプロビジョナービーン");
 		m.put("Workspace Provisioners", "ワークスペースプロビジョナー");
@@ -5325,19 +5399,19 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("YAML", "YAML");
 		m.put("Yes", "はい");
 		m.put("You are not member of discord server", "あなたはDiscordサーバーのメンバーではありません");
-		m.put("You are rebasing source branch on top of target branch", "ソースブランチをターゲットブランチの上にリベースしています");
 		m.put("You are viewing a subset of all changes. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
 			"すべての変更のサブセットを表示しています。<a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">すべての変更を表示</a>");
 		m.put("You can also achieve this by adding a build docker image step to your CI/CD job and configuring the built-in registry login with an access token secret that has package write permissions", 
 			"CI/CDジョブにビルドDockerイメージステップを追加し、パッケージ書き込み権限を持つアクセストークンシークレットで組み込みレジストリログインを設定することでこれを達成できます");
+		m.put("You can open this pull request. Merging is blocked until the reviewer requirement is met.", 
+			"このプルリクエストを開くことができます。レビュアー要件が満たされるまでマージはブロックされています。");
+		m.put("You can still create the pull request.", "プルリクエストを作成することは可能です。");
 		m.put("You have unverified <a wicket:id=\"hasUnverifiedLink\">email addresses</a>", "未確認の<a wicket:id=\"hasUnverifiedLink\">メールアドレス</a>があります");
 		m.put("You may also drop file/image to the input box, or paste image from clipboard", "入力ボックスにファイル/画像をドロップするか、クリップボードから画像を貼り付けることもできます");
 		m.put("You may initialize the project by <a wicket:id=\"addFiles\" class=\"link-primary\">adding files</a>, <a wicket:id=\"setupBuildSpec\" class=\"link-primary\">setting up CI/CD</a>, or <a wicket:id=\"pushInstructions\" class=\"link-primary\">pushing an existing repository</a>", 
 			"プロジェクトを初期化するには、<a wicket:id=\"addFiles\" class=\"link-primary\">ファイルを追加</a>、<a wicket:id=\"setupBuildSpec\" class=\"link-primary\">CI/CDを設定</a>、または<a wicket:id=\"pushInstructions\" class=\"link-primary\">既存のリポジトリをプッシュ</a>してください");
 		m.put("You selected to delete branch \"{0}\"", "ブランチ「{0}」を削除することを選択しました");
 		m.put("You will be notified of any activities", "すべての活動について通知されます");
-		m.put("You will need to update token at agent side after regeneration. Do you really want to continue?", 
-			"再生成後、エージェント側でトークンを更新する必要があります。本当に続行しますか？");
 		m.put("You will return to:", "次に戻ります：");
 		m.put("You've been logged out", "ログアウトされました");
 		m.put("YouTrack API URL", "YouTrack API URL");
@@ -5371,7 +5445,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("assign to me", "自分に割り当てる");
 		m.put("authored by", "作成者");
 		m.put("backlog ", "バックログ");
-		m.put("base", "ベース");
 		m.put("before specified date", "指定された日付以前");
 		m.put("bits", "ビット");
 		m.put("branch \"{0}\" is created", "ブランチ \"{0}\" が作成されました");
@@ -5432,7 +5505,6 @@ public class Translation_ja extends TranslationResourceBundle {
 			"Git操作用です。Web UIから実行されるすべてのGit操作もこのアドレスを使用します。");
 		m.put("forked from <a wicket:id=\"forkedFrom\"></a>", "<a wicket:id=\"forkedFrom\"></a>からフォークされました");
 		m.put("has any value of", "任意の値を持っています");
-		m.put("head", "ヘッド");
 		m.put("in", "内");
 		m.put("in current commit", "現在のコミット内");
 		m.put("ineffective", "無効");
@@ -5507,8 +5579,6 @@ public class Translation_ja extends TranslationResourceBundle {
 			"通知される <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/Pack.java' target='_blank'>パッケージ</a> オブジェクトを表します");
 		m.put("represents the <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/PullRequest.java' target='_blank'>pull request</a> object to be notified", 
 			"通知される <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/PullRequest.java' target='_blank'>プルリクエスト</a> オブジェクトを表します");
-		m.put("represents the <a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/Workspace.java' target='_blank'>workspace</a> object to be notified", 
-			"通知される<a href='https://code.onedev.io/onedev/server/~files/main/server-core/src/main/java/io/onedev/server/model/Workspace.java' target='_blank'>ワークスペース</a>オブジェクトを表します");
 		m.put("represents the <a href='https://javadoc.io/static/org.eclipse.jgit/org.eclipse.jgit/5.13.0.202109080827-r/org/eclipse/jgit/revwalk/RevCommit.html' target='_blank'>commit</a> object to be notified", 
 			"通知される <a href='https://javadoc.io/static/org.eclipse.jgit/org.eclipse.jgit/5.13.0.202109080827-r/org/eclipse/jgit/revwalk/RevCommit.html' target='_blank'>コミット</a> オブジェクトを表します");
 		m.put("represents the exception encountered when open issue via service desk", "サービスデスクを介して課題を開く際に発生した例外を表します");
@@ -5546,6 +5616,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("transit manually by any user of roles \"{0}\"", "ロール\"{0}\"の任意のユーザーによる手動遷移");
 		m.put("true", "true");
 		m.put("true for html version, false for text version", "HTMLバージョンの場合はtrue、テキストバージョンの場合はfalse");
+		m.put("trunk", "trunk");
 		m.put("type", "タイプ");
 		m.put("up to date replica", "最新のレプリカ");
 		m.put("url following which to verify email address", "メールアドレスを確認するためのURL");
@@ -5588,6 +5659,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("{0} inaccessible activities", "{0} アクセス不可の活動");
 		m.put("{0} minute", "{0} 分");
 		m.put("{0} minutes", "{0} 分間");
+		m.put("{0} onto {1}", "{0} を {1} に");
 		m.put("{0} reviewed", "{0} がレビュー済み");
 		m.put("{0} second", "{0} 秒");
 		m.put("{0} seconds", "{0} 秒間");
@@ -5603,131 +5675,122 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("<a href=\"/~administration/settings/decision-model\" target=\"_blank\">Set up a decision model</a> to mark the most likely definition", 
-			"<a href=\"/~administration/settings/decision-model\" target=\"_blank\">意思決定モデルを設定</a>して最も可能性の高い定義をマークします");
-		m.put("A commit could not be replayed. Rebase the source branch manually.", "コミットを再適用できませんでした。ソースブランチを手動でリベースしてください。");
-		m.put("A pull request in the saved merge plan was deleted.", "保存されたマージプラン内のプルリクエストが削除されました。");
-		m.put("Affected files ({0})", "影響を受けたファイル ({0})");
-		m.put("Affected files ({0}): {1}", "影響を受けたファイル ({0}): {1}");
-		m.put("Auto-merge was disabled. Your message was not saved.", "自動マージが無効化されました。メッセージは保存されませんでした。");
-		m.put("Automatically merge this pull request and any required ancestors when reviews and builds pass.", 
-			"レビューとビルドが通過した場合、このプルリクエストと必要な祖先を自動的にマージします。");
-		m.put("Base URL of a System One compatible API, such as https://api.typesafe.ai/v1 or https://ollama.com/v1. The /systemone endpoint is appended automatically", 
-			"System One互換APIのベースURL（例: https://api.typesafe.ai/v1 または https://ollama.com/v1）。/systemone エンドポイントは自動的に追加されます");
-		m.put("Base conflict", "ベースの競合");
-		m.put("Blocked by <a wicket:id=\"blocker\">pull request <span wicket:id=\"number\"></span></a>", 
-			"<a wicket:id=\"blocker\">プルリクエスト <span wicket:id=\"number\"></span></a> によってブロックされています");
-		m.put("Branch \"{0}\" no longer exists", "ブランチ \"{0}\" は存在しなくなりました");
-		m.put("Check out to Local Directory", "ローカルディレクトリにチェックアウト");
-		m.put("Check the target branch. If it is correct, create a branch from that target, cherry-pick the intended commits onto it, and open a pull request from the new branch.", 
-			"ターゲットブランチを確認してください。正しければ、そのターゲットからブランチを作成し、意図したコミットをチェリーピックして新しいブランチからプルリクエストを作成してください。");
-		m.put("Choose a merge or squash strategy, or rebuild the source branch on the target using single-parent commits. Check that the rewritten branch includes the intended changes from the multi-parent merge before pushing.", 
-			"マージまたはスカッシュ戦略を選択するか、単一親コミットを使用してターゲット上でソースブランチを再構築します。プッシュする前に、書き換えられたブランチがマルチ親マージからの意図した変更を含んでいることを確認してください。");
-		m.put("Compare the affected files after the manual rebase with the intended changes from both branches. Restore missing merge resolutions and correct unintended changes before pushing the source branch.", 
-			"手動リベース後に影響を受けたファイルを比較し、両方のブランチからの意図した変更を確認してください。プッシュする前に、欠落したマージ解決を復元し、意図しない変更を修正してください。");
-		m.put("Decision Model", "意思決定モデル");
-		m.put("Decision Model Setting", "意思決定モデル設定");
-		m.put("Decision Model Value", "意思決定モデル値");
-		m.put("Decision model settings have been saved", "意思決定モデル設定が保存されました");
-		m.put("Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.", 
-			"リベースが停止するたびに、競合するファイルを解決し、それらをステージングして <code>git rebase --continue</code> を実行してください。結果をテストし、リベースされたソースブランチをプッシュしてください。");
-		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "プロバイダーの意思決定モデルIDを入力してください（例: jev-latest または clef）");
-		m.put("Error", "エラー");
-		m.put("Fast forwarded", "早送りされました");
-		m.put("Head", "ヘッド");
-		m.put("If the merge stops, resolve the conflicting files, stage them, and run <code>git merge --continue</code>. Test the result and push the source branch.", 
-			"マージが停止した場合、競合するファイルを解決し、それらをステージングして <code>git merge --continue</code> を実行してください。結果をテストし、ソースブランチをプッシュしてください。");
-		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and merge the target into it.", 
-			"<em wicket:id=\"srcRepoName\"></em> のクローンで、最新のソースブランチから始めてターゲットをマージしてください。");
-		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with an up-to-date source branch and rebase it onto the target.", 
-			"<em wicket:id=\"srcRepoName\"></em> のクローンで、最新のソースブランチから始めてターゲットにリベースしてください。");
-		m.put("Info", "情報");
-		m.put("Inspect the original merge and reapply its manual resolutions while rebasing onto the target. Verify those edits before pushing the rebased source branch.", 
-			"元のマージを確認し、ターゲットにリベースする際にその手動解決を再適用してください。それらの編集を確認してからリベースされたソースブランチをプッシュしてください。");
-		m.put("Invalid Pull Request Stack", "無効なプルリクエストスタック");
-		m.put("Leave empty if the provider allows anonymous access", "プロバイダーが匿名アクセスを許可する場合は空白のままにしてください");
-		m.put("Locking pull request #{0} ({1} of {2})...", "プルリクエスト #{0} をロック中 ({1} / {2})...");
-		m.put("Locking pull request #{0}...", "プルリクエスト #{0} をロック中...");
-		m.put("Mark as trunk", "トランクとしてマーク");
-		m.put("Merge Preview", "マージプレビュー");
-		m.put("Merge conflict", "マージ競合");
-		m.put("Merge pull request", "プルリクエストをマージ");
-		m.put("Merge the target into a temporary copy of the source branch and resolve any conflicts. Use that result to check and correct the manually rebased source branch before pushing it.", 
-			"ソースブランチの一時コピーにターゲットをマージし、競合を解決してください。その結果を使用して、手動でリベースされたソースブランチを確認および修正してからプッシュしてください。");
-		m.put("Merge {0} has more than two parents. Rebase the source branch manually.", "マージ {0} には2つ以上の親があります。ソースブランチを手動でリベースしてください。");
-		m.put("Merge {0} into {1} and rebase affected branches.", "{0} を {1} にマージし、影響を受けたブランチをリベースします。");
-		m.put("Merge {0} into {1}.", "{0} を {1} にマージします。");
-		m.put("Merged outside", "外部でマージされました");
-		m.put("Merging pull request #{0}...", "プルリクエスト #{0} をマージ中...");
-		m.put("OK", "OK");
-		m.put("Original merge conflict", "元のマージ競合");
-		m.put("Passcode verification failed", "パスコード検証に失敗しました");
-		m.put("Preview source update", "ソース更新をプレビュー");
-		m.put("Pull Request Stack", "プルリクエストスタック");
-		m.put("Pull request merged", "プルリクエストがマージされました");
-		m.put("Pull request merged with rebase warnings", "リベース警告付きでプルリクエストがマージされました");
-		m.put("Pull request stacks land on trunk branches", "プルリクエストスタックはトランクブランチに着地します");
-		m.put("Pull request will be merged automatically when ready. Auto-merge is disabled if the merge plan changes.", 
-			"準備が整うとプルリクエストが自動的にマージされます。マージプランが変更されると自動マージは無効になります。");
-		m.put("Pull request will be merged automatically with a preset <a wicket:id=\"commitMessage\">commit message</a> when ready. Auto-merge is disabled if the merge plan changes.", 
-			"準備が整うと、プリセットされた <a wicket:id=\"commitMessage\">コミットメッセージ</a> でプルリクエストが自動的にマージされます。マージプランが変更されると自動マージは無効になります。");
-		m.put("Rebase stack", "スタックリベース");
-		m.put("Rebase these branches in order?", "これらのブランチを順番にリベースしますか？");
-		m.put("Rebased", "リベース済み");
-		m.put("Rebasing pull request #{0} ({1} onto {2})...", "プルリクエスト #{0} をリベース中 ({1} を {2} に)...");
-		m.put("Rebuild the source branch from the current target, reapplying the intended changes as new commits. Review the diff against the target, then push the rebuilt source branch with --force-with-lease.", 
-			"現在のターゲットからソースブランチを再構築し、意図した変更を新しいコミットとして再適用します。ターゲットとの差分を確認し、--force-with-lease を使用して再構築されたソースブランチをプッシュしてください。");
-		m.put("Reconstructing merge {0} caused conflicts. Rebase the source branch manually.", "マージ {0} の再構築で競合が発生しました。ソースブランチを手動でリベースしてください。");
-		m.put("Recovery code verification failed", "リカバリーコード検証に失敗しました");
-		m.put("Refresh the pull request status if it looks out of date with the repository", "リポジトリと一致しない場合、プルリクエストのステータスを更新してください");
-		m.put("Replay conflict", "再適用競合");
-		m.put("Resolve Conflicts via Merge", "マージで競合を解決");
-		m.put("Resolve Conflicts via Rebase", "リベースで競合を解決");
-		m.put("Set default", "デフォルトを設定");
-		m.put("Show Git commands to resolve conflicts", "競合を解決するためのGitコマンドを表示");
-		m.put("Some other open pull requests use this source branch", "他のオープンなプルリクエストがこのソースブランチを使用しています");
-		m.put("Some stack branches could not be rebased", "一部のスタックブランチをリベースできませんでした");
-		m.put("Source branch is a trunk branch", "ソースブランチはトランクブランチです");
-		m.put("Source update", "ソース更新");
-		m.put("Specify <a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>job secret</a> whose value is access token with code write permission over above projects. To enable auto-merge, the token must also have permission to modify the pull request. Commits, issues, and pull requests will also be created under name of the access token owner", 
-			"<a href='${docsite}/tutorials/cicd/job-secrets' target='_blank'>ジョブシークレット</a> を指定してください。その値は、上記プロジェクトに対するコード書き込み権限を持つアクセストークンです。自動マージを有効にするには、トークンにプルリクエストを変更する権限も必要です。コミット、課題、プルリクエストはすべてアクセストークン所有者の名前で作成されます");
-		m.put("Squashed", "スカッシュ済み");
-		m.put("Stack", "スタック");
-		m.put("Stack branches rebased", "スタックブランチがリベースされました");
-		m.put("Stack merge, stack rebase, and auto-merge are disabled.", "スタックマージ、スタックリベース、自動マージは無効です。");
-		m.put("Target changes", "ターゲットの変更");
-		m.put("Task result is no longer available", "タスク結果は利用できなくなりました");
-		m.put("The comparison base has conflicts.", "比較ベースに競合があります。");
-		m.put("The default branch is always a trunk branch", "デフォルトブランチは常にトランクブランチです");
-		m.put("The expected rebase tree could not be merged cleanly. Rebase the source branch manually.", 
-			"期待されるリベースツリーをクリーンにマージできませんでした。ソースブランチを手動でリベースしてください。");
-		m.put("The rebased tree differs from the expected tree. Rebase the source branch manually.", 
-			"リベースされたツリーが期待されるツリーと異なります。ソースブランチを手動でリベースしてください。");
-		m.put("The source and target histories have no common ancestor.", "ソースとターゲットの履歴に共通の祖先がありません。");
-		m.put("There are no stack branches to rebase", "リベースするスタックブランチがありません");
-		m.put("There are unresolved comments", "未解決のコメントがあります");
-		m.put("There are unresolved comments with unviewed activity", "未解決のコメントに未閲覧のアクティビティがあります");
-		m.put("There are unviewed code comment activity", "未閲覧のコードコメントアクティビティがあります");
-		m.put("This account requires two-factor authentication", "このアカウントには二要素認証が必要です");
-		m.put("This pull request is no longer part of a stack", "このプルリクエストはスタックの一部ではなくなりました");
-		m.put("Two-factor authentication has changed. Please sign in again.", "二要素認証が変更されました。再度サインインしてください。");
-		m.put("Unable to comment on synthetic commit", "合成コミットにコメントできません");
-		m.put("Unmark trunk", "トランクのマークを解除");
-		m.put("Unrelated", "無関係");
-		m.put("Unsupported merge", "サポートされていないマージ");
-		m.put("Use <a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> or another System One decision model to mark the most likely symbol definition and suggest field values when creating an issue.", 
-			"<a href=\"https://typesafe.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Jev</a> または他の System One 意思決定モデルを使用して、最も可能性の高いシンボル定義をマークし、課題作成時にフィールド値を提案します。");
-		m.put("Use an access token if your account requires two-factor authentication.", "アカウントに二要素認証が必要な場合はアクセストークンを使用してください。");
-		m.put("Verification conflict", "検証競合");
-		m.put("Verification mismatch", "検証不一致");
-		m.put("View pull request", "プルリクエストを表示");
-		m.put("Waiting for a successful merge preview of pull request #{0}.", "プルリクエスト #{0} の成功したマージプレビューを待機中。");
-		m.put("Warning", "警告");
-		m.put("You can open this pull request. Merging is blocked until the reviewer requirement is met.", 
-			"このプルリクエストを開くことができます。レビュアー要件が満たされるまでマージはブロックされています。");
-		m.put("You can still create the pull request.", "プルリクエストを作成することは可能です。");
-		m.put("trunk", "trunk");
-		m.put("{0} onto {1}", "{0} を {1} に");
+		m.put("1 draft", "1 下書き");
+		m.put("1 draft code comment or reply to publish", "1 下書きのコードコメントまたは返信を公開");
+		m.put("<svg class='icon mr-2'><use xlink:href='%s'/></svg> Jobs search the current project, then its parents, then global job secrets. The first authorized secret with the requested name is used. Build logs mask single-line secret values of at least <b>%d</b> characters.", 
+			"<svg class='icon mr-2'><use xlink:href='%s'/></svg> ジョブは現在のプロジェクト、その親、そしてグローバルジョブシークレットを順に検索します。要求された名前の最初の認証済みシークレットが使用されます。ビルドログは、少なくとも <b>%d</b> 文字の単一行シークレット値をマスクします。");
+		m.put("After pushing the resolved branches, retry the same stack rebase to update any skipped branches.", 
+			"解決済みのブランチをプッシュした後、同じスタックリベースを再試行してスキップされたブランチを更新します。");
+		m.put("Agent Tokens", "エージェントトークン");
+		m.put("Allow Insecure Registry", "安全でないレジストリを許可");
+		m.put("Applicable Packages", "適用可能なパッケージ");
+		m.put("Browse files", "ファイルを閲覧");
+		m.put("By default, the AI user considers mentions and comments on issues and pull requests where it has a role. Enable this to also consider comments on all issues and pull requests it watches. This may increase token usage. This setting does not affect standalone code comments.", 
+			"デフォルトでは、AIユーザーは役割を持つ課題やプルリクエストのメンションやコメントを考慮します。これを有効にすると、ウォッチしているすべての課題やプルリクエストのコメントも考慮します。これによりトークン使用量が増加する可能性があります。この設定はスタンドアロンのコードコメントには影響しません。");
+		m.put("Comment on {0}", "{0} にコメント");
+		m.put("Comment only", "コメントのみ");
+		m.put("Conflicts prevented a clean comparison. This diff may include changes from the target branch.", 
+			"競合によりクリーンな比較が妨げられました。この差分にはターゲットブランチからの変更が含まれている可能性があります。");
+		m.put("Copy agent token", "エージェントトークンをコピー");
+		m.put("Copy this token now and set <tt>agentToken</tt> on the agent. The token will not be shown again.", 
+			"このトークンを今すぐコピーして、エージェントに <tt>agentToken</tt> を設定してください。このトークンは再表示されません。");
+		m.put("Create pull request to merge \"{0}\" into \"{1}\"", "\"{0}\" を \"{1}\" にマージするプルリクエストを作成");
+		m.put("Delete Unused", "未使用を削除");
+		m.put("Delete the drafts shown here and discard the note? This cannot be undone.", "ここに表示されている下書きを削除し、メモを破棄しますか？これは元に戻せません。");
+		m.put("Delete the source branch after merging only if it belongs to the target project and the user has permission to delete it.", 
+			"ターゲットプロジェクトに属し、ユーザーが削除権限を持っている場合にのみ、マージ後にソースブランチを削除します。");
+		m.put("Download <a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> or <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a>. The <code>agentToken</code> property in <code>conf/agent.properties</code> already contains a new token.", 
+			"<a wicket:id=\"agentZip\" class=\"link-primary\">agent.zip</a> または <a wicket:id=\"agentTgz\" class=\"link-primary\">agent.tar.gz</a> をダウンロードしてください。<code>conf/agent.properties</code> の <code>agentToken</code> プロパティにはすでに新しいトークンが含まれています。");
+		m.put("Draft", "下書き");
+		m.put("Drafts ({0})", "下書き ({0})");
+		m.put("Each agent requires a unique token. The token is marked as used when the agent first connects.", 
+			"各エージェントには一意のトークンが必要です。エージェントが最初に接続するときにトークンが使用済みとしてマークされます。");
+		m.put("Each click generates a new token for the <code>agentToken</code> environment variable in the Docker command.", 
+			"各クリックで、Dockerコマンドの <code>agentToken</code> 環境変数用の新しいトークンが生成されます。");
+		m.put("Each time the rebase pauses, resolve the conflicts in the listed files, save your edits, and continue.", 
+			"リベースが一時停止するたびに、リストされたファイルの競合を解決し、編集内容を保存して続行します。");
+		m.put("Entire stack", "スタック全体");
+		m.put("Entire subtree", "サブツリー全体");
+		m.put("Everyone in this channel can see source snippets in pull request and code comment notifications.", 
+			"このチャンネルの全員が、プルリクエストやコードコメント通知内のソーススニペットを見ることができます。");
+		m.put("For pull requests, this rule applies to the pull request submitter. For direct changes, it applies to the user changing the branch.", 
+			"プルリクエストの場合、このルールはプルリクエスト提出者に適用されます。直接変更の場合、ブランチを変更するユーザーに適用されます。");
+		m.put("Full width", "全幅");
+		m.put("Generate Token", "トークンを生成");
+		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "生成されたトークンは一度だけ表示されます。このパネルを閉じる前にトークンを保存してください。");
+		m.put("In a clean working tree of <em wicket:id=\"srcRepoName\"></em>, use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to retry the same stack rebase. OneDev updates each branch as it succeeds. Cancelling keeps completed updates.", 
+			"<em wicket:id=\"srcRepoName\"></em> のクリーンな作業ツリーで、<a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> を使用して同じスタックリベースを再試行します。OneDev は各ブランチを成功するたびに更新します。キャンセルすると完了した更新が保持されます。");
+		m.put("In your clone of <em wicket:id=\"srcRepoName\"></em>, start with a clean working tree. Use <a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> to rebase the published commits. OneDev updates the source branch as soon as the rebase succeeds.", 
+			"<em wicket:id=\"srcRepoName\"></em> のクローンで、クリーンな作業ツリーから始めます。<a href=\"https://code.onedev.io/onedev/tod\" target=\"_blank\" rel=\"noopener\" class=\"link-primary\">tod</a> を使用して公開されたコミットをリベースします。リベースが成功するとすぐに OneDev がソースブランチを更新します。");
+		m.put("Invalid source branch name", "無効なソースブランチ名");
+		m.put("Invalid target branch name", "無効なターゲットブランチ名");
+		m.put("Job secrets", "ジョブシークレット");
+		m.put("Last resolved by {0}", "最後に解決したのは {0}");
+		m.put("Last unresolved by {0}", "最後に未解決にしたのは {0}");
+		m.put("Leave an optional note", "オプションでメモを残す");
+		m.put("Next update", "次の更新");
+		m.put("Notify Package Events", "パッケージイベントを通知");
+		m.put("Optionally specify SSH root URL, which will be used to construct project clone url\nvia SSH protocol. Leave empty to derive from server url", 
+			"SSHルートURLをオプションで指定します。これにより、SSHプロトコルを介してプロジェクトクローンURLが構築されます\nサーバーURLから派生させる場合は空のままにします。");
+		m.put("PR #{0} ({1} onto {2})", "PR #{0} ({1} を {2} に)");
+		m.put("Preview changes from the target branch", "ターゲットブランチからの変更をプレビュー");
+		m.put("Previous update", "前回の更新");
+		m.put("Publish Drafts", "下書きを公開");
+		m.put("Publish drafts", "下書きを公開");
+		m.put("Rebase Source Branch", "ソースブランチをリベース");
+		m.put("Rebase all", "すべてをリベース");
+		m.put("Rebase entire stack", "スタック全体をリベース");
+		m.put("Rebase {0}", "{0} をリベース");
+		m.put("Rebase {0} and its descendants", "{0} とその子孫をリベース");
+		m.put("Rebase {0} and its parents", "{0} とその親をリベース");
+		m.put("Rebase {0} only", "{0} のみをリベース");
+		m.put("Rebase {0} onto {1}?", "{0} を {1} にリベースしますか？");
+		m.put("Rebasing {0} onto {1}...", "{0} を {1} にリベース中...");
+		m.put("Regenerate Agent Token", "エージェントトークンを再生成");
+		m.put("Regenerating the token will disconnect this agent. You will need to update the token on the agent. Continue?", 
+			"トークンを再生成すると、このエージェントが切断されます。エージェントでトークンを更新する必要があります。続行しますか？");
+		m.put("Reply on {0}", "{0} に返信");
+		m.put("Request changes", "変更をリクエスト");
+		m.put("Resolve Conflicts", "競合を解決");
+		m.put("Review decision", "レビューの決定");
+		m.put("Save as Draft", "下書きとして保存");
+		m.put("Select range", "範囲を選択");
+		m.put("Select the first update", "最初の更新を選択");
+		m.put("Select the last update", "最後の更新を選択");
+		m.put("Set <tt>registry.insecure=true</tt> for all tags pushed by this step. Use only on trusted networks, as this allows HTTP or unverified HTTPS. You may still need to configure the builder to pull base images and the client to trust the registry's token provider.", 
+			"このステップでプッシュされたすべてのタグに対して <tt>registry.insecure=true</tt> を設定します。信頼できるネットワークでのみ使用してください。これはHTTPまたは未検証のHTTPSを許可します。ベースイメージをプルするためにビルダーを構成し、クライアントがレジストリのトークンプロバイダーを信頼するように設定する必要がある場合があります。");
+		m.put("Show commands to resolve conflicts", "競合を解決するためのコマンドを表示");
+		m.put("Single", "単一");
+		m.put("Skipping {0} because {1} could not be rebased", "{0} をスキップしました。理由: {1} をリベースできませんでした。");
+		m.put("Some stack branches could not be rebased. Completed updates were kept.", "一部のスタックブランチをリベースできませんでした。完了した更新は保持されました。");
+		m.put("Specify web UI session timeout in minutes. Leave empty to never expire when browser is open.\nExisting sessions will not be affected after changing this value.", 
+			"Web UIセッションのタイムアウトを分単位で指定します。ブラウザが開いている場合は期限切れにならないようにするには空のままにします。\nこの値を変更しても既存のセッションには影響しません。");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
+			"大きな変更を、互いに依存する小さなプルリクエストに分割します。それぞれを個別にレビューし、順番にマージします。");
+		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
+			"スタックマージとスタックリベースは無効です。各プルリクエストをそのターゲットブランチにマージまたは自動マージできます。");
+		m.put("Stacked Pull Requests", "スタックされたプルリクエスト");
+		m.put("Stacked pull requests", "スタックされたプルリクエスト");
+		m.put("Subtree", "サブツリー");
+		m.put("The merge plan changed. Review the changes before merging.", "マージプランが変更されました。マージする前に変更を確認してください。");
+		m.put("This PR only", "このPRのみ");
+		m.put("This change is squashed/rebased onto \"{0}\" via a pull request", "この変更はプルリクエストを介して \"{0}\" にスカッシュ/リベースされます");
+		m.put("To discard your edits and cancel the rebase, run <code>tod pr rebase --abort</code>.", 
+			"編集を破棄してリベースをキャンセルするには、<code>tod pr rebase --abort</code> を実行してください。");
+		m.put("Toggle full width", "全幅を切り替え");
+		m.put("Unable to check branch protection", "ブランチ保護を確認できませんでした");
+		m.put("Update #{0}", "更新 #{0}");
+		m.put("Updates #{0} – #{1}", "更新 #{0} – #{1}");
+		m.put("Use Git to resolve this branch locally.", "このブランチをローカルで解決するにはGitを使用してください。");
+		m.put("With parents", "親付き");
+		m.put("You are viewing selected updates. <a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">show all changes</a>", 
+			"選択された更新を表示しています。<a wicket:id=\"fullChanges\" class=\"link-primary ml-2\">すべての変更を表示</a>");
+		m.put("You have <a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a>.", 
+			"<a wicket:id=\"publish\" class=\"link-primary\"><span wicket:id=\"label\"></span></a> があります。");
+		m.put("delete all", "すべて削除");
+		m.put("find by code comment id", "コードコメントIDで検索");
+		m.put("{0} draft code comments or replies to publish", "{0} 件の下書きコードコメントまたは返信を公開");
+		m.put("{0} drafts", "{0} 件の下書き");
 	}
 		
 	@Override
