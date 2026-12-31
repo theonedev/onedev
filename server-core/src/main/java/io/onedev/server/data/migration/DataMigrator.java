@@ -74,6 +74,7 @@ import io.onedev.server.model.User;
 import io.onedev.server.model.support.TimeGroups;
 import io.onedev.server.model.support.administration.AiSetting;
 import io.onedev.server.model.support.administration.SystemSetting;
+import io.onedev.server.model.support.administration.emailtemplates.EmailTemplates;
 import io.onedev.server.model.support.issue.CommitMessageFixSetting;
 import io.onedev.server.model.support.issue.field.spec.BuildChoiceField;
 import io.onedev.server.service.SettingService;
@@ -9967,8 +9968,31 @@ public class DataMigrator {
 	private void migrate264(File dataDir, Stack<Integer> versions) {
 		record StatusChange(Date date, long id, String user) {
 		}
+		class UpdateHeads {
+			final Set<String> hashes = new HashSet<>();
+			long latestId;
+			String latestHash;
+
+			void add(Element update) {
+				var id = Long.parseLong(update.elementTextTrim("id"));
+				var hash = update.elementTextTrim("headCommitHash");
+				hashes.add(hash);
+				if (id > latestId) {
+					latestId = id;
+					latestHash = hash;
+				}
+			}
+		}
 
 		var files = Objects.requireNonNull(dataDir.listFiles());
+		var headsByRequest = new HashMap<String, UpdateHeads>();
+		for (var file : files) {
+			if (file.getName().startsWith("PullRequestUpdates.xml")) {
+				var dom = VersionedXmlDoc.fromFile(file);
+				for (var update : dom.getRootElement().elements())
+					headsByRequest.computeIfAbsent(update.elementTextTrim("request"), it -> new UpdateHeads()).add(update);
+			}
+		}
 		var changeFiles = Arrays.stream(files).filter(file -> file.getName().startsWith("CodeCommentStatusChanges.xml")).toList();
 		var latestChanges = new HashMap<String, StatusChange>();
 		var latest = BinaryOperator.maxBy(comparing(StatusChange::date).thenComparingLong(StatusChange::id));
@@ -9993,8 +10017,18 @@ public class DataMigrator {
 				var dom = VersionedXmlDoc.fromFile(file);
 				for (var comment : dom.getRootElement().elements()) {
 					comment.element("replyCount").detach();
-					var pullRequest = comment.element("compareContext").element("pullRequest");
+					var context = comment.element("compareContext");
+					var pullRequest = context.element("pullRequest");
 					if (pullRequest != null) {
+						var oldCommit = context.element("oldCommitHash");
+						var newCommit = context.element("newCommitHash");
+						if (!oldCommit.getTextTrim().equals(newCommit.getTextTrim())) {
+							var heads = headsByRequest.get(pullRequest.getTextTrim());
+							var mark = comment.element("mark").elementTextTrim("commitHash");
+							// PR diffs require update heads. Open other marks in the original file.
+							oldCommit.setText(mark.equals(heads.latestHash) ? ObjectId.zeroId().name() : mark);
+							newCommit.setText(heads.hashes.contains(mark) ? heads.latestHash : mark);
+						}
 						pullRequest.setName("request");
 						comment.add(pullRequest.detach());
 					}
@@ -10053,7 +10087,13 @@ public class DataMigrator {
 				var dom = VersionedXmlDoc.fromFile(file);
 				for (var setting : dom.getRootElement().elements()) {
 					if (setting.elementTextTrim("key").equals("EMAIL_TEMPLATES")) {
-						setting.element("value").element("workspaceNotification").detach();
+						var templates = setting.element("value");
+						templates.element("workspaceNotification").detach();
+						var passwordReset = templates.element("passwordReset");
+						// Match only the unmodified default-password-reset.tpl from v17.2.13.
+						var oldDefaultHash = "faba2dcac3a7ca8e9574cb9776f28f752814012e4af55f731d422abde44a72ef";
+						if (passwordReset != null && DigestUtils.sha256Hex(passwordReset.getText()).equals(oldDefaultHash))
+							passwordReset.setText(EmailTemplates.DEFAULT_PASSWORD_RESET);
 						dom.writeToFile(file, false);
 						break;
 					}
