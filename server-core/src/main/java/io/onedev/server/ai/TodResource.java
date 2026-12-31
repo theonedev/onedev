@@ -1210,6 +1210,10 @@ public class TodResource {
 
             request.setTitle(title);
 
+            var workInProgress = (Boolean) data.remove("workInProgress");
+            if (workInProgress != null)
+                request.setWorkInProgress(workInProgress);
+
             @SuppressWarnings("unchecked")
             var reviewerNames = (List<String>) data.remove("reviewers");
             if (reviewerNames != null) {
@@ -1364,6 +1368,10 @@ public class TodResource {
             var title = (String) data.remove("title");
             if (title != null)
                 pullRequestChangeService.changeTitle(user, request, title);
+
+            var workInProgress = (Boolean) data.remove("workInProgress");
+            if (workInProgress != null)
+                pullRequestChangeService.changeWorkInProgress(user, request, workInProgress);
 
             if (changeDescription) {
                 var description = post.markdown(request, submitted, previous, PullRequest.MAX_DESCRIPTION_LEN);
