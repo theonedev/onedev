@@ -24,6 +24,8 @@ public class JerseyExceptionMapper implements ExceptionMapper<Throwable> {
 		Response jerseyResponse;
     	if (httpResponse != null) {
 			var jerseyResponseBuilder = Response.status(httpResponse.getStatus());
+			httpResponse.getHeaders().forEach((name, values) ->
+					values.forEach(value -> jerseyResponseBuilder.header(name, value)));
 			if (httpResponse.getBody() != null) {
 				jerseyResponseBuilder
 						.type(httpResponse.getBody().getContentType())
