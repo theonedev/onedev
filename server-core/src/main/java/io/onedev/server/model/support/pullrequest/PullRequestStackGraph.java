@@ -56,9 +56,8 @@ public final class PullRequestStackGraph {
 				for (var member : parents.keySet()) {
 					var alternatives = bySource.get(member.source());
 					if (alternatives.size() > 1 && conflictingBranches.add(member.source())) {
-						var conflictingRequests = alternatives.stream().map(PullRequestStackGraph::describe).toList();
 						var error = new StackError("Multiple open pull requests use source branch " + member.source(),
-								conflictingRequests);
+								List.copyOf(alternatives));
 						stackErrors.add(error);
 						for (var alternative : alternatives) {
 							if (!this.trunks.contains(alternative.target()) || byTarget.containsKey(alternative.source()))
@@ -73,12 +72,6 @@ public final class PullRequestStackGraph {
 				addErrors(member, stackErrors);
 			}
 		}
-	}
-
-	private static String describe(Node node) {
-		if (node.number() != null)
-			return "#" + node.number() + " (" + node.target() + " ← " + node.source() + ")";
-		return node.target() + " ← " + node.source();
 	}
 
 	private void collect(Node root, Map<String, List<Node>> byTarget, Map<Node, Node> parents, Set<StackError> stackErrors) {
@@ -99,10 +92,10 @@ public final class PullRequestStackGraph {
 	private void visit(Node node, @Nullable Node parent, Map<String, List<Node>> byTarget, Map<Node, Node> parents,
 					   Set<StackError> stackErrors, ArrayDeque<Frame> path, Set<String> activeBranches) {
 		if (activeBranches.contains(node.source())) {
-			var cycle = new ArrayList<String>();
-			cycle.add(describe(node));
+			var cycle = new ArrayList<Node>();
+			cycle.add(node);
 			for (var frame : path) {
-				cycle.add(describe(frame.node()));
+				cycle.add(frame.node());
 				if (frame.node().target().equals(node.source()))
 					break;
 			}

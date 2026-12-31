@@ -16,7 +16,7 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.junit.jupiter.api.Test;
 
 import io.onedev.server.exception.NotAcceptableException;
-import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import io.onedev.server.util.BranchSemantic;
 
 class PullRequestTest {

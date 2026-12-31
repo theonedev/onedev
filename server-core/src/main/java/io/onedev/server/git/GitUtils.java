@@ -627,7 +627,7 @@ public class GitUtils {
 		return true;
 	}
 
-	static ObjectId mergeTree(Repository repository, ObjectInserter inserter, @Nullable ObjectId base,
+	public static ObjectId mergeTree(Repository repository, ObjectInserter inserter, @Nullable ObjectId base,
 			ObjectId first, ObjectId second, RevCommit preferred, Set<String> conflicts) throws IOException {
 		var merger = (ResolveMerger) RECURSIVE.newMerger(repository, true);
 		merger.setObjectInserter(inserter);
@@ -675,7 +675,7 @@ public class GitUtils {
 		return index.writeTree(inserter);
 	}
 
-	static Collection<String> getChangedFilesBetweenTrees(Repository repository, @Nullable ObjectId oldTreeId,
+	public static Collection<String> getChangedFilesBetweenTrees(Repository repository, @Nullable ObjectId oldTreeId,
 			ObjectId newTreeId) throws IOException {
 		Collection<String> changedFiles = new HashSet<>();
 		try (TreeWalk treeWalk = new TreeWalk(repository)) {

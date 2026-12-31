@@ -65,15 +65,15 @@ public class IssueHelper {
         return OneDev.getInstance(UrlService.class);
     }
 
-    public static Map<String, Object> getIdentity(@Nullable Project currentProject, Issue issue) {
+    public static Map<String, Object> getIdentity(Issue issue) {
         return Map.of(
             "id", issue.getId(),
             "number", issue.getNumber(),
-            "reference", issue.getReference().toString(currentProject),
+            "reference", issue.getReference().toString(),
             "link", getUrlService().urlFor(issue, true));
     }
 
-    public static Map<String, Object> getSummary(@Nullable Project currentProject, Issue issue) {
+    public static Map<String, Object> getSummary(Issue issue) {
         var typeReference = new TypeReference<LinkedHashMap<String, Object>>() {};
         var summary = getObjectMapper().convertValue(issue, typeReference);
         summary.remove("id");
@@ -88,7 +88,7 @@ public class IssueHelper {
         summary.remove("ownEstimatedTime");
         summary.remove("ownSpentTime");
         summary.remove("progress");
-        summary.put("reference", issue.getReference().toString(currentProject));
+        summary.put("reference", issue.getReference().toString());
         summary.remove("submitterId");
         summary.put("submitter", issue.getSubmitter().getName());
         summary.put("Project", issue.getProject().getPath());
@@ -110,8 +110,8 @@ public class IssueHelper {
                 }).toList();
     }
 
-    public static Map<String, Object> getDetail(@Nullable Project currentProject, Issue issue) {
-        var data = getSummary(currentProject, issue);
+    public static Map<String, Object> getDetail(Issue issue) {
+        var data = getSummary(issue);
 
         data.put("branch", issue.getBranch());
         var fieldBuild = issue.getFieldBuild();
@@ -140,15 +140,15 @@ public class IssueHelper {
         Map<String, Collection<String>> linkedIssues = new HashMap<>();
         for (var link: issue.getTargetLinks()) {
             linkedIssues.computeIfAbsent(link.getSpec().getName(), k -> new ArrayList<>())
-                    .add(link.getTarget().getReference().toString(currentProject));
+                    .add(link.getTarget().getReference().toString());
         }
         for (var link : issue.getSourceLinks()) {
             if (link.getSpec().getOpposite() != null) {
                 linkedIssues.computeIfAbsent(link.getSpec().getOpposite().getName(), k -> new ArrayList<>())
-                        .add(link.getSource().getReference().toString(currentProject));
+                        .add(link.getSource().getReference().toString());
             } else {
                 linkedIssues.computeIfAbsent(link.getSpec().getName(), k -> new ArrayList<>())
-                        .add(link.getSource().getReference().toString(currentProject));
+                        .add(link.getSource().getReference().toString());
             }
         }
         data.putAll(linkedIssues);

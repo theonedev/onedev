@@ -49,7 +49,8 @@ public interface IssueService extends EntityService<Issue> {
 	
 	void resetNextNumber(Project numberScope);
 	
-	List<Issue> queryPinned(Subject subject, Project project);
+	/** Returns all pinned issues in the project. The caller must filter them by issue access. */
+	List<Issue> queryPinned(Project project);
 
 	Predicate[] buildPredicates(Subject subject, @Nullable ProjectScope projectScope, 
 			@Nullable Criteria<Issue> criteria, CriteriaQuery<?> query, CriteriaBuilder builder, 

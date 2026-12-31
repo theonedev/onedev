@@ -234,14 +234,15 @@ public class PullRequestResource {
 	@Path("/{requestId}/drafts")
 	@GET
 	public List<CodeCommentDraft> getDrafts(@PathParam("requestId") Long requestId) {
-		return queryDrafts(getReadablePullRequest(requestId));
+		var request = getReadablePullRequest(requestId);
+		return codeCommentService.queryDrafts(getDraftAuthor(), request);
 	}
 
-	private List<CodeCommentDraft> queryDrafts(PullRequest request) {
+	private User getDraftAuthor() {
 		var user = SecurityUtils.getUser();
 		if (user == null)
 			throw new UnauthenticatedException();
-		return codeCommentService.queryDrafts(user, request);
+		return user;
 	}
 
 	@SuppressWarnings("unused")
@@ -447,10 +448,13 @@ public class PullRequestResource {
 
 	private Response review(Long requestId, int updateNumber, boolean approved, @Nullable String note) {
 		var subject = SecurityUtils.getSubject();
-		if (SecurityUtils.getUser(subject) == null)
+		var reviewer = SecurityUtils.getUser(subject);
+		if (reviewer == null)
 			throw new UnauthorizedException();
-		var update = getReadablePullRequest(requestId).getUpdate(updateNumber);
-		pullRequestReviewService.submitDecision(subject, update, approved, () -> StringUtils.trimToNull(note));
+		var request = getReadablePullRequest(requestId);
+		var update = request.getUpdate(updateNumber);
+		SecurityUtils.checkWorkOnProject(subject, request.getProject());
+		pullRequestReviewService.submitDecision(reviewer, update, approved, () -> StringUtils.trimToNull(note));
 		return Response.ok().build();
 	}
 
@@ -466,11 +470,12 @@ public class PullRequestResource {
 		if (action != PublishAction.PUBLISH && updateNumber == null)
 			throw new NotAcceptableException("Update number is required for a review decision");
 		var update = action == PublishAction.PUBLISH ? request.getLatestUpdate() : request.getUpdate(updateNumber);
-		var drafts = queryDrafts(request);
+		var author = getDraftAuthor();
+		var drafts = codeCommentService.queryDrafts(author, request);
 		if (drafts.isEmpty())
 			throw new NotAcceptableException("No drafts to publish");
-		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, action,
-				StringUtils.trimToNull(data.getNote()));
+		SecurityUtils.checkWorkOnProject(request.getProject());
+		codeCommentService.publishDrafts(author, update, drafts, action, StringUtils.trimToNull(data.getNote()));
 		return Response.ok().build();
 	}
 
@@ -561,7 +566,7 @@ public class PullRequestResource {
 		if (!request.isOpen())
 			throw new NotAcceptableException("Pull request is closed");
 
-		pullRequestService.changeAutoMerge(subject, request, data.isEnabled(), data.getCommitMessage());
+		pullRequestService.changeAutoMerge(SecurityUtils.getUser(subject), request, data.isEnabled(), data.getCommitMessage());
 
 		return Response.ok().build();
 	}
@@ -604,8 +609,12 @@ public class PullRequestResource {
 			@Api(description="The mergePlanToken saved from GET /pulls/{requestId}") String mergePlanToken,
 			String note) {
 		var request = pullRequestService.load(requestId);
-		var rebaseErrors = pullRequestService.merge(SecurityUtils.getSubject(), request, note, mergePlanToken, null);
-		return rebaseErrors.isEmpty() ? Response.ok().build() : Response.ok(Map.of("rebaseErrors", rebaseErrors)).build();
+		var subject = SecurityUtils.getSubject();
+		if (!SecurityUtils.canWriteCode(subject, request.getProject()))
+			throw new UnauthorizedException();
+		var rebaseErrors = pullRequestService.merge(SecurityUtils.getUser(subject), request, note, mergePlanToken, null);
+		return rebaseErrors.isEmpty() ? Response.ok().build() : Response.ok(Map.of("rebaseErrors",
+				rebaseErrors.stream().map(PullRequestService.StackRebaseOutcome::describeFailure).toList())).build();
 	}
 	
 	@Api(order=1900)

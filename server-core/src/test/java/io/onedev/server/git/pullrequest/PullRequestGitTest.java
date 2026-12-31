@@ -1,7 +1,9 @@
-package io.onedev.server.git;
+package io.onedev.server.git.pullrequest;
 
 import com.google.common.collect.Sets;
 import io.onedev.server.event.system.SystemStopped;
+import io.onedev.server.git.AbstractGitTest;
+import io.onedev.server.git.GitUtils;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.xodus.DefaultPullRequestInfoService;
@@ -235,9 +237,9 @@ class PullRequestGitTest extends AbstractGitTest {
 		var source = ObjectId.fromString(addFileAndCommit("file", "source", "Edit file removed by reset"));
 
 		assertFalse(PullRequestGit.isSourceTreeUpToDate(repository, formerTarget, source, target));
-		var result = PullRequestGit.mergeTargetIntoSource(repository, new ComparisonBase(formerTarget, true),
-				source, target, user, "Merge target into source");
-		assertEquals(PullRequestMergeResult.Cause.MERGE_CONFLICT, result.failure().cause());
+		var result = PullRequestGit.merge(repository, MergeStrategy.REBASE_SOURCE_BRANCH_COMMITS,
+				new ComparisonBase(formerTarget, true), source, target, List.of(formerTarget), user, user, "", null);
+		assertEquals(PullRequestMergeResult.Cause.REPLAY_CONFLICT, result.failure().cause());
 	}
 
 	@Test
@@ -297,6 +299,89 @@ class PullRequestGitTest extends AbstractGitTest {
 			}
 			assertEquals(root, tip);
 		}
+	}
+
+	@Test
+	void linearRebaseRejectsDeletingAFileIndependentlyAddedOnTarget() throws Exception {
+		var base = ObjectId.fromString(addFileAndCommit("base", "base", "Base"));
+		var added = ObjectId.fromString(addFileAndCommit("file.txt", "identical", "Add file"));
+		removeFileAndCommit("file.txt", "Remove file");
+		var source = ObjectId.fromString(addFileAndCommit("feature.java", "feature", "Add feature"));
+		var target = writeCommit(added, "Target independently added file", base);
+
+		var result = rebaseOnto(source, target);
+		assertNull(result.commit());
+		assertEquals(PullRequestMergeResult.Cause.VERIFICATION_MISMATCH, result.failure().cause());
+		assertEquals(List.of("file.txt"), result.failure().paths());
+
+		var initialInput = new PullRequestRebase.Input(List.of());
+		var rebase = PullRequestGit.rebaseWithResolutions(git.getRepository(), new ComparisonBase(base, true),
+				source, target, List.of(target), user, null, "pr-update", initialInput);
+		assertEquals(result, rebase.result());
+		assertEquals("VERIFICATION_MISMATCH", rebase.unsupported().reason());
+	}
+
+	@Test
+	void linearRebaseRejectsRevertingATargetEditEvenWhenNoCommitIsSkipped() throws Exception {
+		var base = addFileAndCommit("config.properties", "timeout=30\n", "Base");
+		addFile("feature.java", "feature");
+		addFileAndCommit("config.properties", "timeout=60\n", "Add feature and increase timeout");
+		var source = ObjectId.fromString(addFileAndCommit("config.properties", "timeout=30\n", "Restore timeout"));
+		git.checkout().setName(base).call();
+		var target = ObjectId.fromString(addFileAndCommit("config.properties", "timeout=60\n", "Increase timeout"));
+
+		var result = rebaseOnto(source, target);
+		assertNull(result.commit());
+		assertEquals(PullRequestMergeResult.Cause.VERIFICATION_MISMATCH, result.failure().cause());
+		assertEquals(List.of("config.properties"), result.failure().paths());
+	}
+
+	@Test
+	void linearRebaseKeepsCleanReplayWhenTheCumulativeMergeConflicts() throws Exception {
+		var base = ObjectId.fromString(addFileAndCommit("file", "original", "Base"));
+		var first = ObjectId.fromString(addFileAndCommit("file", "intermediate", "First edit"));
+		var source = ObjectId.fromString(addFileAndCommit("file", "final", "Second edit"));
+		var target = writeCommit(first, "Target independently applied first edit", base);
+
+		var repo = git.getRepository();
+		var merge = PullRequestGit.merge(repo, MergeStrategy.CREATE_MERGE_COMMIT, new ComparisonBase(base, true),
+				source, target, List.of(target), user, user, "Merge", null);
+		assertEquals(PullRequestMergeResult.Cause.MERGE_CONFLICT, merge.failure().cause());
+		var result = rebaseOnto(source, target);
+		assertNull(result.failure());
+		assertEquals(repo.parseCommit(source).getTree(), repo.parseCommit(result.commit()).getTree());
+	}
+
+	@Test
+	void cumulativeConflictDoesNotHideUnrelatedDeletionDuringCleanReplay() throws Exception {
+		var base = addFileAndCommit("a", "base", "Base");
+		addFileAndCommit("a", "intermediate", "First edit");
+		addFileAndCommit("a", "final", "Second edit");
+		addFileAndCommit("b", "identical", "Add b");
+		var source = ObjectId.fromString(removeFileAndCommit("b", "Remove b"));
+		git.checkout().setName(base).call();
+		addFile("a", "intermediate");
+		var target = ObjectId.fromString(addFileAndCommit("b", "identical", "Target applies first edit and adds b"));
+
+		var result = rebaseOnto(source, target);
+		assertNull(result.commit());
+		assertEquals(PullRequestMergeResult.Cause.VERIFICATION_MISMATCH, result.failure().cause());
+		assertEquals(List.of("b"), result.failure().paths());
+	}
+
+	@Test
+	void flatteningAMergeStillRequiresACleanCumulativeMerge() throws Exception {
+		var base = ObjectId.fromString(addFileAndCommit("file", "original", "Base"));
+		var first = ObjectId.fromString(addFileAndCommit("file", "intermediate", "First edit"));
+		var second = ObjectId.fromString(addFileAndCommit("file", "final", "Second edit"));
+		var side = writeCommit(base, "Side", base);
+		var source = writeCommit(second, "Merge side", second, side);
+		var target = writeCommit(first, "Target independently applied first edit", base);
+
+		var result = rebaseOnto(source, target);
+		assertNull(result.commit());
+		assertEquals(PullRequestMergeResult.Cause.VERIFICATION_CONFLICT, result.failure().cause());
+		assertEquals(List.of("file"), result.failure().paths());
 	}
 
 	@Test

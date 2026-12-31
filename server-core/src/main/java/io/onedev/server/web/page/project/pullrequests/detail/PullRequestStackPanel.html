@@ -4,13 +4,6 @@
 			<div class="card-title">
 				<div wicket:id="title" class="text-nowrap"></div>
 			</div>
-			<wicket:enclosure child="rebaseForm">
-			<div class="card-toolbar">
-				<form wicket:id="rebaseForm">
-					<a wicket:id="rebase" href="#" class="link-primary font-weight-bold text-nowrap"><wicket:t>Rebase</wicket:t></a>
-				</form>
-			</div>
-			</wicket:enclosure>
 		</div>
 		<div class="card-body">
 			<div wicket:id="content"></div>
@@ -24,26 +17,36 @@
 					<li wicket:id="requests" class="mb-1"><span wicket:id="request"></span></li>
 				</ul>
 			</div>
-			<div class="text-muted font-size-sm mt-3"><wicket:t>Stack merge, stack rebase, and auto-merge are disabled.</wicket:t></div>
+			<div class="text-muted font-size-sm mt-3"><wicket:t>Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.</wicket:t></div>
 		</div>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="treeFrag">
-		<div class="stack-tree">
+		<form wicket:id="rebaseForm" class="stack-tree">
 			<div class="stack-base d-flex align-items-center">
 				<wicket:svg href="branch" class="icon" aria-hidden="true"/>
-				<a wicket:id="trunk" class="stack-branch font-weight-bolder"></a>
-				<span class="badge badge-light-info badge-sm ml-2"><wicket:t>trunk</wicket:t></span>
+				<div class="stack-branch flex-grow-1">
+					<a wicket:id="trunk" class="font-weight-bolder"></a>
+					<span class="badge badge-light-info badge-sm ml-1"><wicket:t>trunk</wicket:t></span>
+				</div>
+				<button wicket:id="rebaseAll" type="button" class="btn btn-link text-primary font-weight-bold text-nowrap border-0 p-0 ml-3">
+					<wicket:t>Rebase all</wicket:t>
+				</button>
 			</div>
 			<ul wicket:id="rows" class="stack-branches list-unstyled mb-0" role="list"></ul>
-		</div>
+		</form>
 	</wicket:fragment>
 	<wicket:fragment wicket:id="rowsFrag">
 		<li wicket:id="branches">
 			<div wicket:id="row" class="stack-row bg-hover-light rounded">
 				<wicket:svg href="branch" class="icon" aria-hidden="true"/>
-				<div class="stack-branch">
-					<a wicket:id="branch" class="font-weight-bolder"></a>
-					<span wicket:id="outdated" class="badge badge-warning badge-sm ml-1"><wicket:t>outdated</wicket:t></span>
+				<div class="d-flex align-items-start">
+					<div class="stack-branch flex-grow-1">
+						<a wicket:id="branch" class="font-weight-bolder"></a>
+						<span wicket:id="outdated" class="badge badge-warning badge-sm ml-1"><wicket:t>outdated</wicket:t></span>
+					</div>
+					<button wicket:id="rebase" type="button" class="btn btn-link dropdown-toggle text-primary font-weight-bold text-nowrap border-0 p-0 ml-3">
+						<wicket:t>Rebase</wicket:t>
+					</button>
 				</div>
 				<div class="stack-request text-gray font-size-sm mt-2">
 					<span wicket:id="title"></span> <span wicket:id="number" class="text-muted text-nowrap"></span>
@@ -52,5 +55,18 @@
 			</div>
 			<ul wicket:id="children" class="stack-branches list-unstyled mb-0" role="list"></ul>
 		</li>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="rebaseMenuFrag">
+		<form wicket:id="options" class="stack-rebase-options py-2">
+			<button wicket:id="single" type="button" class="dropdown-item">
+				<wicket:t>This PR only</wicket:t>
+			</button>
+			<button wicket:id="parents" type="button" class="dropdown-item">
+				<wicket:t>With parents</wicket:t>
+			</button>
+			<button wicket:id="subtree" type="button" class="dropdown-item">
+				<wicket:t>Entire subtree</wicket:t>
+			</button>
+		</form>
 	</wicket:fragment>
 </wicket:panel>

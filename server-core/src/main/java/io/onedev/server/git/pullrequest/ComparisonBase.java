@@ -1,4 +1,4 @@
-package io.onedev.server.git;
+package io.onedev.server.git.pullrequest;
 
 import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;

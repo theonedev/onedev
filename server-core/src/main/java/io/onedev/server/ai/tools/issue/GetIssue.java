@@ -37,7 +37,7 @@ public final class GetIssue implements TaskTool {
 		if (!SecurityUtils.canAccessIssue(subject, issue))
 			throw new UnauthorizedException();
 
-		return new ToolExecutionResult(convertToJson(IssueHelper.getDetail(issue.getProject(), issue)), false);
+		return new ToolExecutionResult(convertToJson(IssueHelper.getDetail(issue)), false);
 	}
 	
 }

@@ -34,7 +34,6 @@ import io.onedev.commons.utils.WordUtils;
 import io.onedev.server.logging.LogEntry;
 import io.onedev.server.logging.StyleBuilder;
 import io.onedev.server.web.component.modal.ModalPanel;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 
 public abstract class TaskButton extends AjaxButton {
 
@@ -179,7 +178,7 @@ public abstract class TaskButton extends AjaxButton {
 						else								
 							logger.error(null, e);
 					}
-					return new TaskResult(false, new PlainMessage(_T("Error executing task")));
+					return TaskResult.failure(_T("Error executing task"));
 				} finally {
 					ThreadContext.restore(oldContext);
 				} 
@@ -242,7 +241,7 @@ public abstract class TaskButton extends AjaxButton {
 					protected TaskResult getResult() {
 						TaskFuture future = taskFutureService.getTaskFutures().get(taskId);
 						if (future == null)
-							return new TaskResult(false, new PlainMessage(_T("Task result is no longer available")));
+							return TaskResult.failure(_T("Task result is no longer available"));
 						return readResultIfDone(future);
 					}
 

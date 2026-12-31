@@ -14,7 +14,6 @@ import io.onedev.server.oem.OemUtils;
 import io.onedev.server.persistence.SessionService;
 import io.onedev.server.web.component.taskbutton.TaskButton;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 import io.onedev.server.web.editable.BeanContext;
 import io.onedev.server.web.page.simple.SimplePage;
 import org.apache.commons.lang3.RandomStringUtils;
@@ -94,10 +93,10 @@ public class PasswordResetPage extends SimplePage {
 					return OneDev.getInstance(SessionService.class).call(() -> {
 						SettingService settingService = OneDev.getInstance(SettingService.class);
 						if (settingService.getMailConnector() == null) {
-							return new TaskResult(false, new PlainMessage(_T("Unable to send password reset email as mail service is not configured")));
+							return TaskResult.failure(_T("Unable to send password reset email as mail service is not configured"));
 						}
 
-						var sentMessage = new TaskResult(true, new PlainMessage(_T("We'll send password reset instructions if that login name or email matches a valid account")));
+						var sentMessage = TaskResult.success(_T("We'll send password reset instructions if that login name or email matches a valid account"));
 
 						User user = getUserService().findByName(loginNameOrEmail);
 						if (user == null)

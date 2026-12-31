@@ -285,12 +285,12 @@ public abstract class UserProfilePanel extends GenericPanel<User> {
 										mailSubject,
 										htmlBody, textBody, null, null, null);
 
-								return new TaskResult(true, new TaskResult.PlainMessage(passwordResetRequestSentMessage));
+								return TaskResult.success(passwordResetRequestSentMessage);
 							} else {
-								return new TaskResult(false, new TaskResult.PlainMessage(noVerifiedPrimaryEmailAddressMessage));
+								return TaskResult.failure(noVerifiedPrimaryEmailAddressMessage);
 							}
 						} else {
-							return new TaskResult(false, new TaskResult.PlainMessage(mailServiceNotConfiguredMessage));
+							return TaskResult.failure(mailServiceNotConfiguredMessage);
 						}
 					});
 				}

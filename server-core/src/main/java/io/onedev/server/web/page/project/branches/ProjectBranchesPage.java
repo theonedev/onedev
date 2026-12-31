@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 import jakarta.inject.Inject;
 
 import org.apache.commons.validator.routines.PercentValidator;
+import org.apache.shiro.authz.UnauthorizedException;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.IAjaxIndicatorAware;
@@ -686,8 +687,9 @@ public class ProjectBranchesPage extends ProjectPage {
 
 					@Override
 					public void onClick(AjaxRequestTarget target) {
+						var project = getProject();
 						try {
-							projectService.updatePullRequestTrunkBranch(SecurityUtils.getSubject(), getProject(), branch, !trunk);
+							projectService.updatePullRequestTrunkBranch(SecurityUtils.getUser(), project, branch, !trunk);
 						} catch (NotAcceptableException e) {
 							getSession().error(e.getMessage());
 						}

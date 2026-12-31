@@ -4,7 +4,6 @@ import static io.onedev.server.oem.OemUtils.interpolate;
 import static io.onedev.server.security.SecurityUtils.asPrincipals;
 import static io.onedev.server.security.SecurityUtils.asSubject;
 import static io.onedev.server.security.SecurityUtils.canManageProject;
-import static io.onedev.server.security.SecurityUtils.getSubject;
 import static io.onedev.server.security.SecurityUtils.getUser;
 import static io.onedev.server.security.SecurityUtils.isSystem;
 
@@ -132,7 +131,7 @@ public class GitPreReceiveCallback extends HttpServlet {
 						break;
 					}
 				} else if (refName.startsWith(Constants.R_HEADS)) {
-					var errorMessages = projectService.checkBranchUpdate(getSubject(), project, refName,
+					var errorMessages = projectService.checkBranchProtection(getUser(), project, refName,
 							oldObjectId, newObjectId, gitEnvs);
 					if (errorMessages.isEmpty() && newObjectId.equals(ObjectId.zeroId())) {
 						try {

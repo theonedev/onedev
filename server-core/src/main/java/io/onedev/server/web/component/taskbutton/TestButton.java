@@ -126,7 +126,7 @@ public abstract class TestButton extends TaskButton {
 	@Override
 	protected TaskResult runTask(TaskLogger logger) {
 		((Testable) getTestable()).test(testData, logger);
-		return new TaskResult(true, new TaskResult.PlainMessage(_T(successMessage)));
+		return TaskResult.success(_T(successMessage));
 	}
 
 }

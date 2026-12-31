@@ -59,8 +59,8 @@ import io.onedev.server.entityreference.EntityReference;
 import io.onedev.server.entityreference.PullRequestReference;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.exception.UnrelatedPullRequestHistoryException;
-import io.onedev.server.git.ComparisonBase;
 import io.onedev.server.git.GitUtils;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import io.onedev.server.git.service.CommitMessageError;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.support.EntityWatch;
@@ -1007,16 +1007,18 @@ public class PullRequest extends ProjectBelonging
 			var targetHead = getTarget().getObjectId();
 			var project = getTargetProject();
 			var gitService = getGitService();
-			boolean outdated = !gitService.isMergedInto(project, null, targetHead, sourceHead);
-			if (!outdated) {
-				// After a target reset, the comparison base can still be a former target tip.
-				var base = getComparisonBase();
-				outdated = !base.clean() || (!base.commit().equals(targetHead)
-						&& !gitService.isPullRequestSourceTreeUpToDate(project, base.commit(), sourceHead, targetHead));
-			}
-			sourceOutdated = outdated;
+			sourceOutdated = !gitService.isMergedInto(project, null, targetHead, sourceHead)
+					|| isSourceOutdatedAfterTargetReset(targetHead);
 		}
 		return sourceOutdated;
+	}
+
+	/** Check a source known to contain the target. A reset may have left a former target as comparison base. */
+	public boolean isSourceOutdatedAfterTargetReset(ObjectId targetHead) {
+		var base = getComparisonBase();
+		return !base.clean() || (!base.commit().equals(targetHead)
+				&& !getGitService().isPullRequestSourceTreeUpToDate(getTargetProject(), base.commit(),
+				getLatestUpdate().getHeadCommitId(), targetHead));
 	}
 	
 	@Nullable

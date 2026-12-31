@@ -17,7 +17,6 @@ import io.onedev.server.service.ProjectService;
 import io.onedev.server.imports.IssueImporter;
 import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.HtmlMessgae;
 import io.onedev.server.web.util.ImportStep;
 
 public class GitHubIssueImporter implements IssueImporter {
@@ -93,7 +92,7 @@ public class GitHubIssueImporter implements IssueImporter {
 
 			ImportResult result = serverStep.getSetting().importIssues(repositoryStep.getSetting().getRepository(),
 					project, optionStep.getSetting(), userIds, dryRun, logger);
-			return new TaskResult(true, new HtmlMessgae(result.toHtml("Issues imported successfully")));
+			return TaskResult.successHtml(result.toHtml("Issues imported successfully"));
 		});
 	}
 

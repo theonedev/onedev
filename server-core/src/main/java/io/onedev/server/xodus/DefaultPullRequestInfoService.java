@@ -43,7 +43,7 @@ import io.onedev.server.util.concurrent.BatchWorkExecutionService;
 import io.onedev.server.util.concurrent.BatchWorker;
 import io.onedev.server.util.concurrent.Prioritized;
 import com.google.common.hash.Hashing;
-import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import jetbrains.exodus.ArrayByteIterable;
 import jetbrains.exodus.ByteIterable;
 import jetbrains.exodus.env.Environment;
@@ -167,7 +167,10 @@ public class DefaultPullRequestInfoService extends AbstractEnvironmentService
 	
 	@Sessional
 	protected boolean collect(Long projectId) {
-		var projectPath = projectService.findFacadeById(projectId).getPath();
+		var facade = projectService.findFacadeById(projectId);
+		if (facade == null)
+			return false; // Project deleted while the batch was queued
+		var projectPath = facade.getPath();
 		logger.debug("Collecting pull request info (project: {})...", projectPath);
 		
 		Environment env = getEnv(projectId.toString());

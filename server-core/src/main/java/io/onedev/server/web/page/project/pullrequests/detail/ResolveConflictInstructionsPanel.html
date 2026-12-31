@@ -1,0 +1,40 @@
+<wicket:panel>
+	<div class="card">
+		<div wicket:id="header" class="card-header">
+			<div class="card-title">
+				<div wicket:id="title"></div>
+			</div>
+			<wicket:enclosure child="switcher">
+			<div class="card-toolbar">
+				<div wicket:id="switcher"></div>
+			</div>
+			</wicket:enclosure>
+		</div>
+		<div class="card-body tab-content">
+			<div wicket:id="todPane" class="tab-pane active" role="tabpanel"></div>
+			<div wicket:id="gitPane" class="tab-pane" role="tabpanel"></div>
+		</div>
+	</div>
+
+	<wicket:fragment wicket:id="todStep1Frag">
+		<div><wicket:t>In your clone of <em wicket:id="srcRepoName"></em>, start with a clean working tree. Use <a href="https://code.onedev.io/onedev/tod" target="_blank" rel="noopener" class="link-primary">tod</a> to rebase the published commits. OneDev updates the source branch as soon as the rebase succeeds.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="todStackStep1Frag">
+		<div><wicket:t>In a clean working tree of <em wicket:id="srcRepoName"></em>, use <a href="https://code.onedev.io/onedev/tod" target="_blank" rel="noopener" class="link-primary">tod</a> to retry the same stack rebase. OneDev updates each branch as it succeeds. Cancelling keeps completed updates.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="todStep2Frag">
+		<div><wicket:t>Each time the rebase pauses, resolve the conflicts in the listed files, save your edits, and continue.</wicket:t></div>
+		<div wicket:id="commands"></div>
+		<div class="mt-2"><wicket:t>To discard your edits and cancel the rebase, run <code>tod pr rebase --abort</code>.</wicket:t></div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="rebaseStep1Frag">
+		<div><wicket:t>In your clone of <em wicket:id="srcRepoName"></em>, start with an up-to-date source branch and rebase it onto the target.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+	<wicket:fragment wicket:id="rebaseStep2Frag">
+		<div><wicket:t>Each time the rebase stops, resolve the conflicting files, stage them, and run <code>git rebase --continue</code>. Test the result and push the rebased source branch.</wicket:t></div>
+		<div wicket:id="commands"></div>
+	</wicket:fragment>
+</wicket:panel>

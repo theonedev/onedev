@@ -73,8 +73,9 @@ class PullRequestResourceTest {
 	void reviewEndpointsUseTheRequestedUpdate() {
 		resource.approve(3L, 1, " looks good ");
 		resource.requestForChanges(3L, 2, " please revise ");
-		verify(reviews).submitDecision(eq(subject), eq(first), eq(true), argThat(note -> "looks good".equals(note.get())));
-		verify(reviews).submitDecision(eq(subject), eq(second), eq(false), argThat(note -> "please revise".equals(note.get())));
+		security.verify(() -> SecurityUtils.checkWorkOnProject(subject, request.getProject()), times(2));
+		verify(reviews).submitDecision(eq(user), eq(first), eq(true), argThat(note -> "looks good".equals(note.get())));
+		verify(reviews).submitDecision(eq(user), eq(second), eq(false), argThat(note -> "please revise".equals(note.get())));
 		verifyNoInteractions(comments);
 	}
 
@@ -90,7 +91,8 @@ class PullRequestResourceTest {
 		try (var response = resource.publishDrafts(3L, mapper.readValue(json, PublishDraftsData.class))) {
 			assertEquals(200, response.getStatus());
 		}
-		verify(comments).publishDrafts(subject, second, drafts, action, publishOnly ? null : "summary");
+		security.verify(() -> SecurityUtils.checkWorkOnProject(request.getProject()));
+		verify(comments).publishDrafts(user, second, drafts, action, publishOnly ? null : "summary");
 		verifyNoInteractions(reviews);
 	}
 

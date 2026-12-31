@@ -33,7 +33,7 @@ import com.google.common.collect.Lists;
 
 import io.onedev.server.OneDev;
 import io.onedev.server.attachment.AttachmentStorageSupport;
-import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.support.CompareContext;
 import io.onedev.server.model.support.LastActivity;

@@ -1,7 +1,7 @@
 package io.onedev.server.model.support.pullrequest;
 
-import io.onedev.server.git.PullRequestMergeResult;
-import io.onedev.server.git.PullRequestMergeResult.Failure;
+import io.onedev.server.git.pullrequest.PullRequestMergeResult;
+import io.onedev.server.git.pullrequest.PullRequestMergeResult.Failure;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.util.ProjectScopedBranch;
 import jakarta.persistence.Column;

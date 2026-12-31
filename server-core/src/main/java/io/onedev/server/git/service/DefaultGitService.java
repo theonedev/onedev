@@ -31,7 +31,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import org.apache.commons.lang3.SerializationUtils;
-import org.apache.shiro.subject.Subject;
 import org.bouncycastle.openpgp.PGPSecretKeyRing;
 import org.eclipse.jgit.api.CreateBranchCommand;
 import org.eclipse.jgit.api.Git;
@@ -92,9 +91,10 @@ import io.onedev.server.git.GitTask;
 import io.onedev.server.git.GitUtils;
 import io.onedev.server.git.LastCommitsOfChildren;
 import io.onedev.server.git.LastCommitsOfChildren.Value;
-import io.onedev.server.git.ComparisonBase;
-import io.onedev.server.git.PullRequestGit;
-import io.onedev.server.git.PullRequestMergeResult;
+import io.onedev.server.git.pullrequest.ComparisonBase;
+import io.onedev.server.git.pullrequest.PullRequestGit;
+import io.onedev.server.git.pullrequest.PullRequestMergeResult;
+import io.onedev.server.git.pullrequest.PullRequestRebase;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.xodus.PullRequestInfoService;
 import io.onedev.server.git.Submodule;
@@ -110,10 +110,10 @@ import io.onedev.server.git.exception.BlobEditException;
 import io.onedev.server.git.exception.NotTreeException;
 import io.onedev.server.git.exception.ObjectAlreadyExistsException;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.User;
 import io.onedev.server.model.support.code.BranchProtection;
 import io.onedev.server.persistence.SessionService;
 import io.onedev.server.persistence.annotation.Sessional;
-import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.ProjectService;
 import io.onedev.server.service.SettingService;
 
@@ -726,12 +726,8 @@ public class DefaultGitService implements GitService, Serializable {
 
 	@Sessional
 	@Override
-	public ObjectId commit(Subject subject, Project project, BlobEdits blobEdits, String refName,
+	public ObjectId commit(User user, Project project, BlobEdits blobEdits, String refName,
 			ObjectId expectedOldCommitId, String commitMessage) {
-		var user = SecurityUtils.getUser(subject);
-		if (user == null || !SecurityUtils.canWriteCode(subject, project))
-			throw new BlobEditException("You do not have permission to write to this branch");
-
 		// Branch creation normally points at an existing commit and skips review and build checks.
 		// Here we are also adding files in a new root commit.
 		if (expectedOldCommitId.equals(ObjectId.zeroId())) {
@@ -747,7 +743,7 @@ public class DefaultGitService implements GitService, Serializable {
 
 		var author = user.asPerson();
 		var commitId = createCommit(project, blobEdits, expectedOldCommitId, author, commitMessage, false);
-		var errors = projectService.checkBranchUpdate(subject, project, refName, expectedOldCommitId, commitId, Map.of());
+		var errors = projectService.checkBranchProtection(user, project, refName, expectedOldCommitId, commitId, Map.of());
 		if (!errors.isEmpty())
 			throw new BlobEditException(String.join(". ", errors));
 		updateRef(project, refName, commitId, expectedOldCommitId, author);
@@ -1140,11 +1136,13 @@ public class DefaultGitService implements GitService, Serializable {
 	}
 
 	@Override
-	public PullRequestMergeResult calculatePullRequestSourceMerge(Project project, ComparisonBase base,
-			ObjectId source, ObjectId target, PersonIdent committer, String message) {
+	public PullRequestRebase calculatePullRequestRebaseWithResolutions(Project project, ComparisonBase base,
+			ObjectId source, ObjectId target, Collection<ObjectId> excludedTargetTips, PersonIdent committer,
+			String tokenContext, PullRequestRebase.Input input) {
 		var projectId = project.getId();
-		return runOnProjectServer(projectId, () -> PullRequestGit.mergeTargetIntoSource(getRepository(projectId),
-				base, source, target, committer, message));
+		return runOnProjectServer(projectId, () -> PullRequestGit.rebaseWithResolutions(getRepository(projectId),
+				base, source, target, excludedTargetTips, committer, settingService.getGpgSetting().getSigningKey(),
+				tokenContext, input));
 	}
 
 	@Override

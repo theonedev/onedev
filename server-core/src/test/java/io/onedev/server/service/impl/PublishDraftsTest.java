@@ -6,7 +6,6 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 
 import org.apache.commons.lang3.reflect.FieldUtils;
-import org.apache.shiro.subject.Subject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -30,7 +29,6 @@ import io.onedev.server.model.User;
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestApproveData;
 import io.onedev.server.model.support.pullrequest.changedata.PullRequestRequestedForChangesData;
 import io.onedev.server.persistence.dao.Dao;
-import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.service.CodeCommentReplyService;
 import io.onedev.server.service.CodeCommentService;
 import io.onedev.server.service.CodeCommentService.PublishAction;
@@ -39,7 +37,6 @@ import io.onedev.server.util.CodeCommentDraft;
 
 class PublishDraftsTest {
 
-	private final Subject subject = mock(Subject.class);
 	private final User user = new User();
 	private final PullRequest request = new PullRequest();
 	private final PullRequestUpdate update = new PullRequestUpdate();
@@ -93,9 +90,7 @@ class PublishDraftsTest {
 	}
 
 	private void withDrafts(Runnable operation) {
-		try (var security = mockStatic(SecurityUtils.class); var app = mockStatic(OneDev.class)) {
-			security.when(() -> SecurityUtils.getUser(subject)).thenReturn(user);
-			security.when(() -> SecurityUtils.canReadCode(subject, request.getProject())).thenReturn(true);
+		try (var app = mockStatic(OneDev.class)) {
 			app.when(() -> OneDev.getInstance(CodeCommentService.class)).thenReturn(comments);
 			app.when(() -> OneDev.getInstance(CodeCommentReplyService.class)).thenReturn(replies);
 			when(comments.load(1L)).thenReturn(thread);
@@ -105,7 +100,7 @@ class PublishDraftsTest {
 	}
 
 	private void publish(PublishAction action, String note) {
-		withDrafts(() -> service.publishDrafts(subject, update, drafts, action, note));
+		withDrafts(() -> service.publishDrafts(user, update, drafts, action, note));
 	}
 
 	@ParameterizedTest
@@ -156,7 +151,7 @@ class PublishDraftsTest {
 	@Test
 	void publishesOnlyTheSuppliedReply() {
 		var selected = List.of(drafts.get(1));
-		withDrafts(() -> service.publishDrafts(subject, update, selected, PublishAction.PUBLISH, null));
+		withDrafts(() -> service.publishDrafts(user, update, selected, PublishAction.PUBLISH, null));
 		assertTrue(thread.isDraft());
 		assertFalse(reply.isDraft());
 		var event = ArgumentCaptor.forClass(PullRequestCodeCommentDraftsPublished.class);
@@ -169,7 +164,7 @@ class PublishDraftsTest {
 
 	@Test
 	void deletesOnlySelectedReplyWithoutLockingRequest() {
-		withDrafts(() -> service.deleteDrafts(subject, request.getProject(), List.of(drafts.get(1))));
+		withDrafts(() -> service.deleteDrafts(List.of(drafts.get(1))));
 		verify(replies).delete(reply);
 		verify(service.dao, never()).remove(thread);
 		verify(requests, never()).lockForUpdate(request);
@@ -177,7 +172,7 @@ class PublishDraftsTest {
 
 	@Test
 	void deletesThreadWithoutDeletingItsRepliesTwice() {
-		withDrafts(() -> service.deleteDrafts(subject, request.getProject(), drafts));
+		withDrafts(() -> service.deleteDrafts(drafts));
 		verify(service.dao).remove(thread);
 		verify(replies, never()).delete(reply);
 	}

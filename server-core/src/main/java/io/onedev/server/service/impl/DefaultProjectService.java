@@ -987,17 +987,15 @@ public class DefaultProjectService extends BaseEntityService<Project>
 
 	@Transactional
 	@Override
-	public void updatePullRequestTrunkBranch(Subject subject, Project project, String branch, boolean trunk) {
-		if (!SecurityUtils.canManagePullRequests(subject, project))
-			throw new UnauthorizedException();
+	public void updatePullRequestTrunkBranch(User user, Project project, String branch, boolean trunk) {
 		if (branch.equals(project.getDefaultBranch()))
 			throw new NotAcceptableException(_T("The default branch is always a trunk branch"));
 		if (project.getObjectId(GitUtils.branch2ref(branch), false) == null)
 			throw new NotAcceptableException(MessageFormat.format(_T("Branch \"{0}\" no longer exists"), branch));
-		updatePullRequestTrunkBranch(SecurityUtils.getUser(subject), project, branch, trunk);
+		doUpdatePullRequestTrunkBranch(user, project, branch, trunk);
 	}
 
-	private void updatePullRequestTrunkBranch(@Nullable User user, Project project, String branch, boolean trunk) {
+	private void doUpdatePullRequestTrunkBranch(@Nullable User user, Project project, String branch, boolean trunk) {
 		var setting = project.getPullRequestSetting();
 		var branches = new HashSet<>(setting.getTrunkBranches());
 		if (trunk ? branches.add(branch) : branches.remove(branch)) {
@@ -1010,15 +1008,10 @@ public class DefaultProjectService extends BaseEntityService<Project>
 
 	@Sessional
 	@Override
-	public List<String> checkBranchUpdate(Subject subject, Project project, String refName, ObjectId oldObjectId,
+	public List<String> checkBranchProtection(User user, Project project, String refName, ObjectId oldObjectId,
 			ObjectId newObjectId, Map<String, String> gitEnvs) {
 		List<String> errorMessages = new ArrayList<>();
-		if (!SecurityUtils.canWriteCode(subject, project)) {
-			errorMessages.add("You do not have permission to write to this branch");
-			return errorMessages;
-		}
 		var branchName = Preconditions.checkNotNull(GitUtils.ref2branch(refName));
-		var user = SecurityUtils.getUser(subject);
 		BranchProtection protection = project.getBranchProtection(branchName, user);
 		if (oldObjectId.equals(ObjectId.zeroId())) {
 			if (protection.isPreventCreation()) {
@@ -1556,7 +1549,7 @@ public class DefaultProjectService extends BaseEntityService<Project>
 			var branch = GitUtils.ref2branch(event.getRefName());
 			if (branch != null && project.getPullRequestSetting().getTrunkBranches().contains(branch)
 					&& gitService.resolve(project, event.getRefName(), false) == null) {
-				transactionService.run(() -> updatePullRequestTrunkBranch(event.getUser(), project, branch, false));
+				transactionService.run(() -> doUpdatePullRequestTrunkBranch(event.getUser(), project, branch, false));
 			}
 		}
 	}

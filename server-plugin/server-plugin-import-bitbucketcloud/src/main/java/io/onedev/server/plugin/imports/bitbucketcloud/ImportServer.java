@@ -50,7 +50,6 @@ import io.onedev.server.util.JerseyUtils.PageDataConsumer;
 import io.onedev.server.util.UrlUtils;
 import io.onedev.server.validation.Validatable;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 
 @Editable
 @ClassValidating
@@ -212,7 +211,7 @@ public class ImportServer implements Serializable, Validatable {
 		try {
 			var bitbucketRepositories = repositories.getImportRepositories();
 			if (bitbucketRepositories.isEmpty())
-				return new TaskResult(false, new PlainMessage("No repositories found to import"));
+				return TaskResult.failure("No repositories found to import");
 			
 			for (var bitbucketRepository : bitbucketRepositories) {
 				OneDev.getInstance(TransactionService.class).run(() -> {
@@ -278,7 +277,7 @@ public class ImportServer implements Serializable, Validatable {
 					}
 				});
 			}
-			return new TaskResult(true, new PlainMessage("Repositories imported successfully"));
+			return TaskResult.success("Repositories imported successfully");
 		} finally {
 			client.close();
 		}

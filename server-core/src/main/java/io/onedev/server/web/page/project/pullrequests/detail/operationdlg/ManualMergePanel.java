@@ -9,9 +9,7 @@ import io.onedev.server.security.SecurityUtils;
 import io.onedev.server.web.component.modal.ModalPanel;
 import io.onedev.server.web.component.taskbutton.TaskButton;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 import jakarta.inject.Inject;
-import org.apache.shiro.authz.UnauthorizedException;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
@@ -36,12 +34,8 @@ public abstract class ManualMergePanel extends MergeOptionsPanel {
 
 	@Override
 	protected @Nullable String operate(AjaxRequestTarget target) {
-		try {
-			pullRequestService.merge(SecurityUtils.getSubject(), getPullRequest(), getCommitMessage(), planToken, null)
-					.forEach(getSession()::warn);
-		} catch (UnauthorizedException e) {
-			return _T("Cannot perform this operation now");
-		}
+		pullRequestService.merge(SecurityUtils.getUser(), getPullRequest(), getCommitMessage(), planToken, null)
+				.forEach(error -> getSession().warn(error.describeFailure()));
 		onCompleted(target);
 		return null;
 	}
@@ -79,15 +73,13 @@ public abstract class ManualMergePanel extends MergeOptionsPanel {
 			@Override
 			protected TaskResult runTask(TaskLogger logger) {
 				try {
-					var warnings = sessionService.call(() -> pullRequestService.merge(SecurityUtils.getSubject(),
+					var warnings = sessionService.call(() -> pullRequestService.merge(SecurityUtils.getUser(),
 							getPullRequest(), commitMessage, planToken, logger));
-					warnings.forEach(logger::warning);
+					warnings.forEach(error -> logger.warning(error.describeFailure()));
 					var message = warnings.isEmpty() ? _T("Pull request merged") : _T("Pull request merged with rebase warnings");
-					return new TaskResult(true, new PlainMessage(message));
+					return TaskResult.success(message);
 				} catch (NotAcceptableException e) {
-					return new TaskResult(false, new PlainMessage(e.getMessage()));
-				} catch (UnauthorizedException e) {
-					return new TaskResult(false, new PlainMessage(_T("Cannot perform this operation now")));
+					return TaskResult.failure(e.getMessage());
 				}
 			}
 

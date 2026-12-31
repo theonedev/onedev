@@ -4,7 +4,7 @@ import java.util.Collection;
 
 import org.eclipse.jgit.lib.ObjectId;
 
-import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import io.onedev.server.model.Project;
 
 public interface PullRequestInfoService {

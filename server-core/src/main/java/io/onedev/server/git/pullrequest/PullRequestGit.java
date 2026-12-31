@@ -1,5 +1,6 @@
-package io.onedev.server.git;
+package io.onedev.server.git.pullrequest;
 
+import io.onedev.server.git.GitUtils;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import org.bouncycastle.openpgp.PGPSecretKeyRing;
 import org.eclipse.jgit.errors.NoMergeBaseException;
@@ -25,8 +26,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-import static io.onedev.server.git.PullRequestMergeResult.Cause.*;
-import static io.onedev.server.git.PullRequestMergeResult.failed;
+import static io.onedev.server.git.pullrequest.PullRequestMergeResult.Cause.*;
+import static io.onedev.server.git.pullrequest.PullRequestMergeResult.failed;
 import static org.eclipse.jgit.merge.MergeStrategy.RECURSIVE;
 
 /** Repository-local Git operations for pull request comparison, preview, and landing. */
@@ -140,25 +141,11 @@ public final class PullRequestGit {
 	public static PullRequestMergeResult merge(Repository repository, MergeStrategy strategy, ComparisonBase base,
 			ObjectId source, ObjectId destination, Collection<ObjectId> excluded, PersonIdent author,
 			PersonIdent committer, String message, @Nullable PGPSecretKeyRing signingKey) throws IOException {
-		return merge(repository, strategy, base, source, destination, excluded, author, committer, message,
-				signingKey, false);
-	}
-
-	public static PullRequestMergeResult mergeTargetIntoSource(Repository repository, ComparisonBase base,
-			ObjectId source, ObjectId target, PersonIdent committer, String message) throws IOException {
-		return merge(repository, MergeStrategy.CREATE_MERGE_COMMIT, base, source, target, List.of(),
-				committer, committer, message, null, true);
-	}
-
-	private static PullRequestMergeResult merge(Repository repository, MergeStrategy strategy, ComparisonBase base,
-			ObjectId source, ObjectId destination, Collection<ObjectId> excluded, PersonIdent author,
-			PersonIdent committer, String message, @Nullable PGPSecretKeyRing signingKey,
-			boolean sourceFirstParent) throws IOException {
 		try (var walk = new RevWalk(repository); var inserter = repository.newObjectInserter()) {
 			var head = walk.parseCommit(source);
 			var landing = walk.parseCommit(destination);
 			if (strategy == MergeStrategy.REBASE_SOURCE_BRANCH_COMMITS)
-				return rebase(repository, walk, inserter, base, head, landing, excluded, committer, signingKey);
+				return rebase(repository, walk, inserter, base, head, landing, excluded, committer, signingKey, null);
 			if (!base.clean())
 				return failed(BASE_CONFLICT, null, List.of());
 			var merger = newMergerWithBase(repository, base.commit());
@@ -173,11 +160,20 @@ public final class PullRequestGit {
 					return new PullRequestMergeResult(source, null);
 			}
 			var parents = squash ? List.of(destination) : List.of(destination, source);
-			if (sourceFirstParent)
-				parents = List.of(source, destination);
 			var result = insertCommit(inserter, tree, parents, author, committer, message, signingKey);
 			inserter.flush();
 			return new PullRequestMergeResult(result, null);
+		}
+	}
+
+	public static PullRequestRebase rebaseWithResolutions(Repository repository, ComparisonBase base, ObjectId source,
+			ObjectId target, Collection<ObjectId> excludedTargetTips, PersonIdent committer,
+			@Nullable PGPSecretKeyRing signingKey, String tokenContext, PullRequestRebase.Input input)
+			throws IOException {
+		var resolver = new RebaseConflictResolver(repository, target, tokenContext, input.resolutions());
+		try (var walk = new RevWalk(repository); var inserter = repository.newObjectInserter()) {
+			return resolver.finish(rebase(repository, walk, inserter, base, walk.parseCommit(source),
+					walk.parseCommit(target), excludedTargetTips, committer, signingKey, resolver));
 		}
 	}
 
@@ -207,9 +203,17 @@ public final class PullRequestGit {
 		return merger;
 	}
 
+	private static @Nullable ObjectId mergeReplayTree(ResolveMerger merger, @Nullable RebaseConflictResolver resolver,
+			ObjectInserter inserter, ObjectId base, RevCommit ours, RevCommit theirs) throws IOException {
+		if (resolver != null)
+			return resolver.merge(merger, inserter, base, ours, theirs);
+		return merger.merge(ours, theirs) ? merger.getResultTreeId() : null;
+	}
+
 	private static PullRequestMergeResult rebase(Repository repository, RevWalk walk, ObjectInserter inserter,
 			ComparisonBase base, RevCommit source, RevCommit destination, Collection<ObjectId> excluded,
-			PersonIdent committer, @Nullable PGPSecretKeyRing signingKey) throws IOException {
+			PersonIdent committer, @Nullable PGPSecretKeyRing signingKey,
+			@Nullable RebaseConflictResolver resolver) throws IOException {
 		walk.sort(RevSort.TOPO);
 		walk.sort(RevSort.REVERSE, true);
 		walk.markStart(source);
@@ -217,7 +221,7 @@ public final class PullRequestGit {
 		for (var tip : excluded)
 			walk.markUninteresting(walk.parseCommit(tip));
 		var commits = new ArrayList<RevCommit>();
-		var reconstructed = new HashMap<ObjectId, ObjectId>();
+		var reconstructedMergeTrees = new HashMap<ObjectId, ObjectId>();
 		for (var commit : walk) {
 			commits.add(commit);
 			if (commit.getParentCount() > 2)
@@ -242,13 +246,15 @@ public final class PullRequestGit {
 							return failed(ORIGINAL_MERGE_CONFLICT, commit.copy(), merger.getUnmergedPaths());
 					}
 				}
-				reconstructed.put(commit, merger.getResultTreeId());
+				reconstructedMergeTrees.put(commit, merger.getResultTreeId());
 			}
 		}
 
+		boolean hasMergeCommits = !reconstructedMergeTrees.isEmpty();
+		PullRequestMergeResult replayConflict = null;
 		var tip = destination;
 		for (var commit : commits) {
-			ObjectId patchBase = reconstructed.get(commit);
+			ObjectId patchBase = reconstructedMergeTrees.get(commit);
 			if (patchBase != null) {
 				if (patchBase.equals(commit.getTree()))
 					continue;
@@ -263,9 +269,14 @@ public final class PullRequestGit {
 				}
 			}
 			var merger = newMergerWithBase(repository, patchBase);
-			if (!merger.merge(tip, commit))
-				return failed(REPLAY_CONFLICT, null, merger.getUnmergedPaths());
-			var tree = merger.getResultTreeId();
+			var tree = mergeReplayTree(merger, resolver, inserter, patchBase, tip, commit);
+			if (tree == null) {
+				replayConflict = failed(REPLAY_CONFLICT, null, merger.getUnmergedPaths());
+				if (!hasMergeCommits || resolver == null || !resolver.hasEditableConflict())
+					return replayConflict;
+				// Before offering edits, verify that the original tips can merge cleanly.
+				break;
+			}
 			if (tree.equals(tip.getTree()))
 				continue;
 			var replayed = insertCommit(inserter, tree, List.of(tip), commit.getAuthorIdent(),
@@ -273,17 +284,34 @@ public final class PullRequestGit {
 			inserter.flush();
 			tip = walk.parseCommit(replayed);
 		}
-		if (!reconstructed.isEmpty()) {
-			if (!base.clean())
-				return failed(VERIFICATION_CONFLICT, null, List.of());
-			var expected = newMergerWithBase(repository, base.commit());
-			if (!expected.merge(destination, source))
-				return failed(VERIFICATION_CONFLICT, null, expected.getUnmergedPaths());
-			if (!expected.getResultTreeId().equals(tip.getTree()))
-				return failed(VERIFICATION_MISMATCH, null,
-						GitUtils.getChangedFilesBetweenTrees(repository, expected.getResultTreeId(), tip.getTree()));
+		var result = replayConflict != null ? replayConflict : new PullRequestMergeResult(tip.copy(), null);
+		if (!base.clean())
+			return hasMergeCommits ? failed(VERIFICATION_CONFLICT, null, List.of()) : result;
+		if (!hasMergeCommits) {
+			// A fast-forward from the comparison base or a single replay using that base already gives the expected tree.
+			if (destination.equals(base.commit()) && tip.equals(source))
+				return result;
+			if (commits.size() == 1 && source.getParentCount() == 1 && source.getParent(0).equals(base.commit()))
+				return result;
 		}
-		return new PullRequestMergeResult(tip.copy(), null);
+
+		// Use the replayed tip for paths the cumulative merge cannot resolve. Flattened merges
+		// still require a clean cumulative merge and an exact match.
+		var conflicts = new HashSet<String>();
+		var expectedTree = GitUtils.mergeTree(repository, inserter, base.commit(), destination, source, tip, conflicts);
+		inserter.flush();
+		if (hasMergeCommits && !conflicts.isEmpty())
+			return failed(VERIFICATION_CONFLICT, null, conflicts);
+		if (replayConflict != null)
+			return replayConflict;
+		if (!expectedTree.equals(tip.getTree())) {
+			var differences = GitUtils.getChangedFilesBetweenTrees(repository, expectedTree, tip.getTree());
+			if (!hasMergeCommits && resolver != null)
+				differences.removeIf(resolver::wasResolved);
+			if (!differences.isEmpty())
+				return failed(VERIFICATION_MISMATCH, null, differences);
+		}
+		return result;
 	}
 
 	/** Materialize the preview's tree and history on the landed target without publishing any refs. */

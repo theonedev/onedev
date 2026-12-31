@@ -1075,7 +1075,7 @@ public class NewPullRequestPage extends ProjectPage implements RevisionAnnotatio
 					return result;
 				} else { 
 					String html = String.format("<svg class='icon mt-n1 mr-1'><use xlink:href='%s'/></svg> ", SpriteImage.getVersionedHref("warning-o")) 
-							+ escapeHtml5(mergePreview.getFailure().describe())
+							+ escapeHtml5(mergePreview.getFailure().describeCause())
 							+ " " + _T("You can still create the pull request.");
 					Component result = new Label(componentId, html);
 					result.add(AttributeAppender.append("class", "conflict"));

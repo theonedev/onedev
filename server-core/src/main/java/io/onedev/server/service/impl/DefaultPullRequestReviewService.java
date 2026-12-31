@@ -13,9 +13,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import org.apache.shiro.authz.UnauthenticatedException;
-import org.apache.shiro.authz.UnauthorizedException;
-import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
@@ -28,7 +25,6 @@ import io.onedev.server.event.project.pullrequest.PullRequestReviewerRemoved;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.EmailAddress;
-import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestChange;
 import io.onedev.server.model.PullRequestReview;
@@ -353,22 +349,9 @@ public class DefaultPullRequestReviewService extends BaseEntityService<PullReque
 		return selected;
 	}
 
-	@Sessional
-	@Override
-	public User checkAccess(Subject subject, Project project) {
-		var reviewer = SecurityUtils.getUser(subject);
-		if (reviewer == null)
-			throw new UnauthenticatedException();
-		if (!SecurityUtils.canReadCode(subject, project))
-			throw new UnauthorizedException("No permission to read code in this project");
-		SecurityUtils.checkWorkOnProject(subject, project);
-		return reviewer;
-	}
-
 	@Transactional
 	@Override
-	public void submitDecision(Subject subject, PullRequestUpdate update, boolean approved, Supplier<@Nullable String> note) {
-		var reviewer = checkAccess(subject, update.getRequest().getProject());
+	public void submitDecision(User reviewer, PullRequestUpdate update, boolean approved, Supplier<@Nullable String> note) {
 		var change = applyDecision(reviewer, update, approved);
 		changeService.create(change, note.get());
 	}

@@ -8,9 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.onedev.server.OneDev;
 import io.onedev.server.model.Build;
-import io.onedev.server.model.Project;
 import io.onedev.server.service.UrlService;
-import org.jspecify.annotations.Nullable;
 
 public class BuildHelper {
     
@@ -22,15 +20,15 @@ public class BuildHelper {
         return OneDev.getInstance(UrlService.class);
     }
 
-    public static Map<String, Object> getIdentity(@Nullable Project currentProject, Build build) {
+    public static Map<String, Object> getIdentity(Build build) {
         return Map.of(
             "id", build.getId(),
             "number", build.getNumber(),
-            "reference", build.getReference().toString(currentProject),
+            "reference", build.getReference().toString(),
             "link", getUrlService().urlFor(build, true));
     }
 
-    public static Map<String, Object> getSummary(@Nullable Project currentProject, Build build) {
+    public static Map<String, Object> getSummary(Build build) {
         var typeReference = new TypeReference<LinkedHashMap<String, Object>>() {};
         var summary = getObjectMapper().convertValue(build, typeReference);
         summary.remove("id");
@@ -41,7 +39,7 @@ public class BuildHelper {
         summary.remove("submitSequence");
         summary.remove("finishTimeGroups");
         summary.remove("contributingBranches");
-        summary.put("reference", build.getReference().toString(currentProject));
+        summary.put("reference", build.getReference().toString());
         summary.remove("submitterId");
         summary.put("submitter", build.getSubmitter().getName());
         summary.remove("cancellerId");
@@ -49,10 +47,10 @@ public class BuildHelper {
             summary.put("canceller", build.getCanceller().getName());
         summary.remove("requestId");
         if (build.getRequest() != null)
-            summary.put("pullRequest", build.getRequest().getReference().toString(currentProject));
+            summary.put("pullRequest", build.getRequest().getReference().toString());
         summary.remove("issueId");
         if (build.getIssue() != null)
-            summary.put("issue", build.getIssue().getReference().toString(currentProject));
+            summary.put("issue", build.getIssue().getReference().toString());
         summary.remove("agentId");
         if (build.getAgent() != null)
             summary.put("agent", build.getAgent().getName());
@@ -61,8 +59,8 @@ public class BuildHelper {
         return summary;
     }
 
-    public static Map<String, Object> getDetail(@Nullable Project currentProject, Build build) {
-        var data = getSummary(currentProject, build);
+    public static Map<String, Object> getDetail(Build build) {
+        var data = getSummary(build);
 
         Map<String, List<String>> paramMap = new HashMap<>();
         for (var param: build.getParams())

@@ -283,10 +283,11 @@ public class CommitOptionPanel extends Panel {
 				newBlobs.put(context.getNewPath(), new BlobContent(newContentProvider.get(), mode));
 			}
 
+			var user = SecurityUtils.getUser();
 			ObjectId newCommitId = null;
 			while (newCommitId == null) {
 				try {
-					newCommitId = getGitService().commit(SecurityUtils.getSubject(), context.getProject(),
+					newCommitId = getGitService().commit(user, context.getProject(),
 							new BlobEdits(oldPaths, newBlobs), refName, prevCommitId, commitMessage);
 				} catch (BlobEditException e) {
 					form.error(e.getMessage());

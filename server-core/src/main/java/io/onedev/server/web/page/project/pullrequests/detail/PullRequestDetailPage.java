@@ -14,8 +14,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -63,6 +63,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.google.common.collect.Sets;
 
+import io.onedev.commons.utils.TaskLogger;
 import io.onedev.server.ai.ChatTool;
 import io.onedev.server.ai.ToolUtils;
 import io.onedev.server.ai.tools.pullrequest.GetPullRequest;
@@ -74,7 +75,7 @@ import io.onedev.server.entityreference.EntityReference;
 import io.onedev.server.entityreference.LinkTransformer;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.git.GitUtils;
-import io.onedev.server.git.PullRequestMergeResult;
+import io.onedev.server.git.pullrequest.PullRequestMergeResult;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.git.service.RefFacade;
 import io.onedev.server.model.AbstractEntity;
@@ -84,7 +85,6 @@ import io.onedev.server.model.Project;
 import io.onedev.server.model.PullRequest;
 import io.onedev.server.model.PullRequestAssignment;
 import io.onedev.server.model.PullRequestLabel;
-import io.onedev.server.model.PullRequestReview;
 import io.onedev.server.model.PullRequestReview.Status;
 import io.onedev.server.model.PullRequestWatch;
 import io.onedev.server.model.User;
@@ -96,6 +96,7 @@ import io.onedev.server.model.support.code.BuildRequirement;
 import io.onedev.server.model.support.pullrequest.MergePreview;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.model.support.pullrequest.PullRequestStack;
+import io.onedev.server.persistence.SessionService;
 import io.onedev.server.search.entity.EntityQuery;
 import io.onedev.server.search.entity.pullrequest.PullRequestQuery;
 import io.onedev.server.security.SecurityUtils;
@@ -111,6 +112,7 @@ import io.onedev.server.service.PullRequestService;
 import io.onedev.server.service.PullRequestWatchService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.util.DateUtils;
+import io.onedev.server.util.ProjectAndBranch;
 import io.onedev.server.util.ProjectAndRevision;
 import io.onedev.server.util.ProjectScope;
 import io.onedev.server.util.ProjectScopedBranch;
@@ -142,7 +144,6 @@ import io.onedev.server.web.component.menu.MenuLink;
 import io.onedev.server.web.component.modal.ModalLink;
 import io.onedev.server.web.component.modal.ModalPanel;
 import io.onedev.server.web.component.modal.confirm.ConfirmModalPanel;
-import io.onedev.server.web.component.project.gitprotocol.GitProtocolPanel;
 import io.onedev.server.web.component.pullrequest.assignment.AssignmentListPanel;
 import io.onedev.server.web.component.pullrequest.build.PullRequestJobsPanel;
 import io.onedev.server.web.component.pullrequest.review.ReviewListPanel;
@@ -153,6 +154,8 @@ import io.onedev.server.web.component.tabbable.PageTab;
 import io.onedev.server.web.component.tabbable.PageTabHead;
 import io.onedev.server.web.component.tabbable.Tab;
 import io.onedev.server.web.component.tabbable.Tabbable;
+import io.onedev.server.web.component.taskbutton.TaskButton;
+import io.onedev.server.web.component.taskbutton.TaskResult;
 import io.onedev.server.web.component.user.ident.Mode;
 import io.onedev.server.web.component.user.ident.UserIdentPanel;
 import io.onedev.server.web.component.workspace.speclist.WorkspaceSpecListPanel;
@@ -220,9 +223,9 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		};
 	}
 
-	private static @Nullable String getResolutionAdvice(PullRequestMergeResult.Failure failure) {
-		return switch (failure.cause()) {
-			case MERGE_CONFLICT, REPLAY_CONFLICT -> null; // These have a Git command walkthrough.
+	static @Nullable String getResolutionAdvice(PullRequestMergeResult.Cause cause) {
+		return switch (cause) {
+			case MERGE_CONFLICT, REPLAY_CONFLICT -> null; // Show the conflict resolution commands.
 			case UNRELATED -> _T("Check the target branch. If it is correct, create a branch from that target, cherry-pick the intended commits onto it, and open a pull request from the new branch.");
 			case BASE_CONFLICT -> _T("Rebuild the source branch from the current target, reapplying the intended changes as new commits. Review the diff against the target, then push the rebuilt source branch with --force-with-lease.");
 			case ORIGINAL_MERGE_CONFLICT -> _T("Inspect the original merge and reapply its manual resolutions while rebasing onto the target. Verify those edits before pushing the rebased source branch.");
@@ -273,6 +276,9 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 	@Inject
 	private PullRequestService pullRequestService;
+
+	@Inject
+	private SessionService sessionService;
 
 	@Inject
 	private UserService userService;
@@ -586,11 +592,11 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 					@Override
 					public void onClick() {
-						previewSourceUpdate();
+						previewTargetChanges();
 					}
 
 				});
-				add(newUpdateSourceBranchLink());
+				add(new Form<Void>("rebaseForm").add(newRebaseSourceBranchButton()));
 			}
 
 			@Override
@@ -615,25 +621,9 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 						return _T("There are merge conflicts");
 					return failure.describeCause();
 				}));
-				var affectedFiles = new WebMarkupContainer("affectedFiles") {
-					@Override
-					protected void onConfigure() {
-						super.onConfigure();
-						var failure = failureModel.getObject();
-						setVisible(failure != null && failure.fileCount() != 0);
-					}
-				};
-				affectedFiles.add(new Label("count", failureModel.map(failure ->
-						MessageFormat.format(_T("Affected files ({0})"), failure.fileCount()))));
-				affectedFiles.add(new ListView<String>("paths", failureModel.map(failure -> failure.paths())) {
-					@Override
-					protected void populateItem(ListItem<String> item) {
-						item.add(new Label("path", item.getModel()));
-					}
-				});
-				add(affectedFiles);
+				add(new AffectedFilesPanel("affectedFiles", failureModel));
 
-				var adviceModel = failureModel.map(PullRequestDetailPage::getResolutionAdvice);
+				var adviceModel = failureModel.map(failure -> getResolutionAdvice(failure.cause()));
 				add(new Label("resolutionAdvice", adviceModel) {
 					@Override
 					protected void onConfigure() {
@@ -656,37 +646,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 					@Override
 					protected Component newContent(String id, FloatingPanel dropdown) {
-						if (getPullRequest().getTargetProject().equals(getPullRequest().getSourceProject())) {
-							return new ConflictResolveInstructionsPanel(id) {
-
-								@Override
-								protected PullRequest getPullRequest() {
-									return PullRequestDetailPage.this.getPullRequest();
-								}
-
-							};
-						} else {
-							return new GitProtocolPanel(id) {
-
-								@Override
-								protected Component newContent(String componentId) {
-									return new ConflictResolveInstructionsPanel(componentId) {
-
-										@Override
-										protected PullRequest getPullRequest() {
-											return PullRequestDetailPage.this.getPullRequest();
-										}
-
-									};
-								}
-
-								@Override
-								protected Project getProject() {
-									return getPullRequest().getTargetProject();
-								}
-
-							};
-						}
+						return ResolveConflictInstructionsPanel.forRequest(id, requestModel);
 					}
 
 				});
@@ -1588,7 +1548,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 										protected String onSave(AjaxRequestTarget target, CommitMessageBean bean) {
 											var request = getPullRequest();
 											try {
-												pullRequestService.changeAutoMergeCommitMessage(SecurityUtils.getSubject(),
+												pullRequestService.changeAutoMergeCommitMessage(SecurityUtils.getUser(),
 														request, bean.getCommitMessage());
 											} catch (NotAcceptableException e) {
 												return e.getMessage();
@@ -1632,8 +1592,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 			protected void onConfigure() {
 				super.onConfigure();
 				var request = getPullRequest();
-				setVisible(request.isOpen() && !stackModel.getObject().hasErrors()
-						&& (request.getAutoMerge().isEnabled() || !isReadyToMerge()));
+				setVisible(request.isOpen() && (request.getAutoMerge().isEnabled() || !isReadyToMerge()));
 			}
 
 		};
@@ -1687,7 +1646,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 									@Override
 									protected String operate(AjaxRequestTarget target) {
 										var request = PullRequestDetailPage.this.getPullRequest();
-										pullRequestService.changeAutoMerge(SecurityUtils.getSubject(), request,
+										pullRequestService.changeAutoMerge(SecurityUtils.getUser(), request,
 												true, getCommitMessage());
 										target.add(autoMergeContainer);
 										return null;
@@ -1696,12 +1655,12 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 							}
 						};
 					} else {
-						pullRequestService.changeAutoMerge(SecurityUtils.getSubject(), request,
+						pullRequestService.changeAutoMerge(SecurityUtils.getUser(), request,
 								true, request.getAutoMerge().getCommitMessage());
 					}
 					target.add(autoMergeContainer);
 				} else {
-					pullRequestService.changeAutoMerge(SecurityUtils.getSubject(), request,
+					pullRequestService.changeAutoMerge(SecurityUtils.getUser(), request,
 							false, request.getAutoMerge().getCommitMessage());
 					target.add(autoMergeContainer);
 				}
@@ -2047,130 +2006,81 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		return SecurityUtils.getAuthUser() != null && SecurityUtils.canWorkOnProject(getProject());
 	}
 
-	private Component newUpdateSourceBranchLink() {
-		return new MenuLink("updateSourceBranch") {
+	private record SourceRebase(Long requestId, Long updateId, ProjectAndBranch source, ProjectAndBranch target,
+								ObjectId sourceHead, ObjectId targetHead) implements Serializable {
+
+		boolean matches(PullRequest request) {
+			return request != null && request.isOpen() && updateId.equals(request.getLatestUpdate().getId())
+					&& source.equals(request.getSource()) && target.equals(request.getTarget())
+					&& sourceHead.equals(request.getSourceHead()) && targetHead.equals(target.getObjectId(false));
+		}
+	}
+
+	private static class RebaseFailure extends TaskResult {
+		private final Long requestId;
+
+		private final PullRequestMergeResult.Failure failure;
+
+		RebaseFailure(Long requestId, PullRequestMergeResult.Failure failure) {
+			super(false, failure.describeCause());
+			this.requestId = requestId;
+			this.failure = failure;
+		}
+
+		@Override
+		protected Component renderDetail(String id) {
+			return new RebaseFailurePanel(id, requestId, failure);
+		}
+	}
+
+	private Component newRebaseSourceBranchButton() {
+		return new TaskButton("rebaseSourceBranch") {
+			private SourceRebase plan;
 
 			@Override
-			protected List<MenuItem> getMenuItems(FloatingPanel dropdown) {
-				var menuItems = new ArrayList<MenuItem>();
-				menuItems.add(new MenuItem() {
+			protected String getTitle() {
+				return _T("Rebase Source Branch");
+			}
+
+			@Override
+			protected boolean isCancellable() {
+				return false;
+			}
+
+			@Override
+			protected void onSubmit(AjaxRequestTarget target) {
+				var request = getPullRequest();
+				var update = request.getLatestUpdate();
+				var targetHead = request.getTarget().getObjectId(false);
+				if (targetHead == null || !update.getHeadCommitId().equals(request.getSourceHead())) {
+					getSession().warn(_T("Target or source branch is updated. Please try again"));
+					return;
+				}
+				var rebase = new SourceRebase(request.getId(), update.getId(), request.getSource(),
+						request.getTarget(), update.getHeadCommitId(), targetHead);
+				new ConfirmModalPanel(target) {
 					@Override
-					public String getLabel() {
-						return _T("Merge");
+					protected void onConfirm(AjaxRequestTarget target) {
+						plan = rebase;
+						submitTask(target);
 					}
 
 					@Override
-					public WebMarkupContainer newLink(String id) {
-						return new AjaxLink<Void>(id) {
-
-							@Override
-							public void onClick(AjaxRequestTarget target) {
-								dropdown.close();
-								var request = getPullRequest();
-								var targetHead = request.getTarget().getObjectId();
-								var sourceHead = request.getSourceHead();
-								var updateId = request.getLatestUpdate().getId();
-								var targetBranch = request.getTargetBranch();
-								var result = prepareSourceBranchUpdate(true);
-								if (result.commitId() != null) {
-									var mergeCommit = getProject().getRevCommit(result.commitId(), true);
-									var bean = new CommitMessageBean();
-									bean.setCommitMessage(mergeCommit.getFullMessage());
-									new BeanEditModalPanel<>(target, bean, _T("Specify Commit Message")) {
-										@Override
-										protected String getCssClass() {
-											return "modal-lg commit-message no-autosize";
-										}
-
-										@Override
-										protected boolean isDirtyAware() {
-											return false;
-										}
-
-										@Override
-										protected String onSave(AjaxRequestTarget target, CommitMessageBean bean) {
-											var request = getPullRequest();
-											var user = SecurityUtils.getAuthUser();
-											var protection = request.getSourceProject().getBranchProtection(request.getSourceBranch(), user);
-											var errorMessage = protection.checkCommitMessage(bean.getCommitMessage(), true);
-											if (errorMessage != null)
-												return errorMessage;
-											if (updateId.equals(request.getLatestUpdate().getId()) && targetBranch.equals(request.getTargetBranch())
-													&& targetHead.equals(request.getTarget().getObjectId())
-													&& sourceHead.equals(request.getSourceHead())) {
-												var amendedCommitId = gitService.amendCommit(request.getProject(), mergeCommit.copy(),
-														mergeCommit.getAuthorIdent(), mergeCommit.getCommitterIdent(),
-														bean.getCommitMessage());
-												updateSourceBranch(amendedCommitId, sourceHead);
-												getSession().success(_T("Source branch updated successfully"));
-											} else {
-												getSession().warn(_T("Target or source branch is updated. Please try again"));
-											}
-											close();
-											return null;
-										}
-
-									};
-								} else {
-									getSession().error(result.errorMessage());
-								}
-							}
-						};
-					}
-				});
-				menuItems.add(new MenuItem() {
-					@Override
-					public String getLabel() {
-						return _T("Rebase");
+					protected String getConfirmInput() {
+						return null;
 					}
 
 					@Override
-					public WebMarkupContainer newLink(String id) {
-						return new AjaxLink<Void>(id) {
-
-							@Override
-							public void onClick(AjaxRequestTarget target) {
-								dropdown.close();
-								var request = getPullRequest();
-								var targetHead = request.getTarget().getObjectId();
-								var sourceHead = request.getSourceHead();
-								var updateId = request.getLatestUpdate().getId();
-								var targetBranch = request.getTargetBranch();
-								var result = prepareSourceBranchUpdate(false);
-								if (result.commitId() != null) {
-									new ConfirmModalPanel(target) {
-
-										@Override
-										protected void onConfirm(AjaxRequestTarget target) {
-											var request = getPullRequest();
-											if (updateId.equals(request.getLatestUpdate().getId()) && targetBranch.equals(request.getTargetBranch())
-													&& targetHead.equals(request.getTarget().getObjectId())
-													&& sourceHead.equals(request.getSourceHead())) {
-												updateSourceBranch(result.commitId(), sourceHead);
-												getSession().success(_T("Source branch updated successfully"));
-											} else {
-												getSession().warn(_T("Target or source branch is updated. Please try again"));
-											}
-										}
-
-										@Override
-										protected String getConfirmInput() {
-											return null;
-										}
-
-										@Override
-										protected String getConfirmMessage() {
-											return _T("You are rebasing source branch on top of target branch");
-										}
-									};
-								} else {
-									getSession().error(result.errorMessage());
-								}
-							}
-						};
+					protected String getConfirmMessage() {
+						return escapeHtml5(MessageFormat.format(_T("Rebase {0} onto {1}?"),
+								rebase.source().getBranch(), rebase.target().getBranch()));
 					}
-				});
-				return menuItems;
+				};
+			}
+
+			@Override
+			protected TaskResult runTask(TaskLogger logger) {
+				return rebaseSourceBranch(plan, logger);
 			}
 
 			@Override
@@ -2178,8 +2088,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 				super.onConfigure();
 				var sourceProject = getPullRequest().getSourceProject();
 				setVisible(canOperateOnPullRequest() && sourceProject != null
-						&& SecurityUtils.canWriteCode(sourceProject)
-						&& SecurityUtils.canWorkOnProject(sourceProject));
+						&& SecurityUtils.canWriteCode(sourceProject));
 			}
 		};
 	}
@@ -2292,7 +2201,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 					@Override
 					protected String operate(AjaxRequestTarget target) {
 						if (canReview()) {
-							pullRequestReviewService.submitDecision(SecurityUtils.getSubject(), getLatestUpdate(), true, this::getComment);
+							pullRequestReviewService.submitDecision(SecurityUtils.getAuthUser(), getLatestUpdate(), true, this::getComment);
 							notifyPullRequestChange(target);
 							Session.get().success(_T("Approved"));
 							return null;
@@ -2325,7 +2234,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 					@Override
 					protected String operate(AjaxRequestTarget target) {
 						if (canReview()) {
-							pullRequestReviewService.submitDecision(SecurityUtils.getSubject(), getLatestUpdate(), false, this::getComment);
+							pullRequestReviewService.submitDecision(SecurityUtils.getAuthUser(), getLatestUpdate(), false, this::getComment);
 							notifyPullRequestChange(target);
 							Session.get().success(_T("Requested For changes"));
 							return null;
@@ -2532,7 +2441,7 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		return operationsContainer;
 	}
 
-	private void previewSourceUpdate() {
+	private void previewTargetChanges() {
 		var request = getPullRequest();
 		var update = request.getLatestUpdate();
 		var sourceHead = update.getHeadCommitId();
@@ -2542,20 +2451,23 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 			return;
 		}
 
+		var base = update.getComparisonBase(targetHead);
+		if (base == null) {
+			getSession().warn(_T("The source and target histories have no common ancestor."));
+			return;
+		}
+
 		var project = request.getProject();
-		var result = pullRequestService.calculateSourceMerge(request, targetHead, userService.getSystem(),
-				"Source update preview of pull request #" + request.getNumber());
+		var system = userService.getSystem().asPerson();
+		// Merge the target into the source for the preview without replaying individual commits.
+		var result = gitService.calculatePullRequestMerge(project, MergeStrategy.CREATE_MERGE_COMMIT,
+				base, targetHead, sourceHead, List.of(), system, system,
+				"Source update preview of pull request #" + request.getNumber(), false);
 		var state = new RevisionComparePage.State();
-		var failure = result.failure();
-		if (failure == null) {
+		if (result.failure() == null) {
 			state.leftSide = new ProjectAndRevision(project, sourceHead.name());
 			state.rightSide = new ProjectAndRevision(project, result.commit().name());
 		} else {
-			var base = update.getComparisonBase(targetHead);
-			if (base == null) {
-				getSession().warn(failure.describe());
-				return;
-			}
 			state.leftSide = new ProjectAndRevision(project, base.commit().name());
 			state.rightSide = new ProjectAndRevision(project, targetHead.name());
 		}
@@ -2564,70 +2476,50 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 		setResponsePage(new RevisionComparePage(RevisionComparePage.paramsOf(project, state)));
 	}
 
-	private record SourceBranchUpdateResult(@Nullable ObjectId commitId, @Nullable String errorMessage) implements Serializable {
-
-		static SourceBranchUpdateResult failed(String errorMessage) {
-			return new SourceBranchUpdateResult(null, errorMessage);
-		}
-	}
-
-	private SourceBranchUpdateResult prepareSourceBranchUpdate(boolean updateByMerge) {
-		var request = getPullRequest();
-		SecurityUtils.checkWorkOnProject(request.getTargetProject());
-		SecurityUtils.checkWorkOnProject(request.getSourceProject());
-		var user = SecurityUtils.getAuthUser();
-		var project = request.getProject();
-		var protection = request.getSourceProject().getBranchProtection(request.getSourceBranch(), user);
-
-		ObjectId sourceHead = request.getSourceHead();
-		ObjectId targetHead = request.getTarget().getObjectId();
-		if (!request.getLatestUpdate().getHeadCommitId().equals(sourceHead))
-			return SourceBranchUpdateResult.failed(_T("Target or source branch is updated. Please try again"));
-
-		PullRequestMergeResult result;
-		if (updateByMerge) {
-			String commitMessage;
-			if (!request.getSourceProject().equals(project)) {
-				commitMessage = MessageFormat.format(_T("Merge branch \"{0}\" of project \"{1}\" into branch \"{2}\""), 
-						request.getTargetBranch(), project.getPath(), request.getSourceBranch());
-			} else {
-				commitMessage = MessageFormat.format(_T("Merge branch \"{0}\" into branch \"{1}\""), 
-						request.getTargetBranch(), request.getSourceBranch());
-			}
-			result = pullRequestService.calculateSourceMerge(request, targetHead, user, commitMessage);
-		} else {
-			result = pullRequestService.calculateSourceRebase(request, targetHead, user);
-		}
+	private TaskResult rebaseSourceBranch(SourceRebase plan, TaskLogger logger) {
+		var stale = TaskResult.failure(_T("Target or source branch is updated. Please try again"));
+		logger.log(MessageFormat.format(_T("Rebasing {0} onto {1}..."), plan.source().getBranch(), plan.target().getBranch()));
+		var result = sessionService.call(() -> {
+			var request = pullRequestService.get(plan.requestId());
+			if (!plan.matches(request))
+				return null;
+			return pullRequestService.calculateSourceRebase(request, plan.targetHead(), SecurityUtils.getAuthUser());
+		});
+		if (result == null)
+			return stale;
 		if (result.failure() != null)
-			return SourceBranchUpdateResult.failed(result.failure().describeCause());
-		var commitId = result.commit();
-		if (protection.isReviewRequiredForPush(project, sourceHead, commitId, new HashMap<>()))
-			return SourceBranchUpdateResult.failed(_T("Review required for this change. Submit pull request instead"));
-		var buildRequirement = protection.getBuildRequirement(project, sourceHead, commitId, new HashMap<>());
-		if (!buildRequirement.getRequiredJobs().isEmpty())
-			return SourceBranchUpdateResult.failed(_T("This change needs to be verified by some jobs. Submit pull request instead"));
-		if (protection.isCommitSignatureRequired()
-				&& !project.hasValidCommitSignature(project.getRevCommit(targetHead, true))) {
-			return SourceBranchUpdateResult.failed(_T("No valid signature for head commit of target branch"));
-		}
-		if (protection.isCommitSignatureRequiredButNoSigningKey()) {
-			return SourceBranchUpdateResult.failed(_T("Commit signature required but no GPG signing key specified"));
-		}
-		var error = gitService.checkCommitMessages(protection, project, sourceHead, commitId, new HashMap<>());
-		if (error != null)
-			return SourceBranchUpdateResult.failed(MessageFormat.format(
-					_T("Error validating commit message of \"{0}\": {1}"), error.getCommitId().name(), error.getErrorMessage()));
+			return new RebaseFailure(plan.requestId(), result.failure());
 
-		return new SourceBranchUpdateResult(commitId, null);
+		// Reload the PR and branch tips in a fresh session after the potentially long rebase.
+		return sessionService.call(() -> {
+			var request = pullRequestService.get(plan.requestId());
+			if (!plan.matches(request))
+				return stale;
+			return publishRebasedSource(request, result.commit(), plan.sourceHead(), plan.targetHead());
+		});
 	}
 
-	private void updateSourceBranch(ObjectId commitId, ObjectId expectedHead) {
-		var request = getPullRequest();
-		SecurityUtils.checkWorkOnProject(request.getTargetProject());
-		SecurityUtils.checkWorkOnProject(request.getSourceProject());
-		if (!request.getSourceProject().equals(request.getTargetProject()))
-			gitService.fetch(request.getSourceProject(), request.getTargetProject(), commitId.name());
-		gitService.updateRef(request.getSourceProject(), request.getSourceRef(), commitId, expectedHead);
+	private TaskResult publishRebasedSource(PullRequest request, ObjectId rebasedHead, ObjectId expectedSourceHead,
+										   ObjectId targetHead) {
+		var sourceProject = request.getSourceProject();
+		var targetProject = request.getTargetProject();
+		var sourceRef = request.getSourceRef();
+		var user = SecurityUtils.getUser();
+		var protection = sourceProject.getBranchProtection(request.getSourceBranch(), user);
+		if (protection.isCommitSignatureRequired() && !targetProject.hasValidCommitSignature(targetHead, Map.of()))
+			return TaskResult.failure(_T("No valid signature for head commit of target branch"));
+		if (protection.isCommitSignatureRequiredButNoSigningKey())
+			return TaskResult.failure(_T("Commit signature required but no GPG signing key specified"));
+		if (!sourceProject.equals(targetProject)) {
+			// The fork needs the rebased commit locally for its branch checks.
+			gitService.fetch(sourceProject, targetProject, rebasedHead.name());
+		}
+		var errors = projectService.checkBranchProtection(user, sourceProject, sourceRef,
+				expectedSourceHead, rebasedHead, Map.of());
+		if (!errors.isEmpty())
+			return TaskResult.failure(String.join(". ", errors));
+		gitService.updateRef(sourceProject, sourceRef, rebasedHead, expectedSourceHead);
+		return TaskResult.success(_T("Source branch updated successfully"));
 	}
 
 	@Override

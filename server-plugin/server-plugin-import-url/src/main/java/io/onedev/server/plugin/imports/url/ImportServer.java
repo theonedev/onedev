@@ -31,7 +31,6 @@ import io.onedev.server.util.EditContext;
 import io.onedev.server.util.UrlUtils;
 import io.onedev.server.validation.Validatable;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 
 @Editable
 @ClassValidating
@@ -144,9 +143,9 @@ public class ImportServer implements Serializable, Validatable {
 					} finally {
 						SecretMasker.pop();
 					}
-					return new TaskResult(true, new PlainMessage("project imported successfully"));
+					return TaskResult.success("project imported successfully");
 				} else {
-					return new TaskResult(false, new PlainMessage("Project already has code"));
+					return TaskResult.failure("Project already has code");
 				}
 			} catch (URISyntaxException e) {
 				throw new RuntimeException(e);

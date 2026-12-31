@@ -37,7 +37,7 @@ public final class GetBuild implements TaskTool {
 		var project = build.getProject();
 		if (!SecurityUtils.canAccessProject(subject, project))
 			throw new UnauthorizedException();
-		return new ToolExecutionResult(convertToJson(BuildHelper.getDetail(project, build)), false);
+		return new ToolExecutionResult(convertToJson(BuildHelper.getDetail(build)), false);
 	}
 
 }

@@ -80,21 +80,18 @@
 							<div class="text-break">
 								<div wicket:id="failure"></div>
 								<div class="conflict-details">
-									<div wicket:id="affectedFiles" class="mt-1">
-										<div wicket:id="count"></div>
-										<ul class="mb-0 pl-4 text-monospace">
-											<li wicket:id="paths"><span wicket:id="path"></span></li>
-										</ul>
-									</div>
+									<div wicket:id="affectedFiles" class="mt-1"></div>
 									<div wicket:id="resolutionAdvice" class="mt-1 text-gray"></div>
-									<a wicket:id="resolveInstructions" class="d-inline-block mt-1 link-primary" href="#"><wicket:t>Show Git commands to resolve conflicts</wicket:t></a>
+									<a wicket:id="resolveInstructions" class="d-inline-block mt-1 link-primary" href="#"><wicket:t>Show commands to resolve conflicts</wicket:t></a>
 								</div>
 							</div>
 						</div>
 						<div wicket:id="sourceBranchOutdated" class="source-branch-outdated text-info">
 							<wicket:svg href="info-circle" class="icon"></wicket:svg> <wicket:t>Source branch is outdated</wicket:t>
-							<a wicket:id="detail" class="link-primary ml-2" t:data-tippy-content="Preview source update"><wicket:t>changes</wicket:t></a>
-							<a wicket:id="updateSourceBranch" class="link-primary ml-1 dropdown-toggle"><wicket:t>update</wicket:t></a>
+							<a wicket:id="detail" class="link-primary ml-2" t:data-tippy-content="Preview changes from the target branch"><wicket:t>Changes</wicket:t></a>
+							<form wicket:id="rebaseForm" class="d-inline">
+								<a wicket:id="rebaseSourceBranch" href="#" class="link-primary ml-1"><wicket:t>Rebase</wicket:t></a>
+							</form>
 						</div>
 						<wicket:enclosure>
 							<div class="text-danger">

@@ -2,13 +2,11 @@ package io.onedev.server.web.component.taskbutton;
 
 import static io.onedev.server.web.translation.Translation._T;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
@@ -16,10 +14,10 @@ import org.apache.wicket.behavior.AttributeAppender;
 import org.apache.wicket.markup.head.IHeaderResponse;
 import org.apache.wicket.markup.head.JavaScriptHeaderItem;
 import org.apache.wicket.markup.head.OnDomReadyHeaderItem;
+import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
-import org.apache.wicket.model.LoadableDetachableModel;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,7 +31,9 @@ abstract class TaskFeedbackPanel extends Panel {
 	private final String title;
 
 	private final boolean cancellable;
-	
+
+	private final WebMarkupContainer resultContainer = new WebMarkupContainer("result");
+
 	public TaskFeedbackPanel(String id, String title, boolean cancellable) {
 		super(id);
 		this.title = title;
@@ -45,102 +45,62 @@ abstract class TaskFeedbackPanel extends Panel {
 		super.onInitialize();
 		if (!cancellable)
 			add(AttributeAppender.append("class", "modal-no-dismiss"));
-		
+
 		add(new Label("title", title));
-		
-		add(new AjaxLink<Void>("closeIcon") {
+		add(newCloseLink("closeIcon"));
 
-			@Override
-			public void onClick(AjaxRequestTarget target) {
-				onClose(target);
-			}
-			
-		});
-		
-		Component closeButton;
-		add(closeButton = new AjaxLink<Void>("closeButton") {
+		add(resultContainer.setOutputMarkupPlaceholderTag(true));
+		showResult(getResult());
 
-			@Override
-			public void onClick(AjaxRequestTarget target) {
-				onClose(target);
-			}
+		var closeButton = newCloseLink("closeButton");
+		closeButton.setBody(() -> resultContainer.isVisible() ? _T("OK") : _T("Cancel"));
+		closeButton.add(AttributeAppender.append("class",
+				(IModel<String>) () -> resultContainer.isVisible() ? "btn-primary" : "btn-secondary"));
+		add(closeButton);
 
-			@Override
-			public IModel<?> getBody() {
-				return new LoadableDetachableModel<String>() {
-
-					@Override
-					protected String load() {
-						return getResult() != null ? _T("OK") : _T("Cancel");
-					}
-					
-				};
-			}
-			
-		}.add(AttributeModifier.replace("class", new LoadableDetachableModel<String>() {
-
-			@Override
-			protected String load() {
-				return getResult() != null? "btn btn-primary": "btn btn-secondary";
-			}
-			
-		})));
-
-		Component resultLabel = new Label("result", new LoadableDetachableModel<String>() {
-
-			@Override
-			protected String load() {
-				return getResult().getFeedback();
-			}
-			
-		}) {
-
-			@Override
-			protected void onConfigure() {
-				super.onConfigure();
-				setVisible(getResult() != null);
-			}
-			
-		}.setEscapeModelStrings(false).setOutputMarkupPlaceholderTag(true);
-		
-		add(resultLabel);
-		
 		add(new AbstractPostAjaxBehavior() {
-			
+
 			@Override
 			protected void respond(AjaxRequestTarget target) {
-				if (getResult() != null) {
-					target.add(closeButton);
-					target.add(resultLabel);
-				}
-				target.appendJavaScript(
-						String.format("onedev.server.taskFeedback.processData('%s', %s, %s);", 
-						getMarkupId(), getCallbackFunction(), getData()));
+				showResult(getResult());
+				if (resultContainer.isVisible())
+					target.add(closeButton, resultContainer);
+				target.appendJavaScript(getUpdateScript());
 			}
 
-			private String getData() {
-				Map<String, Object> data = new HashMap<>();
-				data.put("logEntries", getLogEntries());
-				// Keep polling if the task completed after the result label was configured.
-				data.put("finished", getResult() != null && resultLabel.isVisible());
-				
+			private String getUpdateScript() {
+				var data = Map.of("logEntries", getLogEntries(), "finished", resultContainer.isVisible());
 				try {
-					return OneDev.getInstance(ObjectMapper.class).writeValueAsString(data);
+					var json = OneDev.getInstance(ObjectMapper.class).writeValueAsString(data);
+					return String.format("onedev.server.taskFeedback.processData('%s', %s, %s);",
+							getMarkupId(), getCallbackFunction(), json);
 				} catch (JsonProcessingException e) {
 					throw new RuntimeException(e);
 				}
 			}
-			
+
 			@Override
 			public void renderHead(Component component, IHeaderResponse response) {
 				super.renderHead(component, response);
-				
-				String script = String.format("onedev.server.taskFeedback.processData('%s', %s, %s);", 
-						getMarkupId(), getCallbackFunction(), getData());
-				response.render(OnDomReadyHeaderItem.forScript(script));
+
+				response.render(OnDomReadyHeaderItem.forScript(getUpdateScript()));
 			}
-			
 		});
+	}
+
+	private AjaxLink<Void> newCloseLink(String id) {
+		return new AjaxLink<>(id) {
+			@Override
+			public void onClick(AjaxRequestTarget target) {
+				onClose(target);
+			}
+		};
+	}
+
+	private void showResult(@Nullable TaskResult result) {
+		resultContainer.setVisible(result != null);
+		if (result != null)
+			resultContainer.addOrReplace(result.render("content"));
 	}
 
 	@Override
@@ -150,10 +110,10 @@ abstract class TaskFeedbackPanel extends Panel {
 	}
 
 	protected abstract void onClose(AjaxRequestTarget target);
-	
+
 	protected abstract List<LogEntry> getLogEntries();
-	
+
 	@Nullable
 	protected abstract TaskResult getResult();
-	
+
 }

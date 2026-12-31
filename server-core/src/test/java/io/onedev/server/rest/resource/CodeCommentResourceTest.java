@@ -28,7 +28,7 @@ import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.data.migration.VersionedXmlDoc;
 import io.onedev.server.git.Blob;
 import io.onedev.server.git.BlobIdent;
-import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;

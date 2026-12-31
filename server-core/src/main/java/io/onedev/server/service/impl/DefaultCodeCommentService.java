@@ -25,7 +25,6 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 import org.apache.commons.lang3.time.DateUtils;
-import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevCommit;
@@ -188,8 +187,7 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 
 	@Transactional
 	@Override
-	public void deleteDrafts(Subject subject, Project project, List<CodeCommentDraft> drafts) {
-		reviewService.checkAccess(subject, project);
+	public void deleteDrafts(List<CodeCommentDraft> drafts) {
 		var deletedThreads = new HashSet<Long>();
 		for (var draft : drafts) {
 			if (draft.replyId() == null) {
@@ -206,10 +204,9 @@ public class DefaultCodeCommentService extends BaseEntityService<CodeComment> im
 
 	@Transactional
 	@Override
-	public void publishDrafts(Subject subject, PullRequestUpdate update, List<CodeCommentDraft> drafts,
+	public void publishDrafts(User author, PullRequestUpdate update, List<CodeCommentDraft> drafts,
 			PublishAction action, @Nullable String note) {
 		var request = update.getRequest();
-		var author = reviewService.checkAccess(subject, request.getProject());
 		PullRequestChange change = null;
 		PullRequestComment comment = null;
 		if (action != PublishAction.PUBLISH) {

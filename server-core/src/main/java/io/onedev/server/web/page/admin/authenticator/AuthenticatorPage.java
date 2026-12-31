@@ -1,6 +1,7 @@
 package io.onedev.server.web.page.admin.authenticator;
 
 import static io.onedev.server.web.translation.Translation._T;
+import static org.unbescape.html.HtmlEscape.escapeHtml5;
 
 import java.io.Serializable;
 
@@ -29,7 +30,6 @@ import io.onedev.server.model.support.administration.authenticator.Authenticated
 import io.onedev.server.web.component.modal.ModalPanel;
 import io.onedev.server.web.component.taskbutton.TaskButton;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.HtmlMessgae;
 import io.onedev.server.web.editable.BeanContext;
 import io.onedev.server.web.editable.BeanEditor;
 import io.onedev.server.web.editable.PropertyContext;
@@ -152,17 +152,17 @@ public class AuthenticatorPage extends AdministrationPage {
 				StringBuilder retrievedInfoBuilder = new StringBuilder();
 				if (authenticated.getFullName() != null) {
 					retrievedInfoBuilder.append(_T("Full Name") + ": ")
-							.append(authenticated.getFullName())
+							.append(escapeHtml5(authenticated.getFullName()))
 							.append("<br>");
 				}
 				if (authenticated.getEmail() != null) {
 					retrievedInfoBuilder.append(_T("Email") + ": ")
-							.append(authenticated.getEmail())
+							.append(escapeHtml5(authenticated.getEmail()))
 							.append("<br>");
 				}
 				if (authenticated.getGroupNames() != null) {
 					retrievedInfoBuilder.append(_T("Groups") + ": ")
-							.append(Joiner.on(", ").join(authenticated.getGroupNames()))
+							.append(escapeHtml5(Joiner.on(", ").join(authenticated.getGroupNames())))
 							.append("<br>");
 				}
 				if (authenticated.getSshKeys() != null) {
@@ -171,9 +171,9 @@ public class AuthenticatorPage extends AdministrationPage {
 				}
 				
 				if (retrievedInfoBuilder.length() != 0) 
-					return new TaskResult(true, new HtmlMessgae(_T("Test successful: authentication passed with below information retrieved:") + "<br>" + retrievedInfoBuilder));
+					return TaskResult.successHtml(_T("Test successful: authentication passed with below information retrieved:") + "<br>" + retrievedInfoBuilder);
 				else 
-					return new TaskResult(true, new HtmlMessgae(_T("Test successful: authentication passed")));
+					return TaskResult.success(_T("Test successful: authentication passed"));
 			}
 
 		};

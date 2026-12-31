@@ -21,7 +21,6 @@ import io.onedev.server.service.UserInvitationService;
 import io.onedev.server.model.UserInvitation;
 import io.onedev.server.web.component.taskbutton.TaskButton;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 import io.onedev.server.web.editable.BeanContext;
 import io.onedev.server.web.page.admin.AdministrationPage;
 import io.onedev.server.web.page.admin.mailservice.MailConnectorPage;
@@ -58,7 +57,7 @@ public class NewInvitationPage extends AdministrationPage {
 						if (Thread.interrupted())
 							throw new InterruptedException();
 					}
-					return new TaskResult(true, new PlainMessage(_T("Invitations sent")));
+					return TaskResult.success(_T("Invitations sent"));
 				}
 
 				@Override

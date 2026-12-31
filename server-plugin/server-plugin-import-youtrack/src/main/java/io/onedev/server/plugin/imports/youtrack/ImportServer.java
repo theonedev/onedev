@@ -88,8 +88,6 @@ import io.onedev.server.util.JerseyUtils.PageDataConsumer;
 import io.onedev.server.util.Pair;
 import io.onedev.server.validation.Validatable;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.HtmlMessgae;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 
 @Editable
 @ClassValidating
@@ -1114,7 +1112,7 @@ public class ImportServer implements Serializable, Validatable {
 			if (!dryRun)
 				setupIssueLinks(result);
 			
-			return new TaskResult(true, new HtmlMessgae(result.toHtml("Projects imported successfully")));
+			return TaskResult.successHtml(result.toHtml("Projects imported successfully"));
 		} finally {
 			client.close();
 		}
@@ -1200,9 +1198,9 @@ public class ImportServer implements Serializable, Validatable {
 		if (result != null) {
 			if (!dryRun)
 				setupIssueLinks(result);
-			return new TaskResult(true, new HtmlMessgae(result.toHtml("Issues imported successfully")));
+			return TaskResult.successHtml(result.toHtml("Issues imported successfully"));
 		} else {
-			return new TaskResult(false, new PlainMessage("Unable to find YouTrack project: " + youTrackProject));
+			return TaskResult.failure("Unable to find YouTrack project: " + youTrackProject);
 		}
 	}
 

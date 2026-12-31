@@ -5,10 +5,13 @@ import io.onedev.server.git.*;
 import io.onedev.server.git.command.LogCommand;
 import io.onedev.server.git.command.LogCommit;
 import io.onedev.server.git.command.RevListOptions;
+import io.onedev.server.git.pullrequest.ComparisonBase;
+import io.onedev.server.git.pullrequest.PullRequestMergeResult;
+import io.onedev.server.git.pullrequest.PullRequestRebase;
 import io.onedev.server.model.Project;
+import io.onedev.server.model.User;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import io.onedev.server.model.support.code.BranchProtection;
-import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.AnyObjectId;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.PersonIdent;
@@ -96,10 +99,11 @@ public interface GitService {
 	List<LogCommit> log(Project project, RevListOptions options, EnumSet<LogCommand.Field> fields);
 	
 	/**
-	 * Commit edits as the subject after checking branch protection against the resulting commit.
+	 * Commit edits as the user after checking branch protection against the resulting commit.
+	 * The caller must authorize code writes to the project.
 	 * Use the zero id for the first commit on a new branch.
 	 */
-	ObjectId commit(Subject subject, Project project, BlobEdits blobEdits, String refName,
+	ObjectId commit(User user, Project project, BlobEdits blobEdits, String refName,
 			ObjectId expectedOldCommitId, String commitMessage);
 
 	ObjectId commit(Project project, BlobEdits blobEdits, String refName, 
@@ -134,8 +138,9 @@ public interface GitService {
 			ObjectId source, ObjectId destination, Collection<ObjectId> excluded,
 			PersonIdent author, PersonIdent committer, String message, boolean sign);
 
-	PullRequestMergeResult calculatePullRequestSourceMerge(Project project, ComparisonBase base,
-			ObjectId source, ObjectId target, PersonIdent committer, String message);
+	PullRequestRebase calculatePullRequestRebaseWithResolutions(Project project, ComparisonBase base,
+			ObjectId source, ObjectId target, Collection<ObjectId> excludedTargetTips, PersonIdent committer,
+			String tokenContext, PullRequestRebase.Input input);
 
 	boolean isPullRequestSourceTreeUpToDate(Project project, ObjectId base, ObjectId source, ObjectId target);
 

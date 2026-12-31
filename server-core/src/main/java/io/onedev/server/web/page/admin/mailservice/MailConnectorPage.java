@@ -38,7 +38,6 @@ import io.onedev.server.util.ParsedEmailAddress;
 import io.onedev.server.web.behavior.DisableAwareBehavior;
 import io.onedev.server.web.component.taskbutton.TaskButton;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.PlainMessage;
 import io.onedev.server.web.editable.BeanEditor;
 import io.onedev.server.web.editable.PropertyContext;
 import io.onedev.server.web.editable.PropertyEditor;
@@ -169,7 +168,7 @@ public class MailConnectorPage extends AdministrationPage {
 
 						logger.log(receivedMailText);
 
-						return new TaskResult(true, new PlainMessage(mailServiceWorkingText));
+						return TaskResult.success(mailServiceWorkingText);
 					} else {
 						var emailAddress = SecurityUtils.getAuthUser().getPrimaryEmailAddress();
 						if (emailAddress != null) {
@@ -177,9 +176,9 @@ public class MailConnectorPage extends AdministrationPage {
 							mailConnector.sendMail(Sets.newHashSet(emailAddress.getValue()),
 									Sets.newHashSet(), Sets.newHashSet(), OemUtils.interpolate("[Test] Test Email From ${productName}"),
 									body, body, null, null, null, true);
-							return new TaskResult(true, new PlainMessage(MessageFormat.format(mailSentText, emailAddress.getValue())));
+							return TaskResult.success(MessageFormat.format(mailSentText, emailAddress.getValue()));
 						} else {
-							return new TaskResult(false, new PlainMessage(primaryMailNotSpecifiedText));
+							return TaskResult.failure(primaryMailNotSpecifiedText);
 						}
 					}
 				});

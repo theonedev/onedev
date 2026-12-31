@@ -48,7 +48,9 @@ public class DefaultPullRequestTouchService extends BaseEntityService<PullReques
 	public void touch(Project project, Long requestId, boolean newRequest) {
 		var projectId = project.getId();
 		transactionService.runAfterCommit(() -> transactionService.runAsync(() -> {
-            var innerProject = projectService.load(projectId);
+            var innerProject = projectService.get(projectId);
+            if (innerProject == null)
+                return; // The project may have been deleted along with the request
             if (!newRequest) {
                 var query = getSession().createMutationQuery(format("delete from PullRequestTouch where project=:project and %s=:%s", PROP_REQUEST_ID, PROP_REQUEST_ID));
                 query.setParameter("project", innerProject);

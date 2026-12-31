@@ -25,7 +25,7 @@ import io.onedev.commons.utils.PlanarRange;
 import io.onedev.server.OneDev;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.git.BlobIdent;
-import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import io.onedev.server.model.CodeComment;
 import io.onedev.server.model.CodeCommentReply;
 import io.onedev.server.model.Project;
@@ -192,30 +192,31 @@ class TodCodeCommentTest {
 			security.when(() -> SecurityUtils.getUser(subject)).thenReturn(user);
 			security.when(() -> SecurityUtils.canReadCode(project)).thenReturn(true);
 			assertThrows(jakarta.ws.rs.NotAcceptableException.class, () ->
-					resource.publishPullRequestDrafts(null, ref, null, PublishAction.PUBLISH, Set.of(), Set.of(), null));
+					resource.publishPullRequestDrafts(ref, null, PublishAction.PUBLISH, Set.of(), Set.of(), null));
 			when(comments.queryDrafts(user, request)).thenReturn(drafts);
-			var listed = resource.getPullRequestDrafts(null, ref);
+			var listed = resource.getPullRequestDrafts(ref);
 			assertEquals("Finding", listed.get(0).get("content"));
 			assertFalse(listed.get(0).containsKey("replyId"));
 			assertEquals(7L, listed.get(1).get("commentId"));
 			assertEquals(8L, listed.get(1).get("replyId"));
 			assertEquals("Follow up", listed.get(1).get("content"));
 			assertThrows(jakarta.ws.rs.NotAcceptableException.class, () ->
-					resource.publishPullRequestDrafts(null, ref, 1, PublishAction.APPROVE, Set.of(7L, 9L), Set.of(), null));
+					resource.publishPullRequestDrafts(ref, 1, PublishAction.APPROVE, Set.of(7L, 9L), Set.of(), null));
 			assertThrows(jakarta.ws.rs.NotAcceptableException.class, () ->
-					resource.publishPullRequestDrafts(null, ref, null, PublishAction.PUBLISH, Set.of(), Set.of(8L), null));
+					resource.publishPullRequestDrafts(ref, null, PublishAction.PUBLISH, Set.of(), Set.of(8L), null));
 			assertThrows(jakarta.ws.rs.NotAcceptableException.class, () ->
-					resource.publishPullRequestDrafts(null, ref, null, PublishAction.APPROVE, Set.of(), Set.of(), null));
+					resource.publishPullRequestDrafts(ref, null, PublishAction.APPROVE, Set.of(), Set.of(), null));
 			verify(comments, never()).publishDrafts(any(), any(), any(), any(), any());
-			resource.publishPullRequestDrafts(null, ref, null, PublishAction.PUBLISH, Set.of(), Set.of(), null);
-			verify(comments).publishDrafts(subject, update, drafts, PublishAction.PUBLISH, null);
+			resource.publishPullRequestDrafts(ref, null, PublishAction.PUBLISH, Set.of(), Set.of(), null);
+			verify(comments).publishDrafts(user, update, drafts, PublishAction.PUBLISH, null);
 			var summary = new TodPost(Map.of("content", "  Review\n"), null);
-			resource.publishPullRequestDrafts(null, ref, 1, PublishAction.REQUEST_CHANGES, Set.of(7L), Set.of(), summary);
-			verify(comments).publishDrafts(subject, update, List.of(drafts.get(0)), PublishAction.REQUEST_CHANGES, "  Review\n");
+			resource.publishPullRequestDrafts(ref, 1, PublishAction.REQUEST_CHANGES, Set.of(7L), Set.of(), summary);
+			verify(comments).publishDrafts(user, update, List.of(drafts.get(0)), PublishAction.REQUEST_CHANGES, "  Review\n");
 			comment.setDraft(false);
 			when(comments.queryDrafts(user, request)).thenReturn(List.of(drafts.get(1)));
-			resource.publishPullRequestDrafts(null, ref, 1, PublishAction.APPROVE, Set.of(), Set.of(8L), null);
-			verify(comments).publishDrafts(subject, update, List.of(drafts.get(1)), PublishAction.APPROVE, null);
+			resource.publishPullRequestDrafts(ref, 1, PublishAction.APPROVE, Set.of(), Set.of(8L), null);
+			verify(comments).publishDrafts(user, update, List.of(drafts.get(1)), PublishAction.APPROVE, null);
+			security.verify(() -> SecurityUtils.checkWorkOnProject(subject, project), times(3));
 		}
 	}
 

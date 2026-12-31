@@ -84,7 +84,7 @@ public abstract class PublishDraftsPanel extends CommentableOperationPanel {
 
 			@Override
 			public void onClick(AjaxRequestTarget target) {
-				codeCommentService.deleteDrafts(SecurityUtils.getSubject(), getLatestUpdate().getRequest().getProject(), drafts);
+				codeCommentService.deleteDrafts(drafts);
 				closeModal();
 				CodeCommentDraftsChanged.send(target, drafts);
 			}
@@ -114,7 +114,7 @@ public abstract class PublishDraftsPanel extends CommentableOperationPanel {
 	@Override
 	protected @Nullable String operate(AjaxRequestTarget target) {
 		var update = getLatestUpdate();
-		codeCommentService.publishDrafts(SecurityUtils.getSubject(), update, drafts, getPublishAction(),
+		codeCommentService.publishDrafts(SecurityUtils.getAuthUser(), update, drafts, getPublishAction(),
 				StringUtils.isBlank(getComment()) ? null : getComment());
 		var observables = new HashSet<String>();
 		observables.add(PullRequest.getChangeObservable(update.getRequest().getId()));

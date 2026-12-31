@@ -15,7 +15,7 @@ import io.onedev.server.cluster.ClusterTask;
 import io.onedev.server.event.ListenerRegistry;
 import io.onedev.server.exception.NotAcceptableException;
 import io.onedev.server.git.AbstractGitTest;
-import io.onedev.server.git.ComparisonBase;
+import io.onedev.server.git.pullrequest.ComparisonBase;
 import io.onedev.server.git.service.DefaultGitService;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.model.Project;
@@ -70,26 +70,26 @@ class TodPullRequestDiffTest extends AbstractGitTest {
 
 		try (var security = mockStatic(SecurityUtils.class)) {
 			var ref = "team/app#42";
-			assertThrows(UnauthenticatedException.class, () -> resource.getPullRequestDiff(null, ref, 0, null, false));
+			assertThrows(UnauthenticatedException.class, () -> resource.getPullRequestDiff(ref, 0, null, false));
 			security.when(SecurityUtils::getUser).thenReturn(new User());
-			assertThrows(UnauthorizedException.class, () -> resource.getPullRequestDiff(null, ref, 0, null, true));
+			assertThrows(UnauthorizedException.class, () -> resource.getPullRequestDiff(ref, 0, null, true));
 			security.when(() -> SecurityUtils.canReadCode(project)).thenReturn(true);
 
-			var full = resource.getPullRequestDiff(null, ref, 0, null, false);
+			var full = resource.getPullRequestDiff(ref, 0, null, false);
 			assertTrue(full.contains("rename to moved"));
 			assertTrue(full.contains("+hidden"));
-			var first = resource.getPullRequestDiff(null, ref, 0, 1, false);
+			var first = resource.getPullRequestDiff(ref, 0, 1, false);
 			assertTrue(first.contains("rename to moved"));
 			assertFalse(first.contains("+hidden"));
-			var review = resource.getPullRequestDiff(null, ref, 0, null, true);
+			var review = resource.getPullRequestDiff(ref, 0, null, true);
 			assertTrue(review.contains("+visible"));
 			assertFalse(review.contains("moved"));
 			assertFalse(review.contains("+hidden"));
-			var second = resource.getPullRequestDiff(null, ref, 1, null, false);
+			var second = resource.getPullRequestDiff(ref, 1, null, false);
 			assertTrue(second.contains("+hidden"));
 			assertFalse(second.contains("+visible"));
-			assertEquals("", resource.getPullRequestDiff(null, ref, 1, 2, true));
-			assertThrows(NotAcceptableException.class, () -> resource.getPullRequestDiff(null, ref, 0, 3, false));
+			assertEquals("", resource.getPullRequestDiff(ref, 1, 2, true));
+			assertThrows(NotAcceptableException.class, () -> resource.getPullRequestDiff(ref, 0, 3, false));
 		}
 	}
 

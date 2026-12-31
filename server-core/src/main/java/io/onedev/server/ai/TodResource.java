@@ -66,7 +66,11 @@ import io.onedev.server.data.migration.VersionedYamlDoc;
 import io.onedev.server.entityreference.BuildReference;
 import io.onedev.server.entityreference.IssueReference;
 import io.onedev.server.entityreference.PullRequestReference;
+import io.onedev.server.exception.BadRequestException;
+import io.onedev.server.exception.HttpResponseAwareException;
+import io.onedev.server.exception.StaleRebaseScopeException;
 import io.onedev.server.git.GitUtils;
+import io.onedev.server.git.pullrequest.PullRequestRebase;
 import io.onedev.server.git.service.GitService;
 import io.onedev.server.job.JobAuthorizationContext;
 import io.onedev.server.job.JobService;
@@ -88,8 +92,10 @@ import io.onedev.server.model.support.code.RegexpCommitChecker;
 import io.onedev.server.model.support.issue.field.FieldUtils;
 import io.onedev.server.model.support.issue.transitionspec.ManualSpec;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
+import io.onedev.server.model.support.pullrequest.PullRequestStack;
 import io.onedev.server.persistence.TransactionService;
 import io.onedev.server.rest.annotation.Api;
+import io.onedev.server.rest.annotation.AuthenticatedBody;
 import io.onedev.server.rest.resource.support.RestConstants;
 import io.onedev.server.search.entity.EntityQuery;
 import io.onedev.server.search.entity.build.BuildQuery;
@@ -116,6 +122,9 @@ import io.onedev.server.service.PullRequestCommentService;
 import io.onedev.server.service.PullRequestLabelService;
 import io.onedev.server.service.PullRequestReviewService;
 import io.onedev.server.service.PullRequestService;
+import io.onedev.server.service.PullRequestService.RebaseSelection;
+import io.onedev.server.service.PullRequestService.StackRebasePlan;
+import io.onedev.server.service.PullRequestService.StackRebaseScope;
 import io.onedev.server.service.SettingService;
 import io.onedev.server.service.UrlService;
 import io.onedev.server.service.UserService;
@@ -218,7 +227,7 @@ public class TodResource {
 	public VersionInfo checkVersion() {
         var versionInfo = new VersionInfo();
         versionInfo.serverVersion = OneDev.getInstance().getVersion();
-        versionInfo.minRequiredTodVersion = "4.6.1";
+        versionInfo.minRequiredTodVersion = "5.0.0";
         return versionInfo;
 	}
 
@@ -429,7 +438,6 @@ public class TodResource {
     @Path("/query-issues")
     @GET
     public List<Map<String, Object>> queryIssues(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("project") String projectPath, 
                 @QueryParam("query") String query, 
                 @QueryParam("offset") int offset, 
@@ -438,11 +446,7 @@ public class TodResource {
         if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
 
-        if (projectPath == null)
-            projectPath = currentProjectPath;
-
-        var project = projectPath != null? getProject(projectPath): null;
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
+        var project = projectPath != null ? getProject(projectPath) : null;
 
         if (count > RestConstants.MAX_PAGE_SIZE)
             throw new NotAcceptableException("Count should not be greater than " + RestConstants.MAX_PAGE_SIZE);
@@ -459,7 +463,7 @@ public class TodResource {
         var summaries = new ArrayList<Map<String, Object>>();
         var projectScope = project != null? new ProjectScope(project, true, false): null;
         for (var issue : issueService.query(subject, projectScope, parsedQuery, true, offset, count)) {
-            var summary = IssueHelper.getSummary(currentProject, issue);
+            var summary = IssueHelper.getSummary(issue);
             for (var entry: issue.getFieldInputs().entrySet()) {
                 summary.put(entry.getKey(), entry.getValue().getMaskedValues());
             }
@@ -469,8 +473,8 @@ public class TodResource {
         return summaries;
     }
 
-    private Issue getIssue(@Nullable Project currentProject, String referenceString) {
-        var issueReference = IssueReference.of(referenceString, currentProject);
+    private Issue getIssue(String referenceString) {
+        var issueReference = IssueReference.of(referenceString, null);
         var issue = issueService.find(issueReference.getProject(), issueReference.getNumber());
         if (issue != null) {
             if (!SecurityUtils.canAccessIssue(issue))
@@ -484,20 +488,18 @@ public class TodResource {
     @Path("/get-issue")
     @GET
     public Map<String, Object> getIssueDetail(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference, 
                 @QueryParam("forWrite") Boolean forWrite) {
         var subject = SecurityUtils.getSubject();
         if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var issue = getIssue(currentProject, issueReference);                
+        var issue = getIssue(issueReference);
 
         if (forWrite != null && forWrite &&!SecurityUtils.canWriteCode(issue.getProject()))
             throw new UnauthorizedException("No permission to write code in issue project");
 
-        return IssueHelper.getDetail(currentProject, issue);
+        return IssueHelper.getDetail(issue);
     }
 
     @Path("/query-projects")
@@ -541,11 +543,9 @@ public class TodResource {
     @Path("/get-issue-comments")
     @GET
     public List<Map<String, Object>> getIssueComments(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference) {
         var ai = getAiForComments();
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var issue = getIssue(currentProject, issueReference);
+        var issue = getIssue(issueReference);
         return IssueHelper.getComments(issue, ai);
     }
 
@@ -571,15 +571,13 @@ public class TodResource {
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> addIssueComment(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference, 
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
             if (SecurityUtils.getUser() == null)
                 throw new UnauthenticatedException();
 
-            var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-            var issue = getIssue(currentProject, issueReference);
+            var issue = getIssue(issueReference);
             SecurityUtils.checkWorkOnProject(issue.getProject());
             var comment = new IssueComment();
             comment.setIssue(issue);
@@ -596,21 +594,14 @@ public class TodResource {
     @Consumes({MediaType.APPLICATION_JSON, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> createIssue(
-                @QueryParam("currentProject") String currentProjectPath,
-                @QueryParam("project") String projectPath, 
+                @QueryParam("project") @NotNull String projectPath,
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
             var subject = SecurityUtils.getSubject();
             if (SecurityUtils.getUser(subject) == null)
                 throw new UnauthenticatedException();
 
-            var resolvedProjectPath = projectPath != null ? projectPath : currentProjectPath;
-            if (resolvedProjectPath == null)
-                throw new NotAcceptableException("Either project or current project should be specified");
-
-            var project = getProject(resolvedProjectPath);
-            var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
+            var project = getProject(projectPath);
             Issue issue;
             try {
                 var description = post.removeDescription();
@@ -620,7 +611,7 @@ public class TodResource {
                 throw new NotAcceptableException(e.getMessage());
             }
 
-            return IssueHelper.getIdentity(currentProject, issue);
+            return IssueHelper.getIdentity(issue);
         });
     }
 
@@ -628,7 +619,6 @@ public class TodResource {
     @Consumes({MediaType.APPLICATION_JSON, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> editIssue(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference, 
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
@@ -639,9 +629,7 @@ public class TodResource {
             if (user == null)
                 throw new UnauthenticatedException();
 
-            var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-            var issue = getIssue(currentProject, issueReference);
+            var issue = getIssue(issueReference);
             if (post.hasUploads())
                 transactionService.getSession().refresh(issue, LockModeType.PESSIMISTIC_WRITE);
 
@@ -704,14 +692,13 @@ public class TodResource {
                 issueChangeService.changeFields(user, issue, FieldUtils.getFieldValues(subject, issue.getProject(), data));
             }
 
-            return IssueHelper.getIdentity(currentProject, issue);
+            return IssueHelper.getIdentity(issue);
         });
     }
 
     @Path("/change-issue-state")
     @POST
     public Map<String, Object> changeIssueState(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference, 
                 @NotNull Map<String, Serializable> data) {
         var subject = SecurityUtils.getSubject();
@@ -719,9 +706,7 @@ public class TodResource {
         if (user == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var issue = getIssue(currentProject, issueReference);
+        var issue = getIssue(issueReference);
         IssueHelper.normalizeData(data);
         var state = (String) data.remove("state");
         if (state == null)
@@ -738,18 +723,16 @@ public class TodResource {
         var fieldValues = FieldUtils.getFieldValues(subject, issue.getProject(), data);
         issueChangeService.changeState(user, issue, state, fieldValues, transition.getPromptFields(),
                 transition.getRemoveFields(), comment);
-        return IssueHelper.getIdentity(currentProject, issue);
+        return IssueHelper.getIdentity(issue);
     }
 
     @Path("/ensure-issue-branch") 
     @POST
     public String ensureIssueBranch(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference) {
         var subject = SecurityUtils.getSubject();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var issue = getIssue(currentProject, issueReference);
+        var issue = getIssue(issueReference);
 
         return issueService.ensureBranch(subject, issue);
     }
@@ -757,17 +740,14 @@ public class TodResource {
     @Path("/link-issues")
     @GET
     public Map<String, Object> linkIssues(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("sourceReference") @NotNull String sourceReference, 
                 @QueryParam("linkName") @Nullable String linkName, 
                 @QueryParam("targetReference") @NotNull String targetReference) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var sourceIssue = getIssue(currentProject, sourceReference);
-        var targetIssue = getIssue(currentProject, targetReference);
+        var sourceIssue = getIssue(sourceReference);
+        var targetIssue = getIssue(targetReference);
 
         var linkSpec = linkSpecService.find(linkName);
         if (linkSpec == null)
@@ -790,8 +770,8 @@ public class TodResource {
         issueLinkService.create(link);
 
         var linkMap = new HashMap<String, Object>();
-        linkMap.put("source", link.getSource().getReference().toString(currentProject));
-        linkMap.put("target", link.getTarget().getReference().toString(currentProject));
+        linkMap.put("source", link.getSource().getReference().toString());
+        linkMap.put("target", link.getTarget().getReference().toString());
         linkMap.put("linkName", link.getSpec().getName());
 
         return linkMap;
@@ -800,17 +780,14 @@ public class TodResource {
     @Path("/unlink-issues")
     @POST
     public Response unlinkIssues(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("sourceReference") @NotNull String sourceReference,
                 @QueryParam("linkName") @NotNull String linkName,
                 @QueryParam("targetReference") @NotNull String targetReference) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var sourceIssue = getIssue(currentProject, sourceReference);
-        var targetIssue = getIssue(currentProject, targetReference);
+        var sourceIssue = getIssue(sourceReference);
+        var targetIssue = getIssue(targetReference);
 
         var linkSpec = linkSpecService.find(linkName);
         if (linkSpec == null)
@@ -833,15 +810,12 @@ public class TodResource {
     @Consumes(MediaType.TEXT_PLAIN)
     @POST
     public Map<String, Object> logWork(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String issueReference, 
                 @QueryParam("spentHours") int spentHours, String comment) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var issue = getIssue(currentProject, issueReference);
+        var issue = getIssue(issueReference);
 
         if (!subscriptionService.isSubscriptionActive())
             throw new NotAcceptableException("An active subscription is required for this feature");
@@ -864,7 +838,6 @@ public class TodResource {
     @Path("/query-pull-requests")
     @GET
     public List<Map<String, Object>> queryPullRequests(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("project") String projectPath, 
                 @QueryParam("query") String query, 
                 @QueryParam("offset") int offset, 
@@ -873,12 +846,7 @@ public class TodResource {
         if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
 
-        if (projectPath == null)
-            projectPath = currentProjectPath;
-
-        var project = projectPath != null? getProject(projectPath): null;
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
+        var project = projectPath != null ? getProject(projectPath) : null;
         if (project != null && !SecurityUtils.canReadCode(subject, project))
             throw new UnauthorizedException("Code read permission required to query pull requests");
 
@@ -893,7 +861,7 @@ public class TodResource {
 
         var summaries = new ArrayList<Map<String, Object>>();
         for (var pullRequest : pullRequestService.query(subject, project, parsedQuery, false, offset, count)) {
-            var summary = PullRequestHelper.getSummary(currentProject, pullRequest);
+            var summary = PullRequestHelper.getSummary(pullRequest);
             summary.put("link", urlService.urlFor(pullRequest, true));
             summaries.add(summary);
         }
@@ -903,7 +871,6 @@ public class TodResource {
     @Path("/query-builds")
     @GET
     public List<Map<String, Object>> queryBuilds(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("project") String projectPath, 
                 @QueryParam("query") String query, 
                 @QueryParam("offset") int offset, 
@@ -912,11 +879,7 @@ public class TodResource {
         if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
 
-        if (projectPath == null)
-            projectPath = currentProjectPath;
-
-        var project = projectPath != null? getProject(projectPath): null;
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
+        var project = projectPath != null ? getProject(projectPath) : null;
 
         if (count > RestConstants.MAX_PAGE_SIZE)
             throw new NotAcceptableException("Count should not be greater than " + RestConstants.MAX_PAGE_SIZE);
@@ -929,7 +892,7 @@ public class TodResource {
 
         var summaries = new ArrayList<Map<String, Object>>();
         for (var build : buildService.query(subject, project, parsedQuery, false, offset, count)) {
-            var summary = BuildHelper.getSummary(currentProject, build);
+            var summary = BuildHelper.getSummary(build);
             summary.put("link", urlService.urlFor(build, true));
             summaries.add(summary);
         }
@@ -939,47 +902,41 @@ public class TodResource {
     @Path("/get-build")
     @GET
     public Map<String, Object> getBuildDetail(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String buildReference) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var build = getBuild(currentProject, buildReference);
-        return BuildHelper.getDetail(currentProject, build);
+        var build = getBuild(buildReference);
+        return BuildHelper.getDetail(build);
     }
 
     @Path("/cancel-build")
     @POST
     public Map<String, Object> cancelBuild(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String buildReference) {
         var subject = SecurityUtils.getSubject();
         if (SecurityUtils.getUser(subject) == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var build = getBuild(currentProject, buildReference);
+        var build = getBuild(buildReference);
         if (!SecurityUtils.canRunJob(subject, build.getProject(), build.getJobName()))
             throw new UnauthorizedException();
 
         if (!build.isFinished())
             jobService.cancel(build);
-        return BuildHelper.getIdentity(currentProject, build);
+        return BuildHelper.getIdentity(build);
     }
 
     @Path("/get-build-code-problems")
     @GET
     public List<Map<String, Object>> getBuildCodeProblems(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String buildReference, 
                 @QueryParam("reportName") @NotNull String reportName, 
                 @QueryParam("severityLevel") @NotNull CodeProblem.Severity severityLevel) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var build = getBuild(currentProject, buildReference);
+        var build = getBuild(buildReference);
 
         if (!SecurityUtils.canAccessReport(build, reportName))
             throw new UnauthorizedException("No permission to access report: " + reportName);
@@ -1017,15 +974,13 @@ public class TodResource {
     @Path("/get-build-unit-test-report")
     @GET
     public Response getBuildUnitTestReport(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String buildReference,
                 @QueryParam("reportName") @NotNull String reportName,
                 @QueryParam("artifactPath") String artifactPath) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var build = getBuild(currentProject, buildReference);
+        var build = getBuild(buildReference);
 
         if (!SecurityUtils.canAccessReport(build, reportName))
             throw new UnauthorizedException("No permission to access report: " + reportName);
@@ -1087,18 +1042,15 @@ public class TodResource {
     @Path("/get-previous-successful-similar-build")
     @GET
     public Map<String, Object> getPreviousSuccessfulSimilarBuild(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String buildReference) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var build = getBuild(currentProject, buildReference);
+        var build = getBuild(buildReference);
                 
         var foundBuild = buildService.findPreviousSuccessfulSimilar(build);
         if (foundBuild != null) 
-            return BuildHelper.getDetail(currentProject, foundBuild);
+            return BuildHelper.getDetail(foundBuild);
         else 
             throw new NotFoundException("Previous successful similar build not found");
     }
@@ -1106,14 +1058,12 @@ public class TodResource {
     @Path("/get-pull-request")
     @GET
     public Map<String, Object> getPullRequestDetail(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference, 
                 @QueryParam("forWrite") Boolean forWrite) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
 
         if (forWrite != null && forWrite) {
             if (pullRequest.getSourceProject() == null)
@@ -1123,17 +1073,38 @@ public class TodResource {
                 throw new UnauthorizedException("No permission to write code in pull request source project");
         }
 
-        var detail = PullRequestHelper.getDetail(currentProject, pullRequest);
-        if (pullRequest.isOpen())
-            detail.put("mergePlanToken", pullRequestService.getMergePlanToken(pullRequest));
-        return detail;
+        return PullRequestHelper.getDetail(pullRequest);
+    }
+
+    private PullRequestStack requireStack(PullRequest request, boolean allowStandalone) {
+        if (!request.isOpen())
+            throw new NotAcceptableException("Select an open pull request");
+        if (!request.getProject().equals(request.getSourceProject()))
+            throw new NotAcceptableException("Select a pull request within the same project");
+        var stack = pullRequestService.getStack(request);
+        if (!allowStandalone && !stack.hasErrors() && stack.trunk() == null) {
+            if (!subscriptionService.isSubscriptionActive())
+                throw new NotAcceptableException("Stacked pull requests are unavailable");
+            throw new NotAcceptableException("The pull request is not rooted at a trunk branch");
+        }
+        return stack;
+    }
+
+    @Path("/get-pull-request-stack")
+    @GET
+    public Map<String, Object> getPullRequestStack(
+                @QueryParam("reference") @NotNull String reference) {
+        if (SecurityUtils.getUser() == null)
+            throw new UnauthenticatedException();
+
+        var request = getPullRequest(reference);
+        return PullRequestHelper.getStackSnapshot(request, requireStack(request, false));
     }
 
     @Path("/get-pull-request-diff")
     @GET
     @Produces(MediaType.TEXT_PLAIN + "; charset=UTF-8")
     public String getPullRequestDiff(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 @QueryParam("sinceUpdate") @DefaultValue("0") int sinceUpdate,
                 @QueryParam("untilUpdate") Integer untilUpdate,
@@ -1141,8 +1112,7 @@ public class TodResource {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
-        var request = getPullRequest(currentProject, pullRequestReference);
+        var request = getPullRequest(pullRequestReference);
         var comparison = request.getUpdateComparison(sinceUpdate,
                 untilUpdate != null ? untilUpdate : request.getUpdates().size());
         var project = request.getProject();
@@ -1153,12 +1123,10 @@ public class TodResource {
     @Path("/get-pull-request-comments")
     @GET
     public List<Map<String, Object>> getPullRequestComments(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference) {
         var ai = getAiForComments();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
                 
         return PullRequestHelper.getComments(pullRequest, ai);
     }
@@ -1166,13 +1134,10 @@ public class TodResource {
     @Path("/get-pull-request-code-comments")
     @GET
     public List<Map<String, Object>> getPullRequestCodeComments(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference) {
         var ai = getAiForComments();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
 
         return PullRequestHelper.getCodeComments(pullRequest, ai);
     }
@@ -1180,29 +1145,24 @@ public class TodResource {
     @Path("/get-pull-request-drafts")
     @GET
     public List<Map<String, Object>> getPullRequestDrafts(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference) {
         var user = SecurityUtils.getUser();
         if (user == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
-        var request = getPullRequest(currentProject, pullRequestReference);
+        var request = getPullRequest(pullRequestReference);
         return codeCommentService.queryDrafts(user, request).stream().map(CodeCommentHelper::getDraftDetail).toList();
     }
 
     @Path("/get-pull-request-builds")
     @GET
     public List<Map<String, Object>> getPullRequestBuilds(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference) {
         if (SecurityUtils.getUser() == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
-        return PullRequestHelper.getBuilds(currentProject, pullRequest);
+        var pullRequest = getPullRequest(pullRequestReference);
+        return PullRequestHelper.getBuilds(pullRequest);
     }
 
     private MergeStrategy getMergeStrategy(Project project, @Nullable String mergeStrategyName) {
@@ -1221,9 +1181,8 @@ public class TodResource {
     @Consumes({MediaType.APPLICATION_JSON, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> createPullRequest(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("targetProject") String targetProjectPath,
-                @QueryParam("sourceProject") String sourceProjectPath,
+                @QueryParam("sourceProject") @NotNull String sourceProjectPath,
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
             var data = post.data;
@@ -1236,9 +1195,8 @@ public class TodResource {
             if (sourceBranch == null)
                 throw new NotAcceptableException("Source branch is required");
 
-            var context = getPullRequestContext(
-                currentProjectPath, targetProjectPath, sourceProjectPath,
-                targetBranch, sourceBranch);
+            var context = getPullRequestContext(targetProjectPath, sourceProjectPath,
+                    targetBranch, sourceBranch);
             var request = context.newRequest();
             var targetProject = request.getTargetProject();
             SecurityUtils.checkWorkOnProject(targetProject);
@@ -1280,7 +1238,7 @@ public class TodResource {
             request.setDescription(post.markdown(request, description, null, PullRequest.MAX_DESCRIPTION_LEN));
             pullRequestService.open(request);
 
-            return PullRequestHelper.getIdentity(context.currentProject(), request);
+            return PullRequestHelper.getIdentity(request);
         });
     }
 
@@ -1289,13 +1247,12 @@ public class TodResource {
     @GET
     @Nullable
     public String getPullRequestTitleAndDescriptionRequirement(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("targetProject") String targetProjectPath,
-                @QueryParam("sourceProject") String sourceProjectPath,
+                @QueryParam("sourceProject") @NotNull String sourceProjectPath,
                 @QueryParam("targetBranch") String targetBranch,
                 @QueryParam("sourceBranch") @NotNull String sourceBranch) {
         var commitMessageRequirement = getPullRequestCommitMessageRequirement(
-                currentProjectPath, targetProjectPath, sourceProjectPath, targetBranch, sourceBranch);
+                targetProjectPath, sourceProjectPath, targetBranch, sourceBranch);
         if (commitMessageRequirement != null) {
             return String.format("""
                     Source branch commits of this pull request may be squashed into a single commit. \
@@ -1319,12 +1276,11 @@ public class TodResource {
     @GET
     @Nullable
     public String getPullRequestCommitMessageRequirement(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("targetProject") String targetProjectPath,
-                @QueryParam("sourceProject") String sourceProjectPath,
+                @QueryParam("sourceProject") @NotNull String sourceProjectPath,
                 @QueryParam("targetBranch") String targetBranch,
                 @QueryParam("sourceBranch") @NotNull String sourceBranch) {
-        var context = getPullRequestContext(currentProjectPath, targetProjectPath, sourceProjectPath,
+        var context = getPullRequestContext(targetProjectPath, sourceProjectPath,
                 targetBranch, sourceBranch);
         var request = pullRequestService.findOpen(context.target(), context.source());
         if (request == null)
@@ -1333,26 +1289,15 @@ public class TodResource {
     }
 
     private PullRequestContext getPullRequestContext(
-                @Nullable String currentProjectPath,
                 @Nullable String targetProjectPath, 
-                @Nullable String sourceProjectPath,
+                String sourceProjectPath,
                 @Nullable String targetBranch, 
                 String sourceBranch) {
         var user = SecurityUtils.getUser();
         if (user == null)
             throw new UnauthenticatedException();
         
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-        Project sourceProject;
-        if (sourceProjectPath == null)
-            sourceProject = currentProject;
-        else
-            sourceProject = getProject(sourceProjectPath);
-
-        if (sourceProject == null)
-            throw new NotAcceptableException("Either source project or current project should be specified");
-
+        var sourceProject = getProject(sourceProjectPath);
         if (!SecurityUtils.canReadCode(sourceProject))
             throw new UnauthorizedException("No permission to read code of source project: " + sourceProjectPath);
 
@@ -1376,11 +1321,11 @@ public class TodResource {
         var target = new ProjectAndBranch(targetProject, targetBranch);
         var source = new ProjectAndBranch(sourceProject, sourceBranch);
 
-        return new PullRequestContext(currentProject, target, source, user);
+        return new PullRequestContext(target, source, user);
     }
 
-    private PullRequest getPullRequest(@Nullable Project currentProject, String referenceString) {
-        var requestReference = PullRequestReference.of(referenceString, currentProject);
+    private PullRequest getPullRequest(String referenceString) {
+        var requestReference = PullRequestReference.of(referenceString, null);
         var request = pullRequestService.find(requestReference.getProject(), requestReference.getNumber());
         if (request != null) {
             if (!SecurityUtils.canReadCode(request.getProject()))
@@ -1396,7 +1341,6 @@ public class TodResource {
     @POST
     @SuppressWarnings("unchecked")
     public Map<String, Object> editPullRequest(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
@@ -1405,9 +1349,7 @@ public class TodResource {
             if (user == null)
                 throw new UnauthenticatedException();
 
-            var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-            var request = getPullRequest(currentProject, pullRequestReference);
+            var request = getPullRequest(pullRequestReference);
 
             if (!SecurityUtils.canModifyPullRequest(request))
                 throw new UnauthorizedException("No permission to edit pull request: " + pullRequestReference);
@@ -1500,10 +1442,10 @@ public class TodResource {
                     throw new NotAcceptableException("Pull request is closed");
 
                 var message = trimToNull((String) data.remove("autoMergeCommitMessage"));
-                pullRequestService.changeAutoMerge(SecurityUtils.getSubject(), request, autoMergeEnabled, message);
+                pullRequestService.changeAutoMerge(user, request, autoMergeEnabled, message);
             }
 
-            return PullRequestHelper.getIdentity(currentProject, request);
+            return PullRequestHelper.getIdentity(request);
         });
     }
 
@@ -1511,34 +1453,33 @@ public class TodResource {
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> approvePullRequest(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 @QueryParam("updateNumber") @NotNull Integer updateNumber,
                 @Nullable TodPost post) {
-        return reviewPullRequest(currentProjectPath, pullRequestReference, updateNumber, true, post);
+        return reviewPullRequest(pullRequestReference, updateNumber, true, post);
     }
 
     @Path("/request-changes-on-pull-request")
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> requestChangesOnPullRequest(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 @QueryParam("updateNumber") @NotNull Integer updateNumber,
                 @Nullable TodPost post) {
-        return reviewPullRequest(currentProjectPath, pullRequestReference, updateNumber, false, post);
+        return reviewPullRequest(pullRequestReference, updateNumber, false, post);
     }
 
-    private Map<String, Object> reviewPullRequest(@Nullable String currentProjectPath, String pullRequestReference,
-                                                  int updateNumber, boolean approved, @Nullable TodPost post) {
+    private Map<String, Object> reviewPullRequest(String pullRequestReference, int updateNumber,
+                                                  boolean approved, @Nullable TodPost post) {
         var subject = SecurityUtils.getSubject();
-        if (SecurityUtils.getUser(subject) == null)
+        var reviewer = SecurityUtils.getUser(subject);
+        if (reviewer == null)
             throw new UnauthenticatedException();
-        var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
-        var request = getPullRequest(currentProject, pullRequestReference);
+        var request = getPullRequest(pullRequestReference);
         var update = request.getUpdate(updateNumber);
-        pullRequestReviewService.submitDecision(subject, update, approved, () -> getReviewSummary(request, post));
-        return PullRequestHelper.getIdentity(currentProject, request);
+        SecurityUtils.checkWorkOnProject(subject, request.getProject());
+        pullRequestReviewService.submitDecision(reviewer, update, approved, () -> getReviewSummary(request, post));
+        return PullRequestHelper.getIdentity(request);
     }
 
     @Nullable
@@ -1553,7 +1494,6 @@ public class TodResource {
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> publishPullRequestDrafts(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 @QueryParam("updateNumber") Integer updateNumber,
                 @QueryParam("action") @DefaultValue("PUBLISH") PublishAction action,
@@ -1566,8 +1506,7 @@ public class TodResource {
             throw new UnauthenticatedException();
 
         return transactionService.call(() -> {
-            var currentProject = currentProjectPath != null ? getProject(currentProjectPath) : null;
-            var request = getPullRequest(currentProject, pullRequestReference);
+            var request = getPullRequest(pullRequestReference);
             if (action != PublishAction.PUBLISH && updateNumber == null)
                 throw new NotAcceptableException("Update number is required for a review decision");
             var update = action == PublishAction.PUBLISH ? request.getLatestUpdate() : request.getUpdate(updateNumber);
@@ -1576,8 +1515,9 @@ public class TodResource {
                 drafts = selectDrafts(drafts, commentIds, replyIds);
             if (drafts.isEmpty())
                 throw new NotAcceptableException("No drafts to publish");
-            codeCommentService.publishDrafts(subject, update, drafts, action, getReviewSummary(request, post));
-            return PullRequestHelper.getIdentity(currentProject, request);
+            SecurityUtils.checkWorkOnProject(subject, request.getProject());
+            codeCommentService.publishDrafts(user, update, drafts, action, getReviewSummary(request, post));
+            return PullRequestHelper.getIdentity(request);
         });
     }
 
@@ -1593,27 +1533,215 @@ public class TodResource {
         return selected;
     }
 
+    private StackRebaseScope parseRebaseScope(@Nullable String scope) {
+        try {
+            return scope != null ? StackRebaseScope.valueOf(scope) : StackRebaseScope.SINGLE;
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Unknown rebase scope: " + scope);
+        }
+    }
+
+    private Map<String, Object> newStackRebaseResponse(PullRequest request) {
+        var response = new LinkedHashMap<String, Object>();
+        response.put("project", request.getProject().getPath());
+        response.put("selected", request.getReference().toString());
+        return response;
+    }
+
+    private Map<String, Object> newRebaseStepResponse(Project project, StackRebasePlan.Step step) {
+        var stepResponse = new LinkedHashMap<String, Object>();
+        stepResponse.put("reference", new PullRequestReference(project, step.requestNumber()).toString());
+        stepResponse.put("source", step.source());
+        stepResponse.put("target", step.target());
+        return stepResponse;
+    }
+
+    @Path("/get-pull-request-rebase-plan")
+    @GET
+    public Map<String, Object> getPullRequestRebasePlan(
+                @QueryParam("reference") @NotNull String reference,
+                @QueryParam("scope") String scope) {
+        if (SecurityUtils.getUser() == null)
+            throw new UnauthenticatedException();
+
+        var request = getPullRequest(reference);
+        var effectiveScope = parseRebaseScope(scope);
+        var stack = requireStack(request, effectiveScope == StackRebaseScope.SINGLE);
+        var response = newStackRebaseResponse(request);
+        if (stack.hasErrors()) {
+            response.put("state", "INVALID");
+            response.put("errors", PullRequestHelper.getStackErrors(request.getProject(), stack));
+            return response;
+        }
+        var plan = pullRequestService.planStackRebase(request, effectiveScope);
+        if (!plan.branchErrors().isEmpty()) {
+            var error = plan.branchErrors().get(0);
+            throw PullRequestHelper.branchError(new PullRequestReference(request.getProject(), error.requestNumber()),
+                    error.branch(), error.code());
+        }
+        response.put("rebasePlanToken", plan.token());
+        response.put("rebasePlan", Map.of("scope", plan.scope(), "steps", plan.steps().stream().map(step -> {
+            var stepResponse = newRebaseStepResponse(request.getProject(), step);
+            stepResponse.put("sourceTip", step.sourceTip().name());
+            stepResponse.put("targetTip", step.targetTip().name());
+            return stepResponse;
+        }).toList()));
+        return response;
+    }
+
+    private HttpResponseAwareException staleRebasePlan() {
+        return new HttpResponseAwareException(409, Map.of("code", "STALE_REBASE_PLAN"));
+    }
+
+    @Path("/rebase-pull-request")
+    @POST
+    @AuthenticatedBody(maxBytes = 1024)
+    public Map<String, Object> rebasePullRequest(
+                @QueryParam("reference") @NotNull String reference,
+                @QueryParam("scope") String scope,
+                @NotNull Map<String, Object> input) {
+        var subject = SecurityUtils.getSubject();
+        var user = SecurityUtils.getUser(subject);
+
+        var request = getPullRequest(reference);
+        var effectiveScope = parseRebaseScope(scope);
+        if (!(input.get("rebasePlanToken") instanceof String token) || !token.matches("[0-9a-f]{64}"))
+            throw new BadRequestException("Supply the rebasePlanToken from get-pull-request-rebase-plan");
+        var project = request.getProject();
+        if (!SecurityUtils.canWriteCode(subject, project))
+            throw new UnauthorizedException();
+
+        if (!request.isOpen() || !project.equals(request.getSourceProject()))
+            throw staleRebasePlan();
+        var plan = pullRequestService.planStackRebase(request, effectiveScope);
+        if (plan.members().isEmpty() || !plan.branchErrors().isEmpty() || !plan.token().equals(token))
+            throw staleRebasePlan();
+
+        var response = newStackRebaseResponse(request);
+        response.put("scope", plan.scope());
+        var stepResponses = new ArrayList<Map<String, Object>>();
+        for (var outcome : pullRequestService.rebaseStack(user, plan, null)) {
+            var step = outcome.step();
+            var stepResponse = newRebaseStepResponse(project, step);
+            stepResponse.put("oldHead", step.sourceTip().name());
+            stepResponse.put("newHead", outcome.newHead() != null ? outcome.newHead().name() : null);
+            if (outcome.blockingParentNumber() != null) {
+                stepResponse.put("status", "skipped");
+                stepResponse.put("reason", outcome.reason());
+                stepResponse.put("blockingParent",
+                        new PullRequestReference(project, outcome.blockingParentNumber()).toString());
+            } else if (outcome.failed()) {
+                stepResponse.put("status", "failed");
+                stepResponse.put("reason", outcome.reason());
+                stepResponse.put("message", outcome.message());
+                var failureDetails = outcome.failureDetails();
+                if (failureDetails != null) {
+                    if (failureDetails.conflict() != null)
+                        response.put("pendingResolution", toRebaseResponse(pullRequestService.load(step.requestId()), failureDetails));
+                    else
+                        putUnsupportedDetails(stepResponse, failureDetails.unsupported());
+                }
+            } else {
+                stepResponse.put("status", step.sourceTip().equals(outcome.newHead()) ? "unchanged" : "updated");
+            }
+            stepResponses.add(stepResponse);
+        }
+        response.put("steps", stepResponses);
+        return response;
+    }
+
+    /**
+     * Resolve rebase conflicts for one PR within the original selection and scope. Resubmit all
+     * resolutions in order, each with its conflict token and files keyed by path.
+     * Contents are base64, modes are numeric Git modes, and null entries delete files.
+     * Returns CONFLICTS if a later commit in the same PR conflicts.
+     * COMPLETED publishes only this PR's source branch.
+     */
+    @Path("/resolve-pull-request-rebase-conflicts")
+    @POST
+    @AuthenticatedBody(maxBytes = 24 * 1024 * 1024) // 16 MiB of file data plus Base64 and JSON overhead
+    public Map<String, Object> resolvePullRequestRebaseConflicts(
+                @QueryParam("reference") @NotNull String reference,
+                @QueryParam("scope") String scope,
+                @QueryParam("conflictingReference") @NotNull String conflictingReference,
+                @NotNull PullRequestRebase.Input input) {
+        var subject = SecurityUtils.getSubject();
+        var user = SecurityUtils.getUser(subject);
+
+        var effectiveScope = parseRebaseScope(scope);
+        try {
+            var selectedRequest = getPullRequest(reference);
+            var conflictingRequest = reference.equals(conflictingReference)
+                    ? selectedRequest : getPullRequest(conflictingReference);
+            if (!selectedRequest.getProject().equals(conflictingRequest.getProject()))
+                throw new BadRequestException("The conflicting pull request belongs to a different project");
+            if (!SecurityUtils.canWriteCode(subject, conflictingRequest.getProject()))
+                throw new UnauthorizedException();
+            var selection = new RebaseSelection(selectedRequest.getId(), effectiveScope);
+            return toRebaseResponse(conflictingRequest,
+                    pullRequestService.resolveRebaseConflicts(user, conflictingRequest, input, selection));
+        } catch (NotFoundException | StaleRebaseScopeException e) {
+            throw new HttpResponseAwareException(409, Map.of("code", "STALE_REBASE_SCOPE"));
+        }
+    }
+
+    private void putUnsupportedDetails(Map<String, Object> response, PullRequestRebase.Unsupported unsupported) {
+        response.put("reason", unsupported.reason());
+        response.put("message", unsupported.message());
+        response.put("fileCount", unsupported.fileCount());
+        response.put("paths", unsupported.paths());
+        if (unsupported.originalMerge() != null)
+            response.put("originalMerge", unsupported.originalMerge());
+    }
+
+    private Map<String, Object> toRebaseResponse(PullRequest request, PullRequestService.RebaseResult result) {
+        var response = new LinkedHashMap<String, Object>();
+        response.put("reference", request.getReference().toString());
+        response.put("sourceBranch", request.getSourceBranch());
+        response.put("targetBranch", request.getTargetBranch());
+        response.put("sourceHead", result.sourceHead().name());
+        response.put("targetHead", result.targetHead().name());
+        var unsupported = result.unsupported();
+        if (unsupported != null) {
+            response.put("status", "UNSUPPORTED");
+            putUnsupportedDetails(response, unsupported);
+        } else if (result.conflict() != null) {
+            response.put("status", "CONFLICTS");
+            response.put("conflict", result.conflict());
+        } else {
+            response.put("status", "COMPLETED");
+            response.put("newHead", result.newHead().name());
+        }
+        return response;
+    }
+
     @Path("/merge-pull-request")
     @Consumes(MediaType.TEXT_PLAIN)
     @POST
     public Map<String, Object> mergePullRequest(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 @QueryParam("mergePlanToken") @NotEmpty String mergePlanToken,
                 String commitMessage) {
         var subject = SecurityUtils.getSubject();
-        if (SecurityUtils.getUser(subject) == null)
+        var user = SecurityUtils.getUser(subject);
+        if (user == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
+        if (!SecurityUtils.canWriteCode(subject, pullRequest.getProject()))
+            throw new UnauthorizedException();
 
-        var rebaseErrors = pullRequestService.merge(subject, pullRequest, trimToNull(commitMessage), mergePlanToken, null);
-        var identity = PullRequestHelper.getIdentity(currentProject, pullRequest);
+        var rebaseErrors = pullRequestService.merge(user, pullRequest, trimToNull(commitMessage), mergePlanToken, null);
+        var identity = PullRequestHelper.getIdentity(pullRequest);
         if (rebaseErrors.isEmpty())
             return identity;
         var result = new LinkedHashMap<>(identity);
-        result.put("rebaseErrors", rebaseErrors);
+        result.put("rebaseErrors", rebaseErrors.stream().map(error -> {
+            var stepResponse = newRebaseStepResponse(pullRequest.getProject(), error.step());
+            stepResponse.put("reason", error.reason());
+            stepResponse.put("message", error.message());
+            return stepResponse;
+        }).toList());
         return result;
     }
 
@@ -1621,57 +1749,51 @@ public class TodResource {
     @Consumes(MediaType.TEXT_PLAIN)
     @POST
     public Map<String, Object> discardPullRequest(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 String comment) {
         var user = SecurityUtils.getUser();
         if (user == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
 
         if (!SecurityUtils.canModifyPullRequest(pullRequest))
             throw new UnauthorizedException();
 
         pullRequestService.discard(user, pullRequest, trimToNull(comment));
-        return PullRequestHelper.getIdentity(currentProject, pullRequest);
+        return PullRequestHelper.getIdentity(pullRequest);
     }
 
     @Path("/reopen-pull-request")
     @Consumes(MediaType.TEXT_PLAIN)
     @POST
     public Map<String, Object> reopenPullRequest(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 String comment) {
         var user = SecurityUtils.getUser();
         if (user == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
 
         if (!SecurityUtils.canModifyPullRequest(pullRequest))
             throw new UnauthorizedException();
 
         pullRequestService.reopen(user, pullRequest, trimToNull(comment));
-        return PullRequestHelper.getIdentity(currentProject, pullRequest);
+        return PullRequestHelper.getIdentity(pullRequest);
     }
 
     @Path("/delete-pull-request-source-branch")
     @Consumes(MediaType.TEXT_PLAIN)
     @POST
     public Map<String, Object> deletePullRequestSourceBranch(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 String comment) {
         var user = SecurityUtils.getUser();
         if (user == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
 
         if (!SecurityUtils.canModifyPullRequest(pullRequest)
                 || !SecurityUtils.canDeleteBranch(pullRequest.getSourceProject(), pullRequest.getSourceBranch())) {
@@ -1679,22 +1801,20 @@ public class TodResource {
         }
 
         pullRequestService.deleteSourceBranch(user, pullRequest, trimToNull(comment));
-        return PullRequestHelper.getIdentity(currentProject, pullRequest);
+        return PullRequestHelper.getIdentity(pullRequest);
     }
 
     @Path("/restore-pull-request-source-branch")
     @Consumes(MediaType.TEXT_PLAIN)
     @POST
     public Map<String, Object> restorePullRequestSourceBranch(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 String comment) {
         var user = SecurityUtils.getUser();
         if (user == null)
             throw new UnauthenticatedException();
 
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-        var pullRequest = getPullRequest(currentProject, pullRequestReference);
+        var pullRequest = getPullRequest(pullRequestReference);
 
         if (!SecurityUtils.canModifyPullRequest(pullRequest)
                 || !SecurityUtils.canWriteCode(pullRequest.getSourceProject())) {
@@ -1702,7 +1822,7 @@ public class TodResource {
         }
 
         pullRequestService.restoreSourceBranch(user, pullRequest, trimToNull(comment));
-        return PullRequestHelper.getIdentity(currentProject, pullRequest);
+        return PullRequestHelper.getIdentity(pullRequest);
     }
 
     @Path("/edit-pull-request-comment")
@@ -1727,16 +1847,13 @@ public class TodResource {
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> addPullRequestComment(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference, 
                 @NotNull TodPost post) {
         return transactionService.call(() -> {
             if (SecurityUtils.getUser() == null)
                 throw new UnauthenticatedException();
 
-            var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
-            var pullRequest = getPullRequest(currentProject, pullRequestReference);
+            var pullRequest = getPullRequest(pullRequestReference);
             SecurityUtils.checkWorkOnProject(pullRequest.getProject());
             var comment = new PullRequestComment();
             comment.setRequest(pullRequest);
@@ -1753,7 +1870,6 @@ public class TodResource {
     @Consumes({MediaType.TEXT_PLAIN, MediaType.MULTIPART_FORM_DATA})
     @POST
     public Map<String, Object> addPullRequestCodeComment(
-                @QueryParam("currentProject") String currentProjectPath,
                 @QueryParam("reference") @NotNull String pullRequestReference,
                 @QueryParam("updateNumber") Integer updateNumber,
                 @QueryParam("filePath") @NotNull String filePath,
@@ -1766,8 +1882,7 @@ public class TodResource {
             if (user == null)
                 throw new UnauthenticatedException();
 
-            var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-            var pullRequest = getPullRequest(currentProject, pullRequestReference);
+            var pullRequest = getPullRequest(pullRequestReference);
 
             SecurityUtils.checkWorkOnProject(pullRequest.getProject());
             var comment = PullRequestHelper.addCodeComment(pullRequest, user, updateNumber, filePath,
@@ -1790,7 +1905,7 @@ public class TodResource {
         var request = comment.getRequest();
         data.put("link", urlService.urlFor(comment, true));
         if (request != null)
-            data.put("pullRequest", request.getReference().toString(null));
+            data.put("pullRequest", request.getReference().toString());
         data.put("replies", CodeCommentHelper.getReplies(comment, ai));
         return data;
     }
@@ -1833,8 +1948,7 @@ public class TodResource {
     @Path("/run-job")
     @POST
     public Map<String, Object> runJob(
-                @QueryParam("currentProject") String currentProjectPath,
-                @QueryParam("project") String projectPath,
+                @QueryParam("project") @NotNull String projectPath,
                 @NotNull Map<String, @Valid Serializable> data) {
         var subject = SecurityUtils.getSubject();
         var user = SecurityUtils.getUser(subject);
@@ -1842,15 +1956,7 @@ public class TodResource {
         if (user == null)
             throw new UnauthenticatedException();
 
-        if (projectPath == null)
-            projectPath = currentProjectPath;
-
-        if (projectPath == null)
-            throw new NotAcceptableException("Either project or current project should be specified");
-
         var project = getProject(projectPath);
-        var currentProject = currentProjectPath != null? getProject(currentProjectPath): null;
-
         var jobName = trimToNull((String)data.get("jobName"));
         if (jobName == null)
             throw new NotAcceptableException("Job name is required");
@@ -1903,7 +2009,7 @@ public class TodResource {
         if (build.isFinished())
             jobService.resubmit(user, build, reason);
 
-        return BuildHelper.getIdentity(currentProject, build);
+        return BuildHelper.getIdentity(build);
     }
 
     @Path("/get-clone-roots")
@@ -1977,8 +2083,8 @@ public class TodResource {
 		}
     }
 
-    private Build getBuild(@Nullable Project currentProject, String referenceString) {
-        var buildReference = BuildReference.of(referenceString, currentProject);
+    private Build getBuild(String referenceString) {
+        var buildReference = BuildReference.of(referenceString, null);
         var build = buildService.find(buildReference.getProject(), buildReference.getNumber());
         if (build != null) {
             if (!SecurityUtils.canAccessProject(build.getProject()))
@@ -2006,8 +2112,7 @@ public class TodResource {
 
     }
 
-    private record PullRequestContext(@Nullable Project currentProject, ProjectAndBranch target,
-                                      ProjectAndBranch source, User submitter) {
+    private record PullRequestContext(ProjectAndBranch target, ProjectAndBranch source, User submitter) {
         PullRequest newRequest() {
             var request = new PullRequest();
             request.setTarget(target);

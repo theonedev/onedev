@@ -23,9 +23,13 @@ public record PullRequestStack(@Nullable String trunk, List<StackError> errors, 
 		return !hasErrors() && members.size() > 1;
 	}
 
-	public record StackError(String message, List<String> requests) implements Serializable {
+	public record StackError(String message, List<Node> nodes) implements Serializable {
+		public List<String> requestDescriptions() {
+			return nodes.stream().map(Node::describe).toList();
+		}
+
 		private String describe() {
-			return message + ": " + String.join(", ", requests);
+			return message + ": " + String.join(", ", requestDescriptions());
 		}
 	}
 
@@ -35,6 +39,11 @@ public record PullRequestStack(@Nullable String trunk, List<StackError> errors, 
 		public static Node of(PullRequest request) {
 			return new Node(request.getId(), request.isNew() ? null : request.getNumber(),
 					request.getSourceBranch(), request.getTargetBranch(), request.getTitle());
+		}
+
+		private String describe() {
+			var branches = target + " ← " + source;
+			return number != null ? "#" + number + " (" + branches + ")" : branches;
 		}
 	}
 }

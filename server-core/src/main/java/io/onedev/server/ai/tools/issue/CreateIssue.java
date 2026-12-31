@@ -86,7 +86,7 @@ public final class CreateIssue implements TaskTool {
 
 		try {
 			var issue = IssueHelper.createIssue(subject, project, data, it -> description);
-			return new ToolExecutionResult(convertToJson(IssueHelper.getDetail(project, issue)), false);
+			return new ToolExecutionResult(convertToJson(IssueHelper.getDetail(issue)), false);
 		} catch (UnauthorizedException e) {
 			throw e;
 		} catch (RuntimeException e) {

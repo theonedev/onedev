@@ -84,7 +84,6 @@ import io.onedev.server.util.Pair;
 import io.onedev.server.util.UrlUtils;
 import io.onedev.server.validation.Validatable;
 import io.onedev.server.web.component.taskbutton.TaskResult;
-import io.onedev.server.web.component.taskbutton.TaskResult.HtmlMessgae;
 
 @Editable
 @ClassValidating
@@ -596,7 +595,7 @@ public class ImportServer implements Serializable, Validatable {
 					}
 				});
 			}
-			return new TaskResult(true, new HtmlMessgae(result.toHtml("Repositories imported successfully")));
+			return TaskResult.successHtml(result.toHtml("Repositories imported successfully"));
 		} finally {
 			client.close();
 		}

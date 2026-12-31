@@ -25,6 +25,9 @@ import java.util.Map;
 import java.util.Set;
 
 import io.onedev.commons.utils.ZipUtils;
+import io.onedev.server.git.pullrequest.ComparisonBase;
+import io.onedev.server.git.pullrequest.PullRequestGit;
+import io.onedev.server.git.pullrequest.PullRequestMergeResult;
 import io.onedev.server.model.support.pullrequest.MergeStrategy;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.diff.DiffEntry.ChangeType;

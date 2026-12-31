@@ -243,25 +243,27 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 		state.coverageReport = params.get(PARAM_COVERAGE_REPORT).toOptionalString();
 		state.problemReport = params.get(PARAM_PROBLEM_REPORT).toOptionalString();
 		
+		checkEditPermission(state);
+
+		if (params.get(PARAM_RAW).toBoolean(false)) {
+			RequestCycle.get().scheduleRequestHandlerAfterCurrent(
+					new ResourceReferenceRequestHandler(new RawBlobResourceReference(),
+							RawBlobResource.paramsOf(getProject(), getBlobIdent())));
+		}
+	}
+
+	private void checkEditPermission(State state) {
 		if (state.mode == Mode.ADD || state.mode == Mode.EDIT || state.mode == Mode.DELETE) {
-			if (!isOnBranch()) 
+			var revision = state.blobIdent.revision;
+			if (!isOnBranch(revision))
 				throw new IllegalArgumentException("Files can only be edited on branch");
 			
 			String path = state.blobIdent.path;
 			if (path != null && state.blobIdent.isTree())
 				path += "/";
 			
-			var revision = state.blobIdent.revision;
-			if (revision == null)
-				revision = "main";
-			if (!SecurityUtils.canModifyFile(getProject(), revision, path))
+			if (!SecurityUtils.canModifyFile(getProject(), revision != null ? revision : "main", path))
 				unauthorized();
-		}
-		
-		if (params.get(PARAM_RAW).toBoolean(false)) {
-			RequestCycle.get().scheduleRequestHandlerAfterCurrent(
-					new ResourceReferenceRequestHandler(new RawBlobResourceReference(),
-							RawBlobResource.paramsOf(getProject(), getBlobIdent())));
 		}
 	}
 	
@@ -1223,7 +1225,8 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 		super.onPopState(target, data);
 
 		State popState = (State) data;
-		if (popState.blobIdent.revision != null 
+		checkEditPermission(popState);
+		if (popState.blobIdent.revision != null
 				&& !popState.blobIdent.revision.equals(state.blobIdent.revision)) {
 			state = popState;
 			newSearchResult(target, null);
@@ -1378,7 +1381,11 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 	
 	@Override
 	public boolean isOnBranch() {
-		return state.blobIdent.revision == null || getProject().getBranchRef(state.blobIdent.revision) != null;
+		return isOnBranch(state.blobIdent.revision);
+	}
+
+	private boolean isOnBranch(@Nullable String revision) {
+		return revision == null || getProject().getBranchRef(revision) != null;
 	}
 
 	@Override
@@ -1604,10 +1611,11 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 		String revision = getBlobIdent().revision;
 		String refName = GitUtils.branch2ref(revision != null ? revision : "main");
 		ObjectId prevCommitId = revision != null ? getProject().getObjectId(revision, true) : ObjectId.zeroId();
+		var user = SecurityUtils.getUser();
 
 		while (true) {
 			try {
-				return gitService.commit(SecurityUtils.getSubject(), getProject(), blobEdits, refName, prevCommitId, commitMessage);
+				return gitService.commit(user, getProject(), blobEdits, refName, prevCommitId, commitMessage);
 			} catch (Exception e) {
 				ObjectAlreadyExistsException objectAlreadyExistsException = 
 						ExceptionUtils.find(e, ObjectAlreadyExistsException.class);

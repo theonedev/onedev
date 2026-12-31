@@ -37,6 +37,6 @@ public final class GetPullRequest implements TaskTool {
 		var project = request.getProject();
 		if (!SecurityUtils.canReadCode(subject, project))
 			throw new UnauthorizedException();
-		return new ToolExecutionResult(convertToJson(PullRequestHelper.getDetail(project, request)), false);
+		return new ToolExecutionResult(convertToJson(PullRequestHelper.getDetail(request)), false);
 	}
 }

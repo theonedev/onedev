@@ -90,7 +90,10 @@ public class ProjectIssueListPage extends ProjectIssuesPage {
 	private final IModel<List<Issue>> pinnedIssuesModel = new LoadableDetachableModel<>() {
 		@Override
 		protected List<Issue> load() {
-			return getIssueService().queryPinned(SecurityUtils.getSubject(), getProject());
+			var subject = SecurityUtils.getSubject();
+			return getIssueService().queryPinned(getProject()).stream()
+					.filter(issue -> SecurityUtils.canAccessIssue(subject, issue))
+					.toList();
 		}
 
 	};

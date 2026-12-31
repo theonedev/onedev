@@ -36,6 +36,11 @@ Place any getter or setter for that field with the existing getters and setters.
 Prefer field injection over constructor injection wherever possible for
 `@Singleton` services and Wicket components/pages.
 
+**Permission checks.** Enforce permissions at application boundaries, such
+as server-side GUI components and REST API endpoints, whenever possible.
+Avoid permission checks in service methods when callers can fully authorize
+the operation.
+
 **Service Permission Contract:** Public service methods that check a user's
 permissions must accept the user's `Subject` instead of a `User` for those
 checks. A `Subject` parameter signals permission checks; without one, the
@@ -72,6 +77,13 @@ Users may continue privileged work in an existing session after their
 privileges are revoked. Revoked privileges must be denied in a new session.
 Do not report continued access within the existing session as a security bug
 or require immediate revocation within that session.
+
+**Wicket rule enforcement.** When a stateful Wicket component uses server-side
+visibility or enablement to enforce a rule (such as a permission check), do
+not repeat that check in its listeners or in any subsequent stateful
+component reachable only through those listeners. This applies to the same
+action and resource within the session, including after a `runAs` switch.
+Revalidate rules that depend on current business state.
 
 Run `./dev.sh prod` from repository root to start dev server if you want to 
 do some tasks with the live instance. Make sure to stop it by running 

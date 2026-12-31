@@ -430,7 +430,7 @@ public class RepositoryResource {
 
 		ObjectId newCommitId;
 		try {
-			newCommitId = gitService.commit(subject, project, new BlobEdits(oldPaths, newBlobs),
+			newCommitId = gitService.commit(SecurityUtils.getUser(subject), project, new BlobEdits(oldPaths, newBlobs),
 					refName, oldCommitId, request.getCommitMessage());
 		} catch (BlobEditException e) {
 			throw new BadRequestException(e.getMessage());

@@ -1332,7 +1332,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 
 	@Sessional
 	@Override
-	public List<Issue> queryPinned(Subject subject, Project project) {
+	public List<Issue> queryPinned(Project project) {
 		CriteriaBuilder builder = getSession().getCriteriaBuilder();
 		CriteriaQuery<Issue> criteriaQuery = builder.createQuery(Issue.class);
 		Root<Issue> root = criteriaQuery.from(Issue.class);
@@ -1342,16 +1342,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 				builder.isNull(root.get(Issue.PROP_MOVED_TO)));
 		criteriaQuery.orderBy(builder.desc(root.get(Issue.PROP_PIN_DATE)));
 
-		Query<Issue> query = getSession().createQuery(criteriaQuery);
-		query.setFirstResult(0);
-		query.setMaxResults(Integer.MAX_VALUE);
-		
-		var issues = query.getResultList();
-		for (var it = issues.iterator(); it.hasNext();) {
-			if (!SecurityUtils.canAccessIssue(subject, it.next()))
-				it.remove();
-		}
-		return issues;
+		return getSession().createQuery(criteriaQuery).getResultList();
 	}
 
 	@Sessional
@@ -1448,7 +1439,7 @@ public class DefaultIssueService extends BaseEntityService<Issue> implements Iss
 		Project project = issue.getProject();
 		String suggestedBranch = suggestBranch(issue);
 
-		if (!SecurityUtils.canCreateBranch(project, suggestedBranch))
+		if (!SecurityUtils.canCreateBranch(subject, project, suggestedBranch))
 			throw new UnauthorizedException("No permission to create branch: " + suggestedBranch);
 
 		if (project.getBranchRef(suggestedBranch) != null) {

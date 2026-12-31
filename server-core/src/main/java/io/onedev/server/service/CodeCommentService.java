@@ -5,7 +5,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.shiro.subject.Subject;
 import org.eclipse.jgit.lib.ObjectId;
 import org.jspecify.annotations.Nullable;
 
@@ -29,11 +28,11 @@ public interface CodeCommentService extends EntityService<CodeComment> {
 
 	List<CodeCommentDraft> queryDrafts(User author, PullRequest request);
 
-	/** Delete the supplied drafts, including replies to deleted threads. */
-	void deleteDrafts(Subject subject, Project project, List<CodeCommentDraft> drafts);
+	/** Delete the supplied drafts, including replies to deleted threads. The caller authorizes deletion. */
+	void deleteDrafts(List<CodeCommentDraft> drafts);
 
-	/** Publish the supplied drafts and optional review together, emitting a single PR activity. */
-	void publishDrafts(Subject subject, PullRequestUpdate update, List<CodeCommentDraft> drafts,
+	/** Publish the author's drafts and optional review as a single PR activity. The caller authorizes publication. */
+	void publishDrafts(User author, PullRequestUpdate update, List<CodeCommentDraft> drafts,
 			PublishAction action, @Nullable String note);
 
 	Collection<CodeComment> query(Project project, ObjectId commitId, @Nullable String path);
