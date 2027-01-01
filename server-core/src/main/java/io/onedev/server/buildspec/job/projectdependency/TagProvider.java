@@ -15,7 +15,9 @@ public class TagProvider implements RefNameProvider {
 
 	private String tagPattern;
 
-	@Editable(description="Specify tag. Use * for wildcard match")
+	@Editable(description="Specify a case-sensitive tag name or "
+			+ "<a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. "
+			+ "Use * within a path segment or ** to match across segments.")
 	@NotEmpty
 	public String getTagPattern() {
 		return tagPattern;

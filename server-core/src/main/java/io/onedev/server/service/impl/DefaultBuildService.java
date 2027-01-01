@@ -71,6 +71,8 @@ import com.hazelcast.map.IMap;
 import io.onedev.commons.loader.ManagedSerializedForm;
 import io.onedev.commons.utils.ExplicitException;
 import io.onedev.commons.utils.FileUtils;
+import io.onedev.commons.utils.match.PathMatcher;
+import io.onedev.commons.utils.match.WildcardUtils;
 import io.onedev.server.OneDev;
 import io.onedev.server.StorageService;
 import io.onedev.server.cluster.ClusterService;
@@ -141,6 +143,8 @@ import jakarta.ws.rs.core.StreamingOutput;
 public class DefaultBuildService extends BaseEntityService<Build> implements BuildService, SchedulableTask, Serializable {
 
 	private static final int STATUS_QUERY_BATCH = 500;
+
+	private static final int REF_QUERY_BATCH = 100;
 	
 	private static final int CLEANUP_BATCH = 5000;
 
@@ -215,16 +219,43 @@ public class DefaultBuildService extends BaseEntityService<Build> implements Bui
 	@Sessional
 	@Override
 	public Build findLatest(Project project, String jobName, @Nullable String refNamePattern) {
-		EntityCriteria<Build> criteria = newCriteria();
-		criteria.add(Restrictions.eq(Build.PROP_PROJECT, project));
-		criteria.add(Restrictions.eq(Build.PROP_JOB_NAME, jobName));
-		if (refNamePattern != null) {
-			refNamePattern = refNamePattern.replace("*", "%");
-			criteria.add(Restrictions.ilike(Build.PROP_REF_NAME, refNamePattern));
+		if (refNamePattern == null) {
+			var criteria = newCriteria();
+			criteria.add(Restrictions.eq(Build.PROP_PROJECT, project));
+			criteria.add(Restrictions.eq(Build.PROP_JOB_NAME, jobName));
+			criteria.addOrder(Order.desc(Build.PROP_NUMBER));
+			criteria.setCacheable(true);
+			return find(criteria);
 		}
-		criteria.addOrder(Order.desc(Build.PROP_NUMBER));
-		criteria.setCacheable(true);
-		return find(criteria);
+
+		// SQL may ignore case or match across path segments. Check candidates newest first
+		// with the same matcher as branch and tag protections, in batches to limit memory use.
+		record Candidate(Long id, long number, String refName) {}
+		var builder = getSession().getCriteriaBuilder();
+		var query = builder.createQuery(Candidate.class);
+		var root = query.from(Build.class);
+		var number = root.<Long>get(Build.PROP_NUMBER);
+		var refName = root.<String>get(Build.PROP_REF_NAME);
+		query.select(builder.construct(Candidate.class, root.get(Build.PROP_ID), number, refName));
+		query.orderBy(builder.desc(number));
+
+		var filter = builder.and(builder.equal(root.get(Build.PROP_PROJECT), project),
+				builder.equal(root.get(Build.PROP_JOB_NAME), jobName));
+		if (PathMatcher.isPattern(refNamePattern) || refNamePattern.endsWith("/"))
+			filter = builder.and(filter, builder.like(refName, QueryUtils.getPathLikePattern(refNamePattern), '\\'));
+		else
+			filter = builder.and(filter, builder.equal(refName, refNamePattern));
+		query.where(filter);
+		while (true) {
+			var candidates = getSession().createQuery(query).setMaxResults(REF_QUERY_BATCH).list();
+			for (var candidate : candidates) {
+				if (WildcardUtils.matchPath(refNamePattern, candidate.refName()))
+					return load(candidate.id());
+			}
+			if (candidates.size() < REF_QUERY_BATCH)
+				return null;
+			query.where(filter, builder.lessThan(number, candidates.get(candidates.size() - 1).number()));
+		}
 	}
 
 	@Transactional

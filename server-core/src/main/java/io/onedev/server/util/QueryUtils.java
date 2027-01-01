@@ -190,6 +190,32 @@ public class QueryUtils {
 			throw new NotFoundException("Unable to find iteration: " + value);
 	}
 
+	/**
+	 * Convert a path wildcard pattern to a SQL {@code LIKE} filter for normalized paths.
+	 * Use backslash as the escape character and verify candidates with
+	 * {@code WildcardUtils.matchPath} since the filter may match additional paths.
+	 */
+	public static String getPathLikePattern(String pattern) {
+		if (pattern.endsWith("/"))
+			pattern += "**";
+		var like = new StringBuilder();
+		if (pattern.startsWith("/"))
+			like.append('/');
+		boolean needsSeparator = false;
+		for (var segment : StringUtils.tokenizeToStringArray(pattern, "/")) {
+			// ** can match zero segments, so only require a slash between non-recursive segments.
+			if (segment.equals("**")) {
+				like.append('%');
+			} else {
+				if (needsSeparator)
+					like.append('/');
+				like.append(StringUtils.escape(segment, "%_").replace('*', '%').replace('?', '%'));
+				needsSeparator = true;
+			}
+		}
+		return like.toString();
+	}
+
 	public static <T> Path<T> getPath(Path<?> root, String pathName) {
 		int index = pathName.indexOf('.');
 		if (index != -1) {

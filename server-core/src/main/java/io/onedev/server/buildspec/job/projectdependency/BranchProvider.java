@@ -15,7 +15,9 @@ public class BranchProvider implements RefNameProvider {
 
 	private String branchPattern;
 
-	@Editable(description="Specify branch name. Use * for wildcard match")
+	@Editable(description="Specify a case-sensitive branch name or "
+			+ "<a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. "
+			+ "Use * within a path segment or ** to match across segments.")
 	@NotEmpty
 	public String getBranchPattern() {
 		return branchPattern;
