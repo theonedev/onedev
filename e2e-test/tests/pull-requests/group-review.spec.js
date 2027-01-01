@@ -44,7 +44,8 @@ test('group reviewers are replaced only when the required count can still be met
   // A new commit makes the open pull request re-evaluate the updated rule.
   const { commitHash } = await api.putFile(project, 'README.md', 'Revised project notes\n', 'Revise README', sourceBranch);
   await waitForPullRequestCommit(page, commitHash);
-  expect(await reviewerNames()).toEqual(memberNames);
+  // The reviewer list can refresh after the new commit appears in the activity feed.
+  await expect.poll(reviewerNames).toEqual(memberNames);
 
   await removeReviewer(page, replacement);
   await expect(page.getByText(
