@@ -499,14 +499,6 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 		});
 
-		requestHead.add(new DropdownLink("stackHint", new AlignPlacement(100, 100, 100, 0, 6)) {
-			@Override
-			protected Component newContent(String id, FloatingPanel dropdown) {
-				var fragment = new Fragment(id, "stackHintFrag", PullRequestDetailPage.this);
-				fragment.add(new IconTitle("title", "stack", _T("Stacked Pull Requests")));
-				return fragment;
-			}
-		}.setVisible(false));
 		requestHead.add(new SideInfoLink("moreInfo"));
 
 		return requestHead;
@@ -1690,6 +1682,12 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 	private WebMarkupContainer newStatusBarContainer() {
 		WebMarkupContainer statusBarContainer = new WebMarkupContainer("statusBar");
+		statusBarContainer.add(new ChangeObserver() {
+			@Override
+			public Collection<String> findObservables() {
+				return Set.of(PullRequest.getChangeObservable(getPullRequest().getId()));
+			}
+		});
 
 		statusBarContainer.add(new Label("status", new IModel<String>() {
 
@@ -1703,15 +1701,6 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 			@Override
 			protected void onInitialize() {
 				super.onInitialize();
-
-				add(new ChangeObserver() {
-
-					@Override
-					public Collection<String> findObservables() {
-						return Sets.newHashSet(PullRequest.getChangeObservable(getPullRequest().getId()));
-					}
-
-				});
 
 				add(AttributeAppender.append("class", new IModel<String>() {
 
@@ -1727,7 +1716,6 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 					}
 
 				}));
-				setOutputMarkupId(true);
 			}
 
 		});
@@ -1750,7 +1738,19 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 		});
 
-		var stackLink = new DropdownLink("stack", AlignPlacement.bottom(6)) {
+		statusBarContainer.add(new DropdownLink("stack", AlignPlacement.bottom(6)) {
+			@Override
+			protected void onConfigure() {
+				super.onConfigure();
+				if (isSubscriptionActive()) {
+					var stack = stackModel.getObject();
+					setVisible(stack.isStacked() || stack.hasErrors());
+				} else {
+					var request = getPullRequest();
+					setVisible(request.isOpen() && request.getTargetProject().equals(request.getSourceProject()));
+				}
+			}
+
 			@Override
 			protected void onInitialize(FloatingPanel dropdown) {
 				dropdown.add(AttributeAppender.append("class", "stack-popup"));
@@ -1758,12 +1758,13 @@ public abstract class PullRequestDetailPage extends ProjectPage implements PullR
 
 			@Override
 			protected Component newContent(String id, FloatingPanel dropdown) {
-				return new PullRequestStackPanel(id, dropdown, requestModel);
+				if (isSubscriptionActive())
+					return new PullRequestStackPanel(id, dropdown, requestModel);
+				var fragment = new Fragment(id, "stackHintFrag", PullRequestDetailPage.this);
+				fragment.add(new IconTitle("title", "stack", _T("Stacked Pull Requests")));
+				return fragment;
 			}
-		};
-		var stack = stackModel.getObject();
-		stackLink.setVisible(stack.isStacked() || stack.hasErrors());
-		statusBarContainer.add(stackLink);
+		});
 
 		statusBarContainer.add(new BookmarkablePageLink<Void>(
 				"newPullRequest",

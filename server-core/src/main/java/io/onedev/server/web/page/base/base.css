@@ -978,8 +978,12 @@ span.keycap {
 	padding: 0 3px 1px 3px;
 	line-height: 10px;
 	border-radius: 2px;
-	background: #C9F7F5;
-	color: #1BC5BD;
+	background-color: var(--light-info);
+	color: var(--info);
+}
+.community-edition.dark-mode .subscription-required::after,
+.community-edition .sidebar .subscription-required::after {
+	background-color: var(--dark-mode-light-info);
 }
 .modal-dialog.commit-message textarea, .modal-dialog .commit-message textarea {
 	height: 360px;

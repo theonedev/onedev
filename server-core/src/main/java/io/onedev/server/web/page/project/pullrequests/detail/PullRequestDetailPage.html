@@ -16,9 +16,6 @@
 					</div>
 				</form>
 			</div>
-			<a wicket:id="stackHint" class="flex-shrink-0 ml-3" t:data-tippy-content="Stacked pull requests" t:aria-label="Stacked pull requests">
-				<wicket:svg href="info-circle" class="icon" aria-hidden="true"/>
-			</a>
 			<a wicket:id="moreInfo" class="side-info flex-shrink-0 ml-3" t:data-tippy-content="More info"><wicket:svg href="ellipsis" class="icon"></wicket:svg></a>
 		</div>
 		<div class="card-body d-flex">
@@ -167,13 +164,16 @@
 	<wicket:fragment wicket:id="stackHintFrag">
 		<div class="pull-request-stack-hint card">
 			<div class="card-header">
-				<div class="card-title">
+				<div class="card-title flex-wrap">
 					<div wicket:id="title"></div>
+					<span class="badge badge-sm badge-light-info ml-2"><wicket:t>Enterprise</wicket:t></span>
 				</div>
 			</div>
 			<div class="card-body">
-				<p class="mb-3"><wicket:t>Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.</wicket:t></p>
-				<wicket:t>This is an enterprise feature. <a href='${website}/pricing' target='_blank'>Try free</a> for 30 days</wicket:t>
+				<p class="mb-3"><wicket:t>Split a large change into smaller pull requests that build on each other. Review each one separately, rebase the stack, and merge changes in order.</wicket:t></p>
+				<a t:href="nt: ${docsite}/tutorials/code/stacked-pull-requests" target="_blank"><wicket:t>Learn more</wicket:t></a>
+				<span class="text-muted mx-1" aria-hidden="true">·</span>
+				<a t:href="nt: ${website}/pricing" target="_blank"><wicket:t>Try free for 30 days</wicket:t></a>
 			</div>
 		</div>
 	</wicket:fragment>
