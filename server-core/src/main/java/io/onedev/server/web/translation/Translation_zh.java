@@ -1109,7 +1109,10 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Create Child Project", "创建子项目");
 		m.put("Create Child Projects", "创建子项目");
 		m.put("Create Dependency Dashboard Issue", "创建依赖仪表板工单");
+		m.put("Create From", "从 创建");
 		m.put("Create Issue", "创建工单");
+		m.put("Create Issue Branch", "创建 工单 分支");
+		m.put("Create Issue Branch First", "先创建 工单 分支");
 		m.put("Create Iteration", "创建迭代");
 		m.put("Create Merge Commit", "创建合并提交");
 		m.put("Create Merge Commit If Necessary", "仅当必要时创建合并提交");
@@ -1170,6 +1173,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Created At", "创建于");
 		m.put("Created Before", "之前创建");
 		m.put("Created By", "创建者");
+		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
+			"创建工作区需要一个 工单 分支，但您没有权限创建。");
 		m.put("Creation of this branch is prohibited per branch protection rule", "此分支的创建受分支保护规则限制");
 		m.put("Critical", "严重");
 		m.put("Critical Severity", "非常严重");
@@ -1591,6 +1596,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "输入提供方的决策模型 ID，例如 jev-latest 或 clef");
 		m.put("Enter your details to create your account", "输入您的详细信息以创建您的账户");
 		m.put("Enter your user name or email to reset password", "输入您的用户名或邮箱以重置密码");
+		m.put("Enterprise", "企业版");
 		m.put("Entire stack", "整个堆栈");
 		m.put("Entire subtree", "整个子树");
 		m.put("Entitle to All Users and Projects", "授权给所有用户和项目");
@@ -1870,6 +1876,9 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Generate", "生成");
 		m.put("Generate New", "新建");
 		m.put("Generate Token", "生成令牌");
+		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
+			"从触发构建的 工单 生成分支名称。如果在 <i>Administration / AI Settings</i> 下配置了 Lite Model\n，它将生成一个简洁的英文后缀。\n否则，将直接规范化 工单 标题。");
+		m.put("Generate from triggering issue", "从触发的 工单 生成");
 		m.put("Generate title and description based on branch name and commit messages.\nIt is highly recommended to configure AI model in <i>Administration / AI Settings</i>\nto generate good title and description", 
 			"基于分支名称和提交消息生成标题和描述。\n强烈建议在<i>Administration / AI Settings</i>中配置 AI 模型\n以生成良好的标题和描述");
 		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "生成的令牌仅显示一次。关闭此面板前请保存令牌。");
@@ -2139,6 +2148,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Invalid PCRE syntax", "无效的 PCRE 语法");
 		m.put("Invalid Pull Request Stack", "无效的合并请求堆栈");
 		m.put("Invalid access token", "无效的访问令牌");
+		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
+			"无效的分支后缀。请使用没有空格或斜杠的名称，例如 fix-login-error");
 		m.put("Invalid build number: {0}", "无效的构建编号: {0}");
 		m.put("Invalid credentials", "无效的凭据");
 		m.put("Invalid date range, expecting \"yyyy-MM-dd to yyyy-MM-dd\"", "无效的日期范围，期望 \"yyyy-MM-dd to yyyy-MM-dd\"");
@@ -2362,6 +2373,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Last unresolved by {0}", "最后由 {0} 未解决");
 		m.put("Latest Build of Specified Job", "指定任务的最新构建");
 		m.put("Leaf Projects", "叶子项目");
+		m.put("Learn more", "了解更多");
 		m.put("Least branch coverage", "最小的分支覆盖率");
 		m.put("Least line coverage", "最小的行覆盖率");
 		m.put("Leave a comment", "留下评论");
@@ -2881,6 +2893,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Optional instructions that define how the AI user should behave", "定义 AI 用户应如何行为的可选指令");
 		m.put("Optional registry logins for steps and services that use container images inside the sandbox. These logins are not used to pull the sandbox template image. Logins specified in a step or service override these for the same registry. For built-in registry, use <code>@server_url@</code> for registry url, <code>@job_token@</code> for user name, and access token for password.", 
 			"沙箱内使用容器镜像的步骤和服务的可选注册表登录。这些登录信息不会用于拉取沙箱模板镜像。在步骤或服务中指定的登录信息会覆盖同一注册表的这些登录信息。对于内置注册表，请使用 <code>@server_url@</code> 作为注册表 URL，<code>@job_token@</code> 作为用户名，并使用访问令牌作为密码。");
+		m.put("Optional suffix", "可选后缀");
 		m.put("Optionally add new users to specified default group", "可选择将新用户添加到指定的默认组");
 		m.put("Optionally add newly authenticated user to specified group if membership information is not available", 
 			"如果未查询到用户组信息，可选择将新认证的用户添加到指定组");
@@ -4284,6 +4297,10 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Specify a Docker sandbox template image to test against. The image must have shell, Git, Git LFS, Python 3, and tmux installed. See the <a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>template setup guide</a>.", 
 			"指定用于测试的 Docker 沙箱模板镜像。该镜像必须安装 shell、Git、Git LFS、Python 3 和 tmux。请参阅 <a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>模板设置指南</a>。");
 		m.put("Specify a Sandbox Template to Test Against", "指定用于测试的沙箱模板");
+		m.put("Specify a case-sensitive branch name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"指定一个区分大小写的分支名称或<a href='${docsite}/appendix/path-wildcard' target='_blank'>路径通配符模式</a>。在路径段中使用 *，或使用 ** 匹配跨段。");
+		m.put("Specify a case-sensitive tag name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"指定一个区分大小写的标签名称或<a href='${docsite}/appendix/path-wildcard' target='_blank'>路径通配符模式</a>。在路径段中使用 *，或使用 ** 匹配跨段。");
 		m.put("Specify a custom field of Enum type", "指定枚举类型的自定义字段");
 		m.put("Specify a default query to filter/order fixed issues of specified jobs", "指定用于过滤/排序指定任务修复工单的默认查询");
 		m.put("Specify a folder relative to the repository root. Leave empty to upload to the root folder.", 
@@ -4334,7 +4351,6 @@ public class Translation_zh extends TranslationResourceBundle {
 			"指定用户搜索的基础节点。例如：<i>cn=Users, dc=example, dc=com</i>");
 		m.put("Specify batch commands to execute under the <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>", 
 			"指定要在 <a href='${docsite}/concepts#job-workdir' target='_blank'>任务工作目录</a> 下执行的批处理命令");
-		m.put("Specify branch name. Use * for wildcard match", "指定分支名称。使用 * 进行通配符匹配");
 		m.put("Specify branch to commit suggested change", "指定要提交建议更改的分支");
 		m.put("Specify branch to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"指定要运行任务的分支。可以指定分支或标签，但不能同时指定。如果两者都未指定，将使用默认分支");
@@ -4561,7 +4577,6 @@ public class Translation_zh extends TranslationResourceBundle {
 			"指定用于计算报告中发现问题列值的制表符宽度");
 		m.put("Specify tag to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"指定要运行任务的标签。可以指定分支或标签，但不能同时指定。如果两者都未指定，将使用默认分支");
-		m.put("Specify tag. Use * for wildcard match", "指定标签。使用 * 进行通配符匹配");
 		m.put("Specify target param for SCP command, for instance <code>user@@host:/app</code>. <b class='text-info'>NOTE:</b> Make sure that scp command is installed on remote host", 
 			"指定 SCP 命令的目标参数，例如 <code>user@@host:/app</code>。<b class='text-info'>注意：</b> 确保远程主机上已安装 scp 命令");
 		m.put("Specify text to replace matched issue references with, for instance: &lt;br&gt;&lt;em&gt;$1&amp;lt;a href='http://track.example.com/issues/$2'&amp;gt;$2&amp;lt;/a&amp;gt;&lt;/em&gt; &lt;br&gt;Here $1 and $2 represent catpure groups in the example issue pattern (see issue pattern help)", 
@@ -4622,8 +4637,8 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Spent Time:", "已用时间");
 		m.put("Spent time / estimated time", "已用时间 / 预计时间");
 		m.put("Split", "拆分");
-		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
-			"将一个大的更改拆分为多个相互依赖的合并请求。分别审查每个请求并按顺序合并它们。");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately, rebase the stack, and merge changes in order.", 
+			"将一个大的更改拆分为多个相互依赖的合并请求。分别审查每个请求，重新基于堆栈，并按顺序合并更改。");
 		m.put("Split view", "分割视图");
 		m.put("SpotBugs Report", "SpotBugs 报告");
 		m.put("Squash Source Branch Commits", "压缩源分支提交");
@@ -4641,7 +4656,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
 			"堆栈合并和堆栈变基已禁用。您可以将每个合并请求合并或自动合并到其自己的目标分支。");
 		m.put("Stacked Pull Requests", "堆叠的合并请求");
-		m.put("Stacked pull requests", "堆叠的合并请求");
 		m.put("Stage", "暂存");
 		m.put("Stage All", "全部暂存");
 		m.put("Start At", "开始于");
@@ -5084,6 +5098,7 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("Trivy Rootfs Scanner", "Trivy 根文件系统扫描器");
 		m.put("Try EE", "试用企业版");
 		m.put("Try Enterprise Edition", "试用企业版");
+		m.put("Try free for 30 days", "免费试用 30 天");
 		m.put("Twitch", "Twitch");
 		m.put("Two Factor Authentication", "两阶段验证");
 		m.put("Two-factor Authentication", "两阶段验证");
@@ -5813,17 +5828,6 @@ public class Translation_zh extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("Create From", "从 创建");
-		m.put("Create Issue Branch", "创建 工单 分支");
-		m.put("Create Issue Branch First", "先创建 工单 分支");
-		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
-			"创建工作区需要一个 工单 分支，但您没有权限创建。");
-		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
-			"从触发构建的 工单 生成分支名称。如果在 <i>Administration / AI Settings</i> 下配置了 Lite Model\n，它将生成一个简洁的英文后缀。\n否则，将直接规范化 工单 标题。");
-		m.put("Generate from triggering issue", "从触发的 工单 生成");
-		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
-			"无效的分支后缀。请使用没有空格或斜杠的名称，例如 fix-login-error");
-		m.put("Optional suffix", "可选后缀");
 	}
 		
 	@Override

@@ -1083,7 +1083,10 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Create Child Project", "하위 프로젝트 생성");
 		m.put("Create Child Projects", "하위 프로젝트들 생성");
 		m.put("Create Dependency Dashboard Issue", "종속성 대시보드 이슈 생성");
+		m.put("Create From", "생성 기준");
 		m.put("Create Issue", "이슈 생성");
+		m.put("Create Issue Branch", "이슈 브랜치 생성");
+		m.put("Create Issue Branch First", "먼저 이슈 브랜치 생성");
 		m.put("Create Iteration", "반복 생성");
 		m.put("Create Merge Commit", "병합 커밋 생성");
 		m.put("Create Merge Commit If Necessary", "필요한 경우 병합 커밋 생성");
@@ -1144,6 +1147,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Created At", "생성일");
 		m.put("Created Before", "이전에 생성됨");
 		m.put("Created By", "생성자");
+		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
+			"작업공간을 생성하려면 이슈 브랜치가 필요하지만, 이를 생성할 권한이 없습니다.");
 		m.put("Creation of this branch is prohibited per branch protection rule", "브랜치 보호 규칙에 따라 이 브랜치 생성이 금지됨");
 		m.put("Critical", "중요");
 		m.put("Critical Severity", "중요 심각도");
@@ -1565,6 +1570,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "제공자의 결정 모델 ID를 입력하세요, 예: jev-latest 또는 clef");
 		m.put("Enter your details to create your account", "계정을 생성하려면 세부 정보를 입력하세요");
 		m.put("Enter your user name or email to reset password", "비밀번호를 재설정하려면 사용자 이름 또는 이메일을 입력하세요");
+		m.put("Enterprise", "엔터프라이즈");
 		m.put("Entire stack", "전체 스택");
 		m.put("Entire subtree", "전체 서브트리");
 		m.put("Entitle to All Users and Projects", "모든 사용자 및 프로젝트에 권한 부여");
@@ -1844,6 +1850,9 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Generate", "생성");
 		m.put("Generate New", "새로 생성");
 		m.put("Generate Token", "토큰 생성");
+		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
+			"빌드를 트리거한 이슈에서 브랜치 이름을 생성합니다. Lite 모델이 <i>관리 / AI 설정</i>에서\n구성된 경우, 간결한 영어 접미사를 생성합니다.\n그렇지 않으면 이슈 제목이 직접 정규화됩니다.");
+		m.put("Generate from triggering issue", "트리거된 이슈에서 생성");
 		m.put("Generate title and description based on branch name and commit messages.\nIt is highly recommended to configure AI model in <i>Administration / AI Settings</i>\nto generate good title and description", 
 			"브랜치 이름과 커밋 메시지를 기반으로 제목과 설명을 생성합니다.\n좋은 제목과 설명을 생성하려면 <i>관리 / AI 설정</i>에서\nAI 모델을 구성하는 것이 강력히 권장됩니다.");
 		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "생성된 토큰은 한 번만 표시됩니다. 이 패널을 닫기 전에 토큰을 저장하세요.");
@@ -2113,6 +2122,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Invalid PCRE syntax", "잘못된 PCRE 구문");
 		m.put("Invalid Pull Request Stack", "유효하지 않은 풀 리퀘스트 스택");
 		m.put("Invalid access token", "유효하지 않은 액세스 토큰");
+		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
+			"잘못된 브랜치 접미사입니다. 공백이나 슬래시 없이 fix-login-error와 같은 이름을 사용하세요.");
 		m.put("Invalid build number: {0}", "잘못된 빌드 번호: {0}");
 		m.put("Invalid credentials", "잘못된 자격 증명");
 		m.put("Invalid date range, expecting \"yyyy-MM-dd to yyyy-MM-dd\"", "잘못된 날짜 범위, \"yyyy-MM-dd to yyyy-MM-dd\" 형식이어야 합니다");
@@ -2336,6 +2347,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Last unresolved by {0}", "{0}에 의해 마지막으로 미해결 상태로 남음");
 		m.put("Latest Build of Specified Job", "지정된 작업의 최신 빌드");
 		m.put("Leaf Projects", "리프 프로젝트들");
+		m.put("Learn more", "자세히 알아보기");
 		m.put("Least branch coverage", "최소 브랜치 커버리지");
 		m.put("Least line coverage", "최소 라인 커버리지");
 		m.put("Leave a comment", "댓글 남기기");
@@ -2855,6 +2867,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Optional instructions that define how the AI user should behave", "AI 사용자가 어떻게 동작해야 하는지 정의하는 선택적 지침");
 		m.put("Optional registry logins for steps and services that use container images inside the sandbox. These logins are not used to pull the sandbox template image. Logins specified in a step or service override these for the same registry. For built-in registry, use <code>@server_url@</code> for registry url, <code>@job_token@</code> for user name, and access token for password.", 
 			"샌드박스 내부에서 컨테이너 이미지를 사용하는 단계 및 서비스에 대한 선택적 레지스트리 로그인. 이러한 로그인은 샌드박스 템플릿 이미지를 가져오는 데 사용되지 않습니다. 단계 또는 서비스에서 지정된 로그인이 동일한 레지스트리에 대해 이를 재정의합니다. 내장 레지스트리의 경우, 레지스트리 URL로 <code>@server_url@</code>, 사용자 이름으로 <code>@job_token@</code>, 비밀번호로 액세스 토큰을 사용하세요.");
+		m.put("Optional suffix", "선택적 접미사");
 		m.put("Optionally add new users to specified default group", "선택적으로 새 사용자를 지정된 기본 그룹에 추가하십시오");
 		m.put("Optionally add newly authenticated user to specified group if membership information is not available", 
 			"선택적으로 인증된 새 사용자를 지정된 그룹에 추가하십시오. 멤버십 정보가 없는 경우");
@@ -4258,6 +4271,10 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Specify a Docker sandbox template image to test against. The image must have shell, Git, Git LFS, Python 3, and tmux installed. See the <a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>template setup guide</a>.", 
 			"테스트할 도커 샌드박스 템플릿 이미지를 지정합니다. 이미지에는 셸, Git, Git LFS, Python 3 및 tmux가 설치되어 있어야 합니다. <a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>템플릿 설정 가이드</a>를 참조하세요.");
 		m.put("Specify a Sandbox Template to Test Against", "테스트할 샌드박스 템플릿을 지정합니다.");
+		m.put("Specify a case-sensitive branch name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"대소문자를 구분하는 브랜치 이름 또는 <a href='${docsite}/appendix/path-wildcard' target='_blank'>경로 와일드카드 패턴</a>을 지정하세요. 경로 세그먼트 내에서 *를 사용하거나, 세그먼트를 넘어 일치시키려면 **를 사용하세요.");
+		m.put("Specify a case-sensitive tag name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"대소문자를 구분하는 태그 이름 또는 <a href='${docsite}/appendix/path-wildcard' target='_blank'>경로 와일드카드 패턴</a>을 지정하세요. 경로 세그먼트 내에서 *를 사용하거나, 세그먼트를 넘어 일치시키려면 **를 사용하세요.");
 		m.put("Specify a custom field of Enum type", "Enum 유형의 사용자 정의 필드를 지정합니다");
 		m.put("Specify a default query to filter/order fixed issues of specified jobs", "지정된 작업의 고정된 이슈를 필터링/정렬하기 위한 기본 쿼리를 지정합니다");
 		m.put("Specify a folder relative to the repository root. Leave empty to upload to the root folder.", 
@@ -4308,7 +4325,6 @@ public class Translation_ko extends TranslationResourceBundle {
 			"사용자 검색을 위한 기본 노드를 지정합니다. 예: <i>cn=Users, dc=example, dc=com</i>");
 		m.put("Specify batch commands to execute under the <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>", 
 			"<a href='${docsite}/concepts#job-workdir' target='_blank'>작업 디렉토리</a>에서 실행할 배치 명령을 지정하세요");
-		m.put("Specify branch name. Use * for wildcard match", "브랜치 이름을 지정하세요. 와일드카드 매칭에는 *를 사용하세요");
 		m.put("Specify branch to commit suggested change", "제안된 변경 사항을 커밋할 브랜치를 지정합니다");
 		m.put("Specify branch to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"작업을 실행할 브랜치를 지정하세요. 브랜치나 태그 중 하나만 지정할 수 있으며, 둘 다 지정할 수 없습니다. 둘 다 지정하지 않으면 기본 브랜치가 사용됩니다.");
@@ -4535,7 +4551,6 @@ public class Translation_ko extends TranslationResourceBundle {
 			"제공된 보고서에서 발견된 문제의 열 값을 계산하는 데 사용되는 탭 너비를 지정하세요.");
 		m.put("Specify tag to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"작업을 실행할 태그를 지정하세요. 브랜치나 태그 중 하나만 지정할 수 있으며, 둘 다 지정할 수 없습니다. 둘 다 지정하지 않으면 기본 브랜치가 사용됩니다.");
-		m.put("Specify tag. Use * for wildcard match", "태그를 지정하세요. 와일드카드 매칭을 위해 *를 사용하세요");
 		m.put("Specify target param for SCP command, for instance <code>user@@host:/app</code>. <b class='text-info'>NOTE:</b> Make sure that scp command is installed on remote host", 
 			"SCP 명령의 대상 매개변수를 지정하십시오. 예를 들어 <code>user@@host:/app</code>. <b class='text-info'>참고:</b> 원격 호스트에 scp 명령이 설치되어 있는지 확인하십시오.");
 		m.put("Specify text to replace matched issue references with, for instance: &lt;br&gt;&lt;em&gt;$1&amp;lt;a href='http://track.example.com/issues/$2'&amp;gt;$2&amp;lt;/a&amp;gt;&lt;/em&gt; &lt;br&gt;Here $1 and $2 represent catpure groups in the example issue pattern (see issue pattern help)", 
@@ -4596,8 +4611,8 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Spent Time:", "소요 시간:");
 		m.put("Spent time / estimated time", "소요 시간 / 예상 시간");
 		m.put("Split", "분할");
-		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
-			"큰 변경 사항을 서로 빌드하는 더 작은 풀 리퀘스트로 나누세요. 각각을 별도로 검토하고 순서대로 병합하세요.");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately, rebase the stack, and merge changes in order.", 
+			"큰 변경 사항을 더 작은 풀 리퀘스트로 나누어 서로 의존하도록 만드세요. 각각을 개별적으로 검토하고, 스택을 리베이스한 후 순서대로 변경 사항을 병합하세요.");
 		m.put("Split view", "분할 보기");
 		m.put("SpotBugs Report", "SpotBugs 보고서");
 		m.put("Squash Source Branch Commits", "소스 브랜치 커밋 병합");
@@ -4615,7 +4630,6 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
 			"스택 병합 및 스택 리베이스가 비활성화되었습니다. 각 풀 리퀘스트를 자체 대상 브랜치로 병합하거나 자동 병합할 수 있습니다.");
 		m.put("Stacked Pull Requests", "스택 풀 리퀘스트");
-		m.put("Stacked pull requests", "스택 풀 리퀘스트");
 		m.put("Stage", "스테이지");
 		m.put("Stage All", "모두 스테이지");
 		m.put("Start At", "시작 시간");
@@ -5058,6 +5072,7 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("Trivy Rootfs Scanner", "Trivy Rootfs 스캐너");
 		m.put("Try EE", "EE 체험하기");
 		m.put("Try Enterprise Edition", "엔터프라이즈 에디션 체험하기");
+		m.put("Try free for 30 days", "30일 동안 무료로 사용해보세요");
 		m.put("Twitch", "Twitch");
 		m.put("Two Factor Authentication", "이중 인증");
 		m.put("Two-factor Authentication", "이중 인증");
@@ -5787,17 +5802,6 @@ public class Translation_ko extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("Create From", "생성 기준");
-		m.put("Create Issue Branch", "이슈 브랜치 생성");
-		m.put("Create Issue Branch First", "먼저 이슈 브랜치 생성");
-		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
-			"작업공간을 생성하려면 이슈 브랜치가 필요하지만, 이를 생성할 권한이 없습니다.");
-		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
-			"빌드를 트리거한 이슈에서 브랜치 이름을 생성합니다. Lite 모델이 <i>관리 / AI 설정</i>에서\n구성된 경우, 간결한 영어 접미사를 생성합니다.\n그렇지 않으면 이슈 제목이 직접 정규화됩니다.");
-		m.put("Generate from triggering issue", "트리거된 이슈에서 생성");
-		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
-			"잘못된 브랜치 접미사입니다. 공백이나 슬래시 없이 fix-login-error와 같은 이름을 사용하세요.");
-		m.put("Optional suffix", "선택적 접미사");
 	}
 		
 	@Override

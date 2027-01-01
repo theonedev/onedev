@@ -1083,7 +1083,10 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Create Child Project", "Crea Progetto Figlio");
 		m.put("Create Child Projects", "Crea Progetti Figli");
 		m.put("Create Dependency Dashboard Issue", "Crea Problema del Cruscotto delle Dipendenze");
+		m.put("Create From", "Crea Da");
 		m.put("Create Issue", "Crea Problema");
+		m.put("Create Issue Branch", "Crea Branch per Problema");
+		m.put("Create Issue Branch First", "Crea Prima il Branch per Problema");
 		m.put("Create Iteration", "Crea Iterazione");
 		m.put("Create Merge Commit", "Crea Commit di Merge");
 		m.put("Create Merge Commit If Necessary", "Crea Commit di Merge Se Necessario");
@@ -1144,6 +1147,8 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Created At", "Creato il");
 		m.put("Created Before", "Creato Prima");
 		m.put("Created By", "Creato Da");
+		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
+			"Creare uno spazio di lavoro richiede un branch per problema, ma non hai il permesso di crearne uno.");
 		m.put("Creation of this branch is prohibited per branch protection rule", "La creazione di questo branch è vietata secondo la regola di protezione del branch");
 		m.put("Critical", "Critico");
 		m.put("Critical Severity", "Gravità Critica");
@@ -1565,6 +1570,7 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "Inserisci l'ID del modello decisionale del provider, come jev-latest o clef");
 		m.put("Enter your details to create your account", "Inserisci i tuoi dati per creare il tuo account");
 		m.put("Enter your user name or email to reset password", "Inserisci il tuo nome utente o email per reimpostare la password");
+		m.put("Enterprise", "Enterprise");
 		m.put("Entire stack", "Intero stack");
 		m.put("Entire subtree", "Intero sottoalbero");
 		m.put("Entitle to All Users and Projects", "Concedi a Tutti gli Utenti e Progetti");
@@ -1844,6 +1850,9 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Generate", "Genera");
 		m.put("Generate New", "Genera Nuovo");
 		m.put("Generate Token", "Genera Token");
+		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
+			"Genera un nome di branch dal problema che ha attivato la build. Se è configurato un Modello Lite\nsotto <i>Amministrazione / Impostazioni AI</i>, genererà un suffisso conciso in inglese.\nAltrimenti, il titolo del problema sarà normalizzato direttamente.");
+		m.put("Generate from triggering issue", "Genera dal problema attivante");
 		m.put("Generate title and description based on branch name and commit messages.\nIt is highly recommended to configure AI model in <i>Administration / AI Settings</i>\nto generate good title and description", 
 			"Genera titolo e descrizione basati sul nome del branch e sui messaggi di commit.\nÈ altamente raccomandato configurare il modello AI in <i>Amministrazione / Impostazioni AI</i>\nper generare un buon titolo e descrizione");
 		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "I token generati vengono mostrati solo una volta. Salva il token prima di chiudere questo pannello.");
@@ -2113,6 +2122,8 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Invalid PCRE syntax", "Sintassi PCRE non valida");
 		m.put("Invalid Pull Request Stack", "Stack di pull request non valido");
 		m.put("Invalid access token", "Token di accesso non valido");
+		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
+			"Suffisso del branch non valido. Usa un nome senza spazi o barre, come fix-login-error");
 		m.put("Invalid build number: {0}", "Numero di build non valido: {0}");
 		m.put("Invalid credentials", "Credenziali non valide");
 		m.put("Invalid date range, expecting \"yyyy-MM-dd to yyyy-MM-dd\"", "Intervallo di date non valido, previsto \"yyyy-MM-dd to yyyy-MM-dd\"");
@@ -2336,6 +2347,7 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Last unresolved by {0}", "Ultima non risoluzione da parte di {0}");
 		m.put("Latest Build of Specified Job", "Ultima Build del Job Specificato");
 		m.put("Leaf Projects", "Progetti Foglia");
+		m.put("Learn more", "Scopri di più");
 		m.put("Least branch coverage", "Copertura Minima della Branch");
 		m.put("Least line coverage", "Copertura Minima delle Linee");
 		m.put("Leave a comment", "Lascia un commento");
@@ -2855,6 +2867,7 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Optional instructions that define how the AI user should behave", "Istruzioni opzionali che definiscono come l'utente AI dovrebbe comportarsi");
 		m.put("Optional registry logins for steps and services that use container images inside the sandbox. These logins are not used to pull the sandbox template image. Logins specified in a step or service override these for the same registry. For built-in registry, use <code>@server_url@</code> for registry url, <code>@job_token@</code> for user name, and access token for password.", 
 			"Accessi al registro opzionali per i passaggi e i servizi che utilizzano immagini di container all'interno della sandbox. Questi accessi non vengono utilizzati per scaricare l'immagine del template sandbox. Gli accessi specificati in un passaggio o servizio sovrascrivono questi per lo stesso registro. Per il registro integrato, utilizza <code>@server_url@</code> come URL del registro, <code>@job_token@</code> come nome utente e il token di accesso come password.");
+		m.put("Optional suffix", "Suffisso opzionale");
 		m.put("Optionally add new users to specified default group", "Aggiungi opzionalmente nuovi utenti al gruppo predefinito specificato");
 		m.put("Optionally add newly authenticated user to specified group if membership information is not available", 
 			"Aggiungi opzionalmente il nuovo utente autenticato al gruppo specificato se le informazioni di appartenenza non sono disponibili");
@@ -4258,6 +4271,10 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Specify a Docker sandbox template image to test against. The image must have shell, Git, Git LFS, Python 3, and tmux installed. See the <a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>template setup guide</a>.", 
 			"Specifica un'immagine template sandbox Docker da testare. L'immagine deve avere shell, Git, Git LFS, Python 3 e tmux installati. Consulta la <a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>guida alla configurazione del template</a>.");
 		m.put("Specify a Sandbox Template to Test Against", "Specifica un Template Sandbox da Testare");
+		m.put("Specify a case-sensitive branch name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"Specifica un nome di branch sensibile alle maiuscole o un <a href='${docsite}/appendix/path-wildcard' target='_blank'>modello di caratteri jolly per il percorso</a>. Usa * all'interno di un segmento di percorso o ** per corrispondere tra segmenti.");
+		m.put("Specify a case-sensitive tag name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"Specifica un nome di tag sensibile alle maiuscole o un <a href='${docsite}/appendix/path-wildcard' target='_blank'>modello di caratteri jolly per il percorso</a>. Usa * all'interno di un segmento di percorso o ** per corrispondere tra segmenti.");
 		m.put("Specify a custom field of Enum type", "Specifica un campo personalizzato di tipo Enum");
 		m.put("Specify a default query to filter/order fixed issues of specified jobs", "Specifica una query predefinita per filtrare/ordinare i problemi risolti dei lavori specificati");
 		m.put("Specify a folder relative to the repository root. Leave empty to upload to the root folder.", 
@@ -4308,7 +4325,6 @@ public class Translation_it extends TranslationResourceBundle {
 			"Specifica i nodi base per la ricerca degli utenti. Ad esempio: <i>cn=Users, dc=example, dc=com</i>");
 		m.put("Specify batch commands to execute under the <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>", 
 			"Specifica i comandi batch da eseguire nella <a href='${docsite}/concepts#job-workdir' target='_blank'>directory di lavoro del job</a>");
-		m.put("Specify branch name. Use * for wildcard match", "Specifica il nome del branch. Usa * per la corrispondenza con caratteri jolly");
 		m.put("Specify branch to commit suggested change", "Specifica il branch per il commit della modifica suggerita");
 		m.put("Specify branch to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"Specifica il branch su cui eseguire il lavoro. Può essere specificato un branch o un tag, ma non entrambi. Il branch predefinito verrà utilizzato se entrambi non sono specificati");
@@ -4535,7 +4551,6 @@ public class Translation_it extends TranslationResourceBundle {
 			"Specifica la larghezza della tabulazione utilizzata per calcolare il valore della colonna dei problemi trovati nel report fornito");
 		m.put("Specify tag to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"Specifica il tag su cui eseguire il lavoro. Può essere specificato un branch o un tag, ma non entrambi. Il branch predefinito verrà utilizzato se entrambi non sono specificati");
-		m.put("Specify tag. Use * for wildcard match", "Specifica il tag. Usa * per il match dei caratteri jolly");
 		m.put("Specify target param for SCP command, for instance <code>user@@host:/app</code>. <b class='text-info'>NOTE:</b> Make sure that scp command is installed on remote host", 
 			"Specifica il parametro target per il comando SCP, ad esempio <code>user@@host:/app</code>. <b class='text-info'>NOTA:</b> Assicurati che il comando scp sia installato sull'host remoto");
 		m.put("Specify text to replace matched issue references with, for instance: &lt;br&gt;&lt;em&gt;$1&amp;lt;a href='http://track.example.com/issues/$2'&amp;gt;$2&amp;lt;/a&amp;gt;&lt;/em&gt; &lt;br&gt;Here $1 and $2 represent catpure groups in the example issue pattern (see issue pattern help)", 
@@ -4596,8 +4611,8 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Spent Time:", "Tempo Trascorso:");
 		m.put("Spent time / estimated time", "Tempo trascorso / tempo stimato");
 		m.put("Split", "Dividi");
-		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
-			"Dividi una modifica grande in pull request più piccole che si basano l'una sull'altra. Revisiona ciascuna separatamente e uniscile in ordine.");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately, rebase the stack, and merge changes in order.", 
+			"Dividi una modifica grande in pull request più piccole che si basano l'una sull'altra. Revisiona ciascuna separatamente, esegui il rebase dello stack e unisci le modifiche in ordine.");
 		m.put("Split view", "Vista divisa");
 		m.put("SpotBugs Report", "Rapporto SpotBugs");
 		m.put("Squash Source Branch Commits", "Squash Commit del Branch Sorgente");
@@ -4615,7 +4630,6 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
 			"La fusione dello stack e il rebase dello stack sono disabilitati. Puoi unire o unire automaticamente ogni pull request nel proprio branch di destinazione.");
 		m.put("Stacked Pull Requests", "Pull Request Impilate");
-		m.put("Stacked pull requests", "Pull request impilate");
 		m.put("Stage", "Stage");
 		m.put("Stage All", "Stage Tutto");
 		m.put("Start At", "Inizia a");
@@ -5058,6 +5072,7 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("Trivy Rootfs Scanner", "Scanner Rootfs Trivy");
 		m.put("Try EE", "Prova EE");
 		m.put("Try Enterprise Edition", "Prova Enterprise Edition");
+		m.put("Try free for 30 days", "Prova gratis per 30 giorni");
 		m.put("Twitch", "Twitch");
 		m.put("Two Factor Authentication", "Autenticazione a Due Fattori");
 		m.put("Two-factor Authentication", "Autenticazione a due fattori");
@@ -5787,17 +5802,6 @@ public class Translation_it extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("Create From", "Crea Da");
-		m.put("Create Issue Branch", "Crea Branch per Problema");
-		m.put("Create Issue Branch First", "Crea Prima il Branch per Problema");
-		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
-			"Creare uno spazio di lavoro richiede un branch per problema, ma non hai il permesso di crearne uno.");
-		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
-			"Genera un nome di branch dal problema che ha attivato la build. Se è configurato un Modello Lite\nsotto <i>Amministrazione / Impostazioni AI</i>, genererà un suffisso conciso in inglese.\nAltrimenti, il titolo del problema sarà normalizzato direttamente.");
-		m.put("Generate from triggering issue", "Genera dal problema attivante");
-		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
-			"Suffisso del branch non valido. Usa un nome senza spazi o barre, come fix-login-error");
-		m.put("Optional suffix", "Suffisso opzionale");
 	}
 		
 	@Override

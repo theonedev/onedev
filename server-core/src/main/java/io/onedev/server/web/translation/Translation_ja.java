@@ -1083,7 +1083,10 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Create Child Project", "子プロジェクトを作成");
 		m.put("Create Child Projects", "子プロジェクトを作成");
 		m.put("Create Dependency Dashboard Issue", "依存関係ダッシュボードの課題を作成する");
+		m.put("Create From", "作成元");
 		m.put("Create Issue", "課題を作成");
+		m.put("Create Issue Branch", "課題ブランチを作成");
+		m.put("Create Issue Branch First", "最初に課題ブランチを作成");
 		m.put("Create Iteration", "イテレーションを作成");
 		m.put("Create Merge Commit", "マージコミットを作成");
 		m.put("Create Merge Commit If Necessary", "必要に応じてマージコミットを作成");
@@ -1144,6 +1147,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Created At", "作成日時");
 		m.put("Created Before", "前に作成");
 		m.put("Created By", "作成者");
+		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
+			"ワークスペースを作成するには課題ブランチが必要ですが、作成する権限がありません。");
 		m.put("Creation of this branch is prohibited per branch protection rule", "ブランチ保護ルールによりこのブランチの作成は禁止されています");
 		m.put("Critical", "重大");
 		m.put("Critical Severity", "重大な深刻度");
@@ -1565,6 +1570,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Enter the provider's decision model ID, such as jev-latest or clef", "プロバイダーの意思決定モデルIDを入力してください（例: jev-latest または clef）");
 		m.put("Enter your details to create your account", "アカウントを作成するために詳細を入力してください");
 		m.put("Enter your user name or email to reset password", "パスワードをリセットするには、ユーザー名またはメールを入力してください");
+		m.put("Enterprise", "エンタープライズ");
 		m.put("Entire stack", "スタック全体");
 		m.put("Entire subtree", "サブツリー全体");
 		m.put("Entitle to All Users and Projects", "すべてのユーザーとプロジェクトに権限を付与");
@@ -1844,6 +1850,9 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Generate", "生成");
 		m.put("Generate New", "新規生成");
 		m.put("Generate Token", "トークンを生成");
+		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
+			"ビルドをトリガーした課題からブランチ名を生成します。Lite Model が <i>管理 / AI 設定</i>で設定されている場合\n簡潔な英語のサフィックスを生成します。\nそれ以外の場合、課題タイトルが直接正規化されます。");
+		m.put("Generate from triggering issue", "トリガーされた課題から生成");
 		m.put("Generate title and description based on branch name and commit messages.\nIt is highly recommended to configure AI model in <i>Administration / AI Settings</i>\nto generate good title and description", 
 			"ブランチ名とコミットメッセージに基づいてタイトルと説明を生成します。\n良いタイトルと説明を生成するために、<i>管理 / AI設定</i>でAIモデルを設定することを強くお勧めします");
 		m.put("Generated tokens are shown only once. Save the token before closing this panel.", "生成されたトークンは一度だけ表示されます。このパネルを閉じる前にトークンを保存してください。");
@@ -2113,6 +2122,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Invalid PCRE syntax", "無効なPCRE構文");
 		m.put("Invalid Pull Request Stack", "無効なプルリクエストスタック");
 		m.put("Invalid access token", "無効なアクセス トークン");
+		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
+			"無効なブランチサフィックスです。スペースやスラッシュを含まない名前を使用してください（例: fix-login-error）。");
 		m.put("Invalid build number: {0}", "無効なビルド番号: {0}");
 		m.put("Invalid credentials", "無効な資格情報");
 		m.put("Invalid date range, expecting \"yyyy-MM-dd to yyyy-MM-dd\"", "無効な日付範囲、\"yyyy-MM-dd to yyyy-MM-dd\"を期待しています");
@@ -2336,6 +2347,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Last unresolved by {0}", "最後に未解決にしたのは {0}");
 		m.put("Latest Build of Specified Job", "指定されたジョブの最新ビルド");
 		m.put("Leaf Projects", "リーフプロジェクト");
+		m.put("Learn more", "詳細を見る");
 		m.put("Least branch coverage", "最小ブランチカバレッジ");
 		m.put("Least line coverage", "最小ラインカバレッジ");
 		m.put("Leave a comment", "コメントを残す");
@@ -2855,6 +2867,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Optional instructions that define how the AI user should behave", "AIユーザーがどのように動作すべきかを定義するオプションの指示");
 		m.put("Optional registry logins for steps and services that use container images inside the sandbox. These logins are not used to pull the sandbox template image. Logins specified in a step or service override these for the same registry. For built-in registry, use <code>@server_url@</code> for registry url, <code>@job_token@</code> for user name, and access token for password.", 
 			"サンドボックス内でコンテナイメージを使用するステップやサービスのためのオプションのレジストリログイン。これらのログインはサンドボックステンプレートイメージをプルするためには使用されません。ステップやサービスで指定されたログインは、同じレジストリに対してこれらを上書きします。組み込みレジストリの場合、レジストリURLには<code>@server_url@</code>、ユーザー名には<code>@job_token@</code>、パスワードにはアクセストークンを使用してください。");
+		m.put("Optional suffix", "オプションのサフィックス");
 		m.put("Optionally add new users to specified default group", "新しいユーザーを指定されたデフォルトグループに任意で追加");
 		m.put("Optionally add newly authenticated user to specified group if membership information is not available", 
 			"認証された新しいユーザーを、メンバーシップ情報が利用できない場合に指定されたグループに任意で追加");
@@ -4258,6 +4271,10 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Specify a Docker sandbox template image to test against. The image must have shell, Git, Git LFS, Python 3, and tmux installed. See the <a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>template setup guide</a>.", 
 			"テスト対象のDockerサンドボックステンプレートイメージを指定します。このイメージにはシェル、Git、Git LFS、Python 3、およびtmuxがインストールされている必要があります。<a href='${docsite}/tutorials/workspace/build-sandbox-template' target='_blank'>テンプレートセットアップガイド</a>を参照してください。");
 		m.put("Specify a Sandbox Template to Test Against", "テスト対象のサンドボックステンプレートを指定します");
+		m.put("Specify a case-sensitive branch name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"大文字と小文字を区別するブランチ名または<a href='${docsite}/appendix/path-wildcard' target='_blank'>パスワイルドカードパターン</a>を指定してください。パスセグメント内で * を使用するか、セグメントをまたぐ場合は ** を使用してください。");
+		m.put("Specify a case-sensitive tag name or <a href='${docsite}/appendix/path-wildcard' target='_blank'>path wildcard pattern</a>. Use * within a path segment or ** to match across segments.", 
+			"大文字と小文字を区別するタグ名または<a href='${docsite}/appendix/path-wildcard' target='_blank'>パスワイルドカードパターン</a>を指定してください。パスセグメント内で * を使用するか、セグメントをまたぐ場合は ** を使用してください。");
 		m.put("Specify a custom field of Enum type", "Enum 型のカスタムフィールドを指定します");
 		m.put("Specify a default query to filter/order fixed issues of specified jobs", "指定されたジョブの修正済み課題をフィルタリング/並べ替えるためのデフォルトクエリを指定します");
 		m.put("Specify a folder relative to the repository root. Leave empty to upload to the root folder.", 
@@ -4308,7 +4325,6 @@ public class Translation_ja extends TranslationResourceBundle {
 			"ユーザー検索のベースノードを指定します。例: <i>cn=Users, dc=example, dc=com</i>");
 		m.put("Specify batch commands to execute under the <a href='${docsite}/concepts#job-workdir' target='_blank'>job working directory</a>", 
 			"<a href='${docsite}/concepts#job-workdir' target='_blank'>ジョブ作業ディレクトリ</a>で実行するバッチコマンドを指定してください");
-		m.put("Specify branch name. Use * for wildcard match", "ブランチ名を指定してください。ワイルドカードマッチには * を使用してください");
 		m.put("Specify branch to commit suggested change", "提案された変更をコミットするブランチを指定します");
 		m.put("Specify branch to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"ジョブを実行するブランチを指定します。ブランチまたはタグのいずれかを指定できますが、両方は指定できません。両方が指定されていない場合はデフォルトのブランチが使用されます。");
@@ -4535,7 +4551,6 @@ public class Translation_ja extends TranslationResourceBundle {
 			"提供されたレポート内の問題の列値を計算するために使用されるタブ幅を指定してください。");
 		m.put("Specify tag to run the job against. Either branch or tag can be specified, but not both. Default branch will be used if both not specified", 
 			"ジョブを実行するタグを指定します。ブランチまたはタグのいずれかを指定できますが、両方は指定できません。両方が指定されていない場合はデフォルトのブランチが使用されます。");
-		m.put("Specify tag. Use * for wildcard match", "タグを指定してください。ワイルドカードマッチには * を使用します");
 		m.put("Specify target param for SCP command, for instance <code>user@@host:/app</code>. <b class='text-info'>NOTE:</b> Make sure that scp command is installed on remote host", 
 			"SCPコマンドのターゲットパラメータを指定してください。例: <code>user@@host:/app</code>。<b class='text-info'>注意:</b> リモートホストにscpコマンドがインストールされていることを確認してください。");
 		m.put("Specify text to replace matched issue references with, for instance: &lt;br&gt;&lt;em&gt;$1&amp;lt;a href='http://track.example.com/issues/$2'&amp;gt;$2&amp;lt;/a&amp;gt;&lt;/em&gt; &lt;br&gt;Here $1 and $2 represent catpure groups in the example issue pattern (see issue pattern help)", 
@@ -4596,8 +4611,8 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Spent Time:", "消費時間:");
 		m.put("Spent time / estimated time", "消費時間 / 推定時間");
 		m.put("Split", "分割");
-		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately and merge them in order.", 
-			"大きな変更を、互いに依存する小さなプルリクエストに分割します。それぞれを個別にレビューし、順番にマージします。");
+		m.put("Split a large change into smaller pull requests that build on each other. Review each one separately, rebase the stack, and merge changes in order.", 
+			"大きな変更を小さなプルリクエストに分割し、それぞれが互いに基づくようにします。それぞれを個別にレビューし、スタックをリベースして、順番に変更をマージしてください。");
 		m.put("Split view", "分割ビュー");
 		m.put("SpotBugs Report", "SpotBugsレポート");
 		m.put("Squash Source Branch Commits", "ソースブランチのコミットをスカッシュ");
@@ -4615,7 +4630,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Stack merge and stack rebase are disabled. You can merge or auto-merge each pull request into its own target branch.", 
 			"スタックマージとスタックリベースは無効です。各プルリクエストをそのターゲットブランチにマージまたは自動マージできます。");
 		m.put("Stacked Pull Requests", "スタックされたプルリクエスト");
-		m.put("Stacked pull requests", "スタックされたプルリクエスト");
 		m.put("Stage", "ステージ");
 		m.put("Stage All", "すべてステージ");
 		m.put("Start At", "開始時刻");
@@ -5058,6 +5072,7 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("Trivy Rootfs Scanner", "Trivy Rootfsスキャナー");
 		m.put("Try EE", "EEを試す");
 		m.put("Try Enterprise Edition", "エンタープライズ版を試す");
+		m.put("Try free for 30 days", "30日間無料でお試しください");
 		m.put("Twitch", "Twitch");
 		m.put("Two Factor Authentication", "二要素認証");
 		m.put("Two-factor Authentication", "二要素認証");
@@ -5787,17 +5802,6 @@ public class Translation_ja extends TranslationResourceBundle {
 		m.put("{jakarta.validation.constraints.NotEmpty.message}", "{jakarta.validation.constraints.NotEmpty.message}");
 		m.put("{jakarta.validation.constraints.NotNull.message}", "{jakarta.validation.constraints.NotNull.message}");
 		m.put("{jakarta.validation.constraints.Size.message}", "{jakarta.validation.constraints.Size.message}");
-		m.put("Create From", "作成元");
-		m.put("Create Issue Branch", "課題ブランチを作成");
-		m.put("Create Issue Branch First", "最初に課題ブランチを作成");
-		m.put("Creating a workspace requires an issue branch, but you do not have permission to create one.", 
-			"ワークスペースを作成するには課題ブランチが必要ですが、作成する権限がありません。");
-		m.put("Generate a branch name from the issue that triggered the build. If a Lite Model is configured\nunder <i>Administration / AI Settings</i>, it will generate a concise English suffix.\nOtherwise, the issue title will be normalized directly.", 
-			"ビルドをトリガーした課題からブランチ名を生成します。Lite Model が <i>管理 / AI 設定</i>で設定されている場合\n簡潔な英語のサフィックスを生成します。\nそれ以外の場合、課題タイトルが直接正規化されます。");
-		m.put("Generate from triggering issue", "トリガーされた課題から生成");
-		m.put("Invalid branch suffix. Use a name without spaces or slashes, such as fix-login-error", 
-			"無効なブランチサフィックスです。スペースやスラッシュを含まない名前を使用してください（例: fix-login-error）。");
-		m.put("Optional suffix", "オプションのサフィックス");
 	}
 		
 	@Override
