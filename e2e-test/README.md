@@ -60,6 +60,19 @@ E2E_SKIP_WEBSERVER=1 E2E_BASE_URL=https://onedev.example.com npm test
 For local debugging, `npm run test:headed` opens the browser and
 `npm run test:ui` starts Playwright's interactive test runner.
 
+## Enterprise features
+
+Specs that require a subscription import `test`, `expect` and `admin` from
+`tests/subscription-fixtures.js`. The fixture checks the subscription once per
+worker and reuses an active subscription. If none is active, both local and CI
+runs automatically request a first trial from `onedev.io` and install it through
+Subscription Management. Use a dedicated test instance, as the trial stays
+active after the run. If the installation is ineligible or activation fails,
+the enterprise specs fail.
+
+Set `E2E_REQUEST_TRIAL=0` to skip enterprise specs when no subscription is
+active. Other specs use `tests/fixtures.js` and never request a trial.
+
 ## Test layout
 
 | Directory | Coverage |
@@ -67,7 +80,7 @@ For local debugging, `npm run test:headed` opens the browser and
 | `tests/authentication/` | Login redirects, OAuth and OpenID Connect, personal access tokens, and SSH cloning |
 | `tests/code/` | Source viewing, highlighting, diffs, and inline comments |
 | `tests/issues/` | Issue access, fields, Mermaid rendering, and decision models |
-| `tests/pull-requests/` | Creation messages, branch and file reviews, review groups, and required builds |
+| `tests/pull-requests/` | Creation messages, branch and file reviews, review groups, required builds, and stacked pull requests |
 | `tests/select2/` | Selection, tagging, and dropdown behavior |
 | `tests/websockets/` | Partial page updates and their coordination with Ajax |
 
@@ -77,6 +90,19 @@ Run a suite by passing its directory to Playwright from `e2e-test`.
 ```bash
 npm test -- tests/pull-requests
 ```
+
+## Stacked pull requests
+
+Run the [enterprise](#enterprise-features) stack specs from `e2e-test`.
+
+```bash
+npm test -- tests/pull-requests/stack-
+```
+
+The specs create linear and branched stacks in disposable projects. They cover
+navigation, merging a selected path, rebasing all branches with and without
+conflicts, and blocking a child until its parent is approved. Merge and rebase
+checks include commit ancestry, file contents, PR status and target branches.
 
 ## Product branding
 
