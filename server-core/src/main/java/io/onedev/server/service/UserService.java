@@ -37,6 +37,21 @@ public interface UserService extends EntityService<User> {
 
 	boolean consumeRecoveryCode(User user, String code);
 
+	/** Lock and refresh the user within the caller's transaction. */
+	void lockForUpdate(User user);
+
+	record PasswordReset(String emailAddress, String code) {}
+
+	/**
+	 * Pass null for administrator-initiated password setup. Ineligible accounts
+	 * raise an exception for administrators and return null for public requests.
+	 * Both flows return null if no verified recipient is available.
+	 */
+	@Nullable
+	PasswordReset issuePasswordReset(User user, @Nullable String loginNameOrEmail);
+
+	boolean resetPassword(String code, String encryptedPassword);
+
 	void replicate(User user);
 
 	void delete(User user);

@@ -1,18 +1,8 @@
 package io.onedev.server.service.impl;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.stream.Collectors;
-
-import jakarta.inject.Inject;
-import jakarta.inject.Singleton;
-
-import org.eclipse.jgit.lib.PersonIdent;
-
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Lists;
 import com.hazelcast.core.HazelcastInstance;
-
 import io.onedev.commons.utils.StringUtils;
 import io.onedev.server.cluster.ClusterService;
 import io.onedev.server.event.Listen;
@@ -33,6 +23,14 @@ import io.onedev.server.service.SettingService;
 import io.onedev.server.service.UserService;
 import io.onedev.server.util.facade.EmailAddressCache;
 import io.onedev.server.util.facade.EmailAddressFacade;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import org.eclipse.jgit.lib.PersonIdent;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Singleton
 public class DefaultEmailAddressService extends BaseEntityService<EmailAddress> implements EmailAddressService {
@@ -64,6 +62,7 @@ public class DefaultEmailAddressService extends BaseEntityService<EmailAddress> 
 		
 		// Use replicated map, otherwise it will be slow to display many user avatars
 		// (in issue list for instance) which will call findPrimaryFacade many times
+        assert hazelcastInstance != null;
         cache = new EmailAddressCache(hazelcastInstance.getReplicatedMap("emailAddressCache"));
 		for (EmailAddress address: query())
 			cache.put(address.getId(), address.getFacade());
@@ -102,13 +101,17 @@ public class DefaultEmailAddressService extends BaseEntityService<EmailAddress> 
     @Transactional
 	@Override
 	public void setAsPrimary(EmailAddress emailAddress) {
-    	for (EmailAddress each: emailAddress.getOwner().getEmailAddresses()) {
-    		each.setPrimary(false);
-    		dao.persist(each);
-    	}
-    	emailAddress.setPrimary(true);
-		emailAddress.getOwner().cachePrimaryEmailAddress(emailAddress);
-    	dao.persist(emailAddress);
+		var user = emailAddress.getOwner();
+		userService.lockForUpdate(user);
+		if (!emailAddress.isPrimary())
+			user.setPasswordResetCode(null);
+		for (EmailAddress each: user.getEmailAddresses()) {
+			each.setPrimary(false);
+			dao.persist(each);
+		}
+		emailAddress.setPrimary(true);
+		user.cachePrimaryEmailAddress(emailAddress);
+		dao.persist(emailAddress);
 	}
 
     @Transactional
@@ -117,8 +120,10 @@ public class DefaultEmailAddressService extends BaseEntityService<EmailAddress> 
 		if (emailAddress.isPrimary())
 			throw new NotAcceptableException("Cannot delete primary email address");
 
-		super.delete(emailAddress);
 		User user = emailAddress.getOwner();
+		userService.lockForUpdate(user);
+		user.setPasswordResetCode(null);
+		super.delete(emailAddress);
 		user.getEmailAddresses().remove(emailAddress);
 	}
 
@@ -161,7 +166,7 @@ public class DefaultEmailAddressService extends BaseEntityService<EmailAddress> 
     		transactionService.runAfterCommit(() -> {
 				for (var id: cache.entrySet().stream()
 						.filter(it->it.getValue().getOwnerId().equals(ownerId))
-						.map(it->it.getKey())
+						.map(Map.Entry::getKey)
 						.collect(Collectors.toSet())) {
 					cache.remove(id);
 				}
@@ -199,7 +204,7 @@ public class DefaultEmailAddressService extends BaseEntityService<EmailAddress> 
 		var htmlBody = EmailTemplates.evalTemplate(true, template, bindings);
 		var textBody = EmailTemplates.evalTemplate(false, template, bindings);
 		
-		mailService.sendMail(Arrays.asList(emailAddress.getValue()),
+		mailService.sendMail(Collections.singletonList(emailAddress.getValue()),
 				Lists.newArrayList(), Lists.newArrayList(), 
 				"[Email Verification] Please Verify Your Email Address", 
 				htmlBody, textBody, null, null, null);

@@ -14,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.lang3.RandomStringUtils;
 import org.jspecify.annotations.Nullable;
 
 import org.apache.wicket.Component;
@@ -256,6 +255,7 @@ public abstract class UserProfilePanel extends GenericPanel<User> {
 			var noVerifiedPrimaryEmailAddressMessage = _T("No verified primary email address");
 			var mailServiceNotConfiguredMessage = _T("Unable to notify user as mail service is not configured");
 			var mailSubject = _T("[Reset Password] Please Reset Your ${productName} Password");
+			var userId = user.getId();
 			form.add(new TaskButton("tellUserToResetPassword") {
 
 				@Override
@@ -264,23 +264,20 @@ public abstract class UserProfilePanel extends GenericPanel<User> {
 					return sessionService.call(() -> {
 						SettingService settingService = OneDev.getInstance(SettingService.class);
 						if (settingService.getMailConnector() != null) {
-                            var user = getUser();
-							if (user.getPrimaryEmailAddress() != null && user.getPrimaryEmailAddress().isVerified()) {
-								String passwordResetCode = RandomStringUtils.secure().nextAlphanumeric(40);
-								user.setPasswordResetCode(passwordResetCode);
-								getUserService().update(user, null);
-
+							var user = getUserService().load(userId);
+							var reset = getUserService().issuePasswordReset(user, null);
+							if (reset != null) {
 								MailService mailService = OneDev.getInstance(MailService.class);
 
 								Map<String, Object> bindings = new HashMap<>();
-								bindings.put("passwordResetUrl", settingService.getSystemSetting().getServerUrl() + "/~reset-password/" + passwordResetCode);
+								bindings.put("passwordResetUrl", settingService.getSystemSetting().getServerUrl() + "/~reset-password/" + reset.code());
 								bindings.put("user", user);
 
 								var template = settingService.getEmailTemplates().getPasswordReset();
 								var htmlBody = EmailTemplates.evalTemplate(true, template, bindings);
 								var textBody = EmailTemplates.evalTemplate(false, template, bindings);
 
-								mailService.sendMail(Arrays.asList(user.getPrimaryEmailAddress().getValue()),
+								mailService.sendMail(Arrays.asList(reset.emailAddress()),
 										Lists.newArrayList(), Lists.newArrayList(),
 										mailSubject,
 										htmlBody, textBody, null, null, null);

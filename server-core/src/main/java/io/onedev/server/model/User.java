@@ -12,10 +12,13 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -102,6 +105,8 @@ public class User extends AbstractEntity implements AuthenticationInfo {
 	public static final String PROP_NOTIFY_OWN_EVENTS = "notifyOwnEvents";
 
 	public static final String PROP_PASSWORD = "password";
+
+	private static final Duration PASSWORD_RESET_CODE_LIFETIME = Duration.ofHours(1);
 	
 	private static ThreadLocal<Stack<User>> stack = ThreadLocal.withInitial(() -> new Stack<>());
 	
@@ -113,7 +118,11 @@ public class User extends AbstractEntity implements AuthenticationInfo {
 	@Column(unique=true, nullable=false)
     private String name;
 	
+	@JsonIgnore
 	private String passwordResetCode;
+
+	@JsonIgnore
+	private Date passwordResetCodeExpireDate;
 
     @Column(length=1024)
     @JsonIgnore
@@ -675,22 +684,20 @@ public class User extends AbstractEntity implements AuthenticationInfo {
 		return password;
 	}
 
-    /**
-     * Set password of this user. 
-     * 
-     * @param password
-     * 			password to set
-     */
-    public void setPassword(@Nullable String password) {
-    	this.password = password;
-    }
-
-	public String getPasswordResetCode() {
-		return passwordResetCode;
+	public void setPassword(@Nullable String password) {
+		this.password = password;
+		setPasswordResetCode(null);
 	}
 
-	public void setPasswordResetCode(String passwordResetCode) {
+	public void setPasswordResetCode(@Nullable String passwordResetCode) {
 		this.passwordResetCode = passwordResetCode;
+		passwordResetCodeExpireDate = passwordResetCode != null
+				? Date.from(Instant.now().plus(PASSWORD_RESET_CODE_LIFETIME)) : null;
+	}
+
+	public boolean isPasswordResetCodeValid(String code) {
+		return code.equals(passwordResetCode) && passwordResetCodeExpireDate != null
+				&& passwordResetCodeExpireDate.after(new Date()) && !disabled && type == Type.ORDINARY;
 	}
     
 	@Editable(order=200)

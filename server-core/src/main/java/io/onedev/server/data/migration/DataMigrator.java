@@ -10071,8 +10071,13 @@ public class DataMigrator {
 				}
 			} else if (file.getName().startsWith("Users.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);
-				for (var user : dom.getRootElement().elements())
+				for (var user : dom.getRootElement().elements()) {
 					user.element("workspaceQuerySubscriptions").detach();
+					// Legacy reset codes have no issue date, so expire them on upgrade.
+					if (user.element("passwordResetCode") != null)
+						user.addElement("passwordResetCodeExpireDate").addAttribute("class", "sql-timestamp")
+								.setText(formatDate(new Date(0)));
+				}
 				dom.writeToFile(file, false);
 			} else if (file.getName().startsWith("WorkspaceQueryPersonalizations.xml")) {
 				var dom = VersionedXmlDoc.fromFile(file);

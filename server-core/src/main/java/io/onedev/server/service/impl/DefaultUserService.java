@@ -49,7 +49,11 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.criteria.*;
+import org.apache.commons.lang3.RandomStringUtils;
+import org.hibernate.dialect.HSQLDialect;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.query.Query;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -450,7 +454,6 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
 			dao.remove(mention);
 
 		user.setPassword(null);
-		user.setPasswordResetCode(null);
 		user.setDisabled(true);
 
 		dao.persist(user);
@@ -503,7 +506,6 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
 			dao.remove(mention);
 
 		user.setPassword(null);
-		user.setPasswordResetCode(null);
 		user.setType(SERVICE);
 
 		dao.persist(user);		
@@ -567,12 +569,71 @@ public class DefaultUserService extends BaseEntityService<User> implements UserS
 			return null;
     }
 
+	@Override
+	public void lockForUpdate(User user) {
+		var session = getSession();
+		var dialect = session.getSessionFactory().unwrap(SessionFactoryImplementor.class).getJdbcServices().getDialect();
+		// HSQLDB MVCC only serializes writes, including an update that preserves the value.
+		if (dialect instanceof HSQLDialect) {
+			session.createMutationQuery("update User set passwordResetCode = passwordResetCode where id = :id")
+					.setParameter("id", user.getId()).executeUpdate();
+		}
+		session.refresh(user, LockModeType.PESSIMISTIC_WRITE);
+	}
+
+	@Transactional
+	@Override
+	public PasswordReset issuePasswordReset(User user, @Nullable String loginNameOrEmail) {
+		lockForUpdate(user);
+		if (loginNameOrEmail == null) {
+			if (user.isDisabled())
+				throw new ExplicitException("Cannot set up a password for a disabled account");
+			if (user.getType() != User.Type.ORDINARY)
+				throw new ExplicitException("Only ordinary accounts can have a password");
+			if (user.getPassword() != null)
+				throw new ExplicitException("This account already has a local password");
+		} else if (user.isDisabled() || user.getType() != User.Type.ORDINARY || user.getPassword() == null) {
+			return null;
+		}
+
+		// Resolve the recipient under the same lock used to revoke links on email changes.
+		boolean byEmail = loginNameOrEmail != null && loginNameOrEmail.contains("@");
+		var query = getSession().createQuery("""
+				select e.value from EmailAddress e
+				where e.owner = :user and e.verificationCode is null and
+				""" + (byEmail ? "e.value = :email" : "e.primary = true"), String.class);
+		query.setParameter("user", user);
+		if (byEmail)
+			query.setParameter("email", loginNameOrEmail.toLowerCase());
+		var recipient = query.uniqueResult();
+		if (recipient == null)
+			return null;
+
+		var code = RandomStringUtils.secure().nextAlphanumeric(40);
+		user.setPasswordResetCode(code);
+		update(user, null);
+		return new PasswordReset(recipient, code);
+	}
+
 	@Sessional
 	@Override
 	public User findByPasswordResetCode(String passwordResetCode) {
-		var criteria = newCriteria();
-		criteria.add(Restrictions.eq("passwordResetCode", passwordResetCode));
-		return find(criteria);
+		var user = find(newCriteria().add(Restrictions.eq("passwordResetCode", passwordResetCode)));
+		return user != null && user.isPasswordResetCodeValid(passwordResetCode) ? user : null;
+	}
+
+	@Transactional
+	@Override
+	public boolean resetPassword(String code, String encryptedPassword) {
+		var user = findByPasswordResetCode(code);
+		if (user == null)
+			return false;
+		lockForUpdate(user);
+		if (!user.isPasswordResetCodeValid(code))
+			return false;
+		user.setPassword(encryptedPassword);
+		update(user, null);
+		return true;
 	}
 	
 	@Override
