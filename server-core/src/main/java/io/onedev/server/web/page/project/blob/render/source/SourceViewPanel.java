@@ -921,7 +921,7 @@ public class SourceViewPanel extends BlobViewPanel implements Positionable, Sear
 				convertToJson(openCommentInfo),
 				convertToJson(markRange),
 				symbolTooltip.getMarkupId(), 
-				context.getBlobIdent().revision, 
+				JavaScriptEscape.escapeJavaScript(context.getBlobIdent().revision),
 				jsonOfBlameInfos, 
 				callback, 
 				blameMessageBehavior.getCallback(),

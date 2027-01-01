@@ -1243,15 +1243,16 @@ onedev.server.markdown = {
 								"  <div class='modal-dialog' style='width: " + (actualImage.width+2) + "px; max-width: 90%;'>" +
 								"    <div class='modal-content' style='border-radius: 0;'>" +
 								"      <div class='modal-body' style='padding: 0;'>" +
-								"        <img src='" + actualImage.src + "' style='width: 100%;'></img>" +
+								"        <img style='width: 100%;'>" +
 								"      </div>" +
 								"    </div>" +
 								"  </div>" +
 								"</div>");
-						$("body").append($modal);
-						$modal.find("img").click(function() {
+						// Set src through the DOM so quotes in a Markdown URL can't inject HTML attributes.
+						$modal.find("img").attr("src", actualImage.src).click(function() {
 							$modal.modal("hide");
 						});
+						$("body").append($modal);
 						$modal.modal('show').on('show.bs.modal', function() {
 						}).on('hidden.bs.modal', function () {
 							$modal.remove();

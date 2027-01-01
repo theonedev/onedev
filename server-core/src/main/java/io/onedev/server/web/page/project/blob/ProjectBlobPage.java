@@ -6,6 +6,7 @@ import static org.apache.wicket.ajax.attributes.CallbackParameter.explicit;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
@@ -229,8 +230,8 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 		String viewPlain = params.get(PARAM_VIEW_PLAIN).toString();
 		state.viewPlain = "true".equals(viewPlain);
 		
-		state.urlBeforeEdit = params.get(PARAM_URL_BEFORE_EDIT).toString();
-		state.urlAfterEdit = params.get(PARAM_URL_AFTER_EDIT).toString();
+		state.urlBeforeEdit = getEditReturnUrl(params.get(PARAM_URL_BEFORE_EDIT).toString());
+		state.urlAfterEdit = getEditReturnUrl(params.get(PARAM_URL_AFTER_EDIT).toString());
 
 		if (state.blobIdent.revision != null)
 			resolvedRevision = getProject().getRevCommit(state.blobIdent.revision, true).copy();
@@ -249,6 +250,22 @@ public class ProjectBlobPage extends ProjectPage implements BlobRenderContext,
 			RequestCycle.get().scheduleRequestHandlerAfterCurrent(
 					new ResourceReferenceRequestHandler(new RawBlobResourceReference(),
 							RawBlobResource.paramsOf(getProject(), getBlobIdent())));
+		}
+	}
+
+	@Nullable
+	private static String getEditReturnUrl(@Nullable String url) {
+		// Cancel and Save redirect to URLs supplied in the query string. Only allow
+		// root-relative paths to prevent script execution and off-site redirects.
+		if (url == null || !url.startsWith("/") || url.startsWith("//"))
+			return null;
+		try {
+			String path = new URI(url).getPath();
+			if (path.startsWith("//") || path.startsWith("/\\"))
+				return null;
+			return url;
+		} catch (URISyntaxException e) {
+			return null;
 		}
 	}
 

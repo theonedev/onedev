@@ -561,8 +561,8 @@ public abstract class BlobTextDiffPanel extends Panel implements ChatToolAware {
 		var jsonOfMark = convertToJson(mark);
 		String script = String.format("onedev.server.blobTextDiff.onDomReady('%s', '%s', '%s', '%s', '%s', '%s', %s, %s, %s, %s, %s, %s, %s, %s);",
 				getMarkupId(), symbolTooltip.getMarkupId(), 
-				change.getOldBlobIdent().revision, 
-				change.getNewBlobIdent().revision,
+				escapeJavaScript(change.getOldBlobIdent().revision),
+				escapeJavaScript(change.getNewBlobIdent().revision),
 				change.getOldBlobIdent().path!=null? escapeJavaScript(change.getOldBlobIdent().path):"",
 				change.getNewBlobIdent().path!=null? escapeJavaScript(change.getNewBlobIdent().path):"",
 				callback, blameMessageBehavior.getCallback(),
