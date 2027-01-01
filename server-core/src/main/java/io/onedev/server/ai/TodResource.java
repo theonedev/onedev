@@ -143,6 +143,8 @@ import io.onedev.server.web.util.MimeUtils;
 @Singleton
 public class TodResource {
 
+    public static final String REF_TOD = "refs/onedev/tod";
+
     @Inject
     private SettingService settingService;
 
@@ -1974,11 +1976,8 @@ public class TodResource {
         var tag = trimToNull((String)data.get("tag"));
         var commitHash = trimToNull((String)data.get("commitHash"));
         if (commitHash != null) {
-            refName = trimToNull((String)data.get("refName"));
-            if (refName == null) {
-                throw new NotAcceptableException("Ref name is required when commit hash is specified");
-            }
-        } else if (branch != null) {            
+            refName = REF_TOD;
+        } else if (branch != null) {
             refName = GitUtils.branch2ref(branch);
         } else if (tag != null) {
             refName = GitUtils.tag2ref(tag);
