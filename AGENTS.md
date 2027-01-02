@@ -91,3 +91,6 @@ do some tasks with the live instance. Make sure to stop it by running
 
 When setting up or accessing the dev server, always use the username `admin`
 and password `admin` unless the user explicitly specifies otherwise.
+
+If a feature requires a subscription, sign in as an administrator and request
+a trial from the subscription management page.
