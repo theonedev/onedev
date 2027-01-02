@@ -5,7 +5,7 @@ async function rebaseAll(page, steps) {
   await page.goto(steps[0].path);
   const tree = await openStack(page);
   await expect(tree.locator('.stack-row').first().getByText('outdated', { exact: true })).toBeVisible();
-  await tree.getByRole('button', { name: 'Rebase entire stack' }).click();
+  await tree.getByRole('link', { name: 'Rebase entire stack' }).click();
   const confirm = page.locator('.confirm form');
   await expect(confirm.locator('ol li')).toHaveText(steps.map(pr => `${pr.sourceBranch} onto ${pr.targetBranch}`));
   await confirm.getByRole('button', { name: 'OK', exact: true }).click();
@@ -29,7 +29,7 @@ test('Rebase all updates every branch in order and clears outdated badges', asyn
   await page.reload();
   const tree = await openStack(page);
   await expect(tree.getByText('outdated', { exact: true })).toHaveCount(0);
-  await expect(tree.getByRole('button', { name: 'Rebase entire stack' })).toBeHidden();
+  await expect(tree.getByRole('link', { name: 'Rebase entire stack' })).toBeHidden();
 });
 
 test('a rebase conflict skips descendants but preserves the parent and rebases a sibling', async ({ page, api, project }) => {

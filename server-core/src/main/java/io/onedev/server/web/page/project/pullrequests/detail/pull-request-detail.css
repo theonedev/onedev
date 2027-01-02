@@ -79,12 +79,9 @@
 .stack-tree .stack-branch, .stack-tree .stack-request {
 	overflow-wrap: anywhere;
 }
-.stack-tree .stack-branch > a, .stack-tree .btn-link {
+.stack-tree .stack-row a:not(.stretched-link) {
 	position: relative;
 	z-index: 2;
-}
-.stack-tree .btn-link {
-	line-height: inherit;
 }
 .stack-rebase-options .dropdown-item:disabled {
 	opacity: 0.5;

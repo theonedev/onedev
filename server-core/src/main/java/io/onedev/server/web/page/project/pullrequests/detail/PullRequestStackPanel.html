@@ -1,8 +1,11 @@
 <wicket:panel>
 	<div class="pull-request-stack card">
-		<div class="card-header flex-nowrap">
+		<div class="card-header">
 			<div class="card-title">
 				<div wicket:id="title" class="text-nowrap"></div>
+			</div>
+			<div class="card-toolbar">
+				<a t:href="nt: ${docsite}/tutorials/code/stacked-pull-requests" target="_blank" rel="noopener"><wicket:t>Learn more</wicket:t></a>
 			</div>
 		</div>
 		<div class="card-body">
@@ -24,13 +27,13 @@
 		<form wicket:id="rebaseForm" class="stack-tree">
 			<div class="stack-base d-flex align-items-center">
 				<wicket:svg href="branch" class="icon" aria-hidden="true"/>
-				<div class="stack-branch flex-grow-1">
+				<div class="stack-branch mr-2">
 					<a wicket:id="trunk" class="font-weight-bolder"></a>
 					<span class="badge badge-light-info badge-sm ml-1"><wicket:t>trunk</wicket:t></span>
 				</div>
-				<button wicket:id="rebaseAll" type="button" class="btn btn-link text-primary font-weight-bold text-nowrap border-0 p-0 ml-3">
-					<wicket:t>Rebase all</wicket:t>
-				</button>
+				<a wicket:id="rebaseAll" href="#" t:data-tippy-content="Rebase all">
+					<wicket:svg href="rebase" class="icon" aria-hidden="true"/>
+				</a>
 			</div>
 			<ul wicket:id="rows" class="stack-branches list-unstyled mb-0" role="list"></ul>
 		</form>
@@ -40,13 +43,13 @@
 			<div wicket:id="row" class="stack-row bg-hover-light rounded">
 				<wicket:svg href="branch" class="icon" aria-hidden="true"/>
 				<div class="d-flex align-items-start">
-					<div class="stack-branch flex-grow-1">
+					<div class="stack-branch mr-2">
 						<a wicket:id="branch" class="font-weight-bolder"></a>
 						<span wicket:id="outdated" class="badge badge-warning badge-sm ml-1"><wicket:t>outdated</wicket:t></span>
 					</div>
-					<button wicket:id="rebase" type="button" class="btn btn-link dropdown-toggle text-primary font-weight-bold text-nowrap border-0 p-0 ml-3">
-						<wicket:t>Rebase</wicket:t>
-					</button>
+					<a wicket:id="rebase" t:data-tippy-content="Rebase">
+						<wicket:svg href="rebase" class="icon" aria-hidden="true"/>
+					</a>
 				</div>
 				<div class="stack-request text-gray font-size-sm mt-2">
 					<span wicket:id="title"></span> <span wicket:id="number" class="text-muted text-nowrap"></span>
